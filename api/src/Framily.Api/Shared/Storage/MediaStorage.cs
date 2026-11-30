@@ -28,6 +28,8 @@ public interface IMediaStorage
 
     Uri CreateDownloadUrl(string key, TimeSpan lifetime);
 
+    Task<bool> ExistsAsync(string key, CancellationToken cancellationToken);
+
     Task DeleteAsync(string key, CancellationToken cancellationToken);
 
     Task<bool> ExistsAsync(string key, CancellationToken cancellationToken);
@@ -89,6 +91,19 @@ public sealed class S3MediaStorage(IAmazonS3 s3, IOptions<StorageOptions> option
             Expires = clock.GetUtcNow().Add(lifetime).UtcDateTime,
         });
         return new Uri(url);
+    }
+
+    public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await s3.GetObjectMetadataAsync(settings.Bucket, key, cancellationToken);
+            return true;
+        }
+        catch (AmazonS3Exception exception) when (exception.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return false;
+        }
     }
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken) =>
