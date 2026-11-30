@@ -36,8 +36,9 @@ const full = computed(() => isFull(props.event))
 <style scoped>
 .card {
   display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  align-items: flex-start;
+  align-items: stretch;
   min-height: 44px;
   padding: var(--space-3);
   background: var(--surface);
@@ -50,14 +51,20 @@ const full = computed(() => isFull(props.event))
   .card:hover { border-color: var(--accent); }
 }
 .card__thumb {
-  flex: none;
-  width: 76px;
-  height: 76px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+  border-radius: var(--radius-md);
+  object-fit: contain;
   background: var(--surface-2);
 }
-.card__thumb--empty { display: grid; place-items: center; color: var(--accent); }
+.card__thumb--empty { display: none; }
+@media (min-width: 640px) {
+  .card { flex-direction: row; align-items: flex-start; }
+  .card__thumb { flex: none; width: 140px; max-height: 140px; align-self: flex-start; }
+  .card__thumb--empty { display: grid; place-items: center; width: 76px; height: 76px; color: var(--accent); }
+}
 .card__main { display: grid; gap: var(--space-1); min-width: 0; flex: 1; }
 .card__title { font-weight: 700; overflow-wrap: anywhere; }
 .card__when { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; color: var(--text-muted); font-size: 0.9rem; }
