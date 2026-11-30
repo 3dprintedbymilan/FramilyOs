@@ -159,7 +159,7 @@ var identityConfig = {
 
 resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
   name: 'ca-${prefix}-api'
-  location: appEnv.location
+  location: location
   identity: identityConfig
   dependsOn: [acrPull, vaultAccess, blobAccess, dbConnectionSecret, database]
   properties: {
@@ -200,7 +200,7 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
 
 resource web 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
   name: 'ca-${prefix}-web'
-  location: appEnv.location
+  location: location
   identity: identityConfig
   dependsOn: [acrPull]
   properties: {
