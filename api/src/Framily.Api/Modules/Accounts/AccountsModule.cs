@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Framily.Api.Shared.Audit;
 using Framily.Api.Shared.Persistence;
+using Framily.Api.Shared.Spaces;
 using Framily.Api.Shared.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -161,6 +162,7 @@ public sealed class AccountsModule : FramilyModule
         RegisterRequest request,
         UserManager<FramilyUser> users,
         InviteService invites,
+        ISpaceInviteRegistration spaceInvites,
         FramilyDbContext db,
         IAccountEmailSender email,
         IOptions<AccountsOptions> accountsOptions,
@@ -186,7 +188,11 @@ public sealed class AccountsModule : FramilyModule
         }
 
         var bootstrap = invites.IsBootstrapCode(request.InviteCode) == InviteCheck.Bootstrap;
-        var inviteRequired = !settings.IsOpen && !bootstrap;
+        var spaceInvite = !bootstrap
+            && !string.IsNullOrWhiteSpace(request.InviteCode)
+            && !await invites.IsUsableAsync(request.InviteCode, cancellationToken)
+            && await spaceInvites.IsUsableAsync(request.InviteCode, cancellationToken);
+        var inviteRequired = !settings.IsOpen && !bootstrap && !spaceInvite;
         if (inviteRequired && !await invites.IsUsableAsync(request.InviteCode, cancellationToken))
         {
             return Invalid("inviteCode", "This invitation is invalid, expired or already used.");
@@ -216,6 +222,12 @@ public sealed class AccountsModule : FramilyModule
                 .GroupBy(error => error.Code.Contains("Password", StringComparison.Ordinal) ? "password" : "email")
                 .ToDictionary(group => group.Key, group => group.Select(error => error.Description).ToArray());
             return Results.ValidationProblem(errors);
+        }
+
+        if (spaceInvite && !await spaceInvites.TryJoinNewUserAsync(request.InviteCode!, user.Id, cancellationToken))
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Invalid("inviteCode", "This invitation is invalid, expired or already used.");
         }
 
         await transaction.CommitAsync(cancellationToken);
