@@ -11,6 +11,9 @@ param apiImage string = ''
 param webImage string = ''
 param minReplicas int = 1
 
+param existingEnvName string = 'managedEnvironment-rgprintosprod-9928'
+param existingEnvResourceGroup string = 'rg-printos-prod'
+
 var suffix = uniqueString(resourceGroup().id)
 var postgresAdminUser = 'framilyadmin'
 var databaseName = 'framily'
@@ -142,18 +145,9 @@ resource dbConnectionSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   }
 }
 
-resource appEnv 'Microsoft.App/managedEnvironments@2023-05-01' = {
-  name: 'cae-${prefix}-${suffix}'
-  location: location
-  properties: {
-    appLogsConfiguration: {
-      destination: 'log-analytics'
-      logAnalyticsConfiguration: {
-        customerId: logs.properties.customerId
-        sharedKey: logs.listKeys().primarySharedKey
-      }
-    }
-  }
+resource appEnv 'Microsoft.App/managedEnvironments@2023-05-01' existing = {
+  name: existingEnvName
+  scope: resourceGroup(existingEnvResourceGroup)
 }
 
 var identityConfig = {
