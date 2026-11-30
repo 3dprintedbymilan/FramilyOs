@@ -11,6 +11,9 @@ param apiImage string = ''
 param webImage string = ''
 param minReplicas int = 1
 
+@secure()
+param bootstrapInviteCode string = ''
+
 param existingEnvName string = 'managedEnvironment-rgprintosprod-9928'
 param existingEnvResourceGroup string = 'rg-printos-prod'
 
@@ -167,13 +170,18 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
     configuration: {
       ingress: { external: true, targetPort: 8080, transport: 'auto' }
       registries: [{ server: acr.properties.loginServer, identity: identity.id }]
-      secrets: [
+      secrets: concat([
         {
           name: 'db-connection'
           keyVaultUrl: '${vault.properties.vaultUri}secrets/db-connection'
           identity: identity.id
         }
-      ]
+      ], empty(bootstrapInviteCode) ? [] : [
+        {
+          name: 'bootstrap-invite'
+          value: bootstrapInviteCode
+        }
+      ])
     }
     template: {
       containers: [
@@ -181,14 +189,17 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
           name: 'api'
           image: apiImage
           resources: { cpu: json('0.5'), memory: '1Gi' }
-          env: [
+          env: concat([
             { name: 'ASPNETCORE_URLS', value: 'http://+:8080' }
+            { name: 'Accounts__WebBaseUrl', value: 'https://ca-${prefix}-web.${appEnv.properties.defaultDomain}' }
             { name: 'ConnectionStrings__Default', secretRef: 'db-connection' }
             { name: 'Storage__BlobServiceUri', value: storage.properties.primaryEndpoints.blob }
             { name: 'Storage__Container', value: 'media' }
             { name: 'Database__MigrateOnStartup', value: 'true' }
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
-          ]
+          ], empty(bootstrapInviteCode) ? [] : [
+            { name: 'Accounts__BootstrapInviteCode', secretRef: 'bootstrap-invite' }
+          ])
           probes: [
             { type: 'Liveness', httpGet: { path: '/health', port: 8080 } }
           ]
@@ -218,7 +229,7 @@ resource web 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
           resources: { cpu: json('0.25'), memory: '0.5Gi' }
           env: [
             { name: 'PORT', value: '8080' }
-            { name: 'NUXT_PUBLIC_API_BASE', value: 'https://${api.properties.configuration.ingress.fqdn}' }
+            { name: 'NUXT_API_TARGET', value: 'https://${api.properties.configuration.ingress.fqdn}' }
           ]
         }
       ]

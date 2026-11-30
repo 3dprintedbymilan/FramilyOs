@@ -34,6 +34,7 @@ jobs:
     environment: production
     env:
       POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+      BOOTSTRAP_INVITE_CODE: ${{ secrets.BOOTSTRAP_INVITE_CODE }}
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'northeurope' }}
     permissions:
       id-token: write
@@ -75,7 +76,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
-            -p location="$AZURE_LOCATION" deployApps=true postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" \
+            -p location="$AZURE_LOCATION" deployApps=true postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" bootstrapInviteCode="$BOOTSTRAP_INVITE_CODE" \
                apiImage="${{ steps.infra.outputs.acrServer }}/framily-api:$TAG" \
                webImage="${{ steps.infra.outputs.acrServer }}/framily-web:$TAG" \
             --query "properties.outputs" -o json > outputs-apps.json
