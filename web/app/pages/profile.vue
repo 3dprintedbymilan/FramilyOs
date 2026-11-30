@@ -158,7 +158,7 @@ async function deleteAccount() {
     <BaseCard>
       <h2>{{ t('profile.data.title') }}</h2>
       <p class="muted">{{ t('profile.data.hint') }}</p>
-      <a class="download" href="/api/accounts/me/export" download="framily-export.json">{{ t('profile.data.export') }}</a>
+      <a class="download tap-link" href="/api/accounts/me/export" download="framily-export.json">{{ t('profile.data.export') }}</a>
     </BaseCard>
 
     <BaseCard>

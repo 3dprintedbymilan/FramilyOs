@@ -21,7 +21,7 @@ test('signing in shows the home page and the user name', async ({ page }) => {
   await page.getByLabel('Password').fill('correct horse battery')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByTestId('logout')).toContainText('Jamie')
+  await expect(page.getByTestId('topbar-profile')).toHaveText('J')
 })
 
 test('wrong credentials show an error', async ({ page }) => {
