@@ -18,7 +18,7 @@ public sealed class StorageOptions
     public long MaxVideoBytes { get; set; } = 500L * 1024 * 1024;
 }
 
-public sealed record PresignedUpload(Uri Url, string Key, string ContentType, DateTimeOffset ExpiresAt);
+public sealed record PresignedUpload(Uri Url, string Key, string ContentType, DateTimeOffset ExpiresAt, IReadOnlyDictionary<string, string>? Headers = null);
 
 public interface IMediaStorage
 {
@@ -27,6 +27,8 @@ public interface IMediaStorage
     PresignedUpload CreateUploadUrl(string key, string contentType, long sizeBytes, TimeSpan lifetime);
 
     Uri CreateDownloadUrl(string key, TimeSpan lifetime);
+
+    Task<bool> ExistsAsync(string key, CancellationToken cancellationToken);
 
     Task DeleteAsync(string key, CancellationToken cancellationToken);
 }
@@ -87,6 +89,19 @@ public sealed class S3MediaStorage(IAmazonS3 s3, IOptions<StorageOptions> option
             Expires = clock.GetUtcNow().Add(lifetime).UtcDateTime,
         });
         return new Uri(url);
+    }
+
+    public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await s3.GetObjectMetadataAsync(settings.Bucket, key, cancellationToken);
+            return true;
+        }
+        catch (AmazonS3Exception exception) when (exception.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return false;
+        }
     }
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken) =>
