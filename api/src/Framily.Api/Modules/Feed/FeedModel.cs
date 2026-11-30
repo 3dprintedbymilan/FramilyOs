@@ -11,6 +11,7 @@ public static class FeedRules
     public const int MaxPostLength = 2000;
     public const int MaxCommentLength = 1000;
     public const int MaxImages = 4;
+    public const int NotificationExcerptLength = 140;
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 50;
     public const string PostTarget = "post";

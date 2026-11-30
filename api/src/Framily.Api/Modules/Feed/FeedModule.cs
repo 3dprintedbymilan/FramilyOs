@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Audit;
+using Framily.Api.Shared.Notifications;
 using Framily.Api.Shared.Persistence;
 using Framily.Api.Shared.Storage;
 using Microsoft.AspNetCore.Mvc;
@@ -342,11 +343,43 @@ public sealed partial class FeedModule : FramilyModule
         return (track ? query : query.AsNoTracking()).FirstOrDefaultAsync(ct);
     }
 
+    private static async Task NotifyPostAuthorAsync(
+        FramilyDbContext db, INotifier notifier, ILogger<FeedModule> logger, Guid spaceId, Guid postId, Guid postAuthorId, Comment comment, CancellationToken ct)
+    {
+        if (postAuthorId == comment.AuthorId)
+        {
+            return;
+        }
+
+        try
+        {
+            var stillMember = await db.SpaceMembers.AnyAsync(member => member.SpaceId == spaceId && member.UserId == postAuthorId, ct);
+            if (!stillMember)
+            {
+                return;
+            }
+
+            var spaceName = await db.Spaces.Where(space => space.Id == spaceId).Select(space => space.Name).FirstAsync(ct);
+            var commenterName = await db.Users.Where(user => user.Id == comment.AuthorId).Select(user => user.DisplayName).FirstAsync(ct);
+            var excerpt = comment.Text.Length <= FeedRules.NotificationExcerptLength ? comment.Text : comment.Text[..(FeedRules.NotificationExcerptLength - 1)] + "…";
+            await notifier.NotifyAsync([postAuthorId], NotificationTypes.FeedComment, new CommentNotificationPayload(postId, comment.Id, spaceName, commenterName, excerpt), spaceId, ct);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Could not notify the author of post {PostId} about comment {CommentId}", postId, comment.Id);
+        }
+    }
+
     private static async Task<IResult> CreateCommentAsync(
-        Guid id, Guid postId, EditTextRequest request, HttpContext http, FramilyDbContext db, FeedViews views, IAuditLog audit, TimeProvider clock, CancellationToken ct)
+        Guid id, Guid postId, EditTextRequest request, HttpContext http, FramilyDbContext db, FeedViews views, IAuditLog audit, INotifier notifier,
+        TimeProvider clock, ILogger<FeedModule> logger, CancellationToken ct)
     {
         var membership = http.GetSpaceMembership();
-        if (!await db.Posts.AnyAsync(post => post.Id == postId && post.SpaceId == id && post.DeletedAt == null, ct))
+        var postAuthorId = await db.Posts
+            .Where(post => post.Id == postId && post.SpaceId == id && post.DeletedAt == null)
+            .Select(post => (Guid?)post.AuthorId)
+            .FirstOrDefaultAsync(ct);
+        if (postAuthorId is null)
         {
             return SpaceProblems.NotFound();
         }
@@ -361,6 +394,7 @@ public sealed partial class FeedModule : FramilyModule
         db.Comments.Add(comment);
         await db.SaveChangesAsync(ct);
         await AuditAsync(audit, "feed.comment_created", membership.UserId, id, "Comment", comment.Id, new { postId }, ct);
+        await NotifyPostAuthorAsync(db, notifier, logger, id, postId, postAuthorId.Value, comment, ct);
         return Results.Created($"/api/spaces/{id}/feed/posts/{postId}/comments", (await views.CommentsAsync([comment], membership.UserId, ct))[0]);
     }
 
