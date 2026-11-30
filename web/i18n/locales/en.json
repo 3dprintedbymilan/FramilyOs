@@ -46,9 +46,32 @@
     "emptyTitle": "No spaces yet",
     "emptyHint": "Create a space or join one with an invite link.",
     "updatesEmptyTitle": "No updates yet",
-    "updatesEmptyHint": "New activity from your spaces will show up here.",
-    "notificationsEmptyTitle": "No notifications",
-    "notificationsEmptyHint": "You are all caught up."
+    "updatesEmptyHint": "New activity from your spaces will show up here."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bellLabel": "Notifications, {count} unread",
+    "unread": "Unread",
+    "emptyTitle": "No notifications",
+    "emptyHint": "You are all caught up.",
+    "markAllRead": "Mark all as read",
+    "dismiss": "Dismiss notification",
+    "seeAll": "See all notifications",
+    "loadMore": "Load more",
+    "loadingMore": "Loading...",
+    "loadMoreFailed": "Could not load more notifications.",
+    "actionFailed": "That did not work. Please try again.",
+    "messages": {
+      "eventInvited": "You are invited to “{title}” on {when}.",
+      "eventUpdated": "“{title}” was updated. It starts on {when}.",
+      "eventCancelled": "“{title}” on {when} was cancelled.",
+      "eventReminder": "“{title}” starts in {hours} hours ({when}).",
+      "eventReminderSoon": "“{title}” starts soon ({when}).",
+      "memoryRemovalRequested": "{requestedBy} asked to remove a memory.",
+      "feedComment": "{commenterName} commented on your post: “{excerpt}”",
+      "memberJoined": "{memberName} joined the space.",
+      "unknown": "You have a new notification."
+    }
   },
   "spaces": {
     "create": "Create a space",
@@ -552,6 +575,10 @@
     "birthday": "Birthday",
     "save": "Save",
     "saved": "Saved",
+    "emailNotifications": {
+      "label": "Email notifications",
+      "hint": "Get an email about invitations, changes and reminders."
+    },
     "session": "Session",
     "invites": {
       "title": "Invite people",

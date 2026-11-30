@@ -7,6 +7,7 @@ export interface Profile {
   locale: 'en' | 'nl'
   theme: 'system' | 'light' | 'dark'
   hasAvatar: boolean
+  emailNotifications: boolean
   createdAt: string
 }
 

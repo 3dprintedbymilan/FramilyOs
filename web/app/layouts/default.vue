@@ -6,6 +6,16 @@ const { t, locale, locales, setLocale } = useI18n()
 const { preference, cycle } = useTheme()
 const { user, logout } = useAuth()
 
+const { startPolling, stopPolling } = useNotifications()
+
+onMounted(() => {
+  watch(user, (current) => {
+    if (current) startPolling()
+    else stopPolling()
+  }, { immediate: true })
+})
+onBeforeUnmount(stopPolling)
+
 const drawerOpen = ref(false)
 const moreOpen = ref(false)
 
@@ -39,6 +49,7 @@ function onKeydown(event: KeyboardEvent) {
         <NavIcon path="M4 6h16M4 12h16M4 18h16" />
       </button>
       <NuxtLink to="/" class="brand"><BrandMark /><span class="brand__name">{{ t('app.name') }}</span></NuxtLink>
+      <NotificationBell v-if="user" class="topbar__bell" />
       <NuxtLink v-if="user" to="/profile" class="topbar__me" data-testid="topbar-profile" :aria-label="t('nav.profile')">
         {{ user.displayName.charAt(0).toUpperCase() }}
       </NuxtLink>
@@ -114,7 +125,9 @@ function onKeydown(event: KeyboardEvent) {
 }
 .topbar__me { display: none; }
 .topbar__menu { display: none; background: none; border: 0; color: var(--text); min-width: 44px; min-height: 44px; cursor: pointer; }
-.topbar__tools { margin-left: auto; display: flex; gap: var(--space-2); }
+.topbar__bell { margin-left: auto; }
+.topbar__tools { display: flex; gap: var(--space-2); }
+.topbar:not(:has(.topbar__bell)) .topbar__tools { margin-left: auto; }
 .brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 800; font-size: 1.35rem; letter-spacing: -0.01em; color: var(--text); text-decoration: none; }
 .select {
   min-height: 40px;
@@ -187,7 +200,6 @@ function onKeydown(event: KeyboardEvent) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-left: auto;
     width: 44px;
     height: 44px;
     border-radius: 50%;

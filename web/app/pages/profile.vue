@@ -18,6 +18,7 @@ const form = reactive({
   birthday: user.value?.birthday ?? '',
   locale: user.value?.locale ?? 'en',
   theme: user.value?.theme ?? 'system',
+  emailNotifications: user.value?.emailNotifications ?? true,
 })
 const saving = ref(false)
 const saved = ref(false)
@@ -28,12 +29,20 @@ async function save() {
   saved.value = false
   fields.value = {}
   try {
-    const profile = await api.put<Profile>('/api/accounts/me', {
+    const current = user.value
+    const next = {
       displayName: form.displayName,
       birthday: form.birthday || null,
       locale: form.locale,
       theme: form.theme,
-    })
+      emailNotifications: form.emailNotifications,
+    }
+    const changes: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(next)) {
+      const before = current ? (current as unknown as Record<string, unknown>)[key] ?? null : undefined
+      if (before === undefined || before !== value) changes[key] = value
+    }
+    const profile = await api.put<Profile>('/api/accounts/me', changes)
     apply(profile)
     saved.value = true
   }
@@ -123,6 +132,25 @@ async function deleteAccount() {
             <option value="dark">{{ t('theme.dark') }}</option>
           </select>
         </div>
+        <div class="switch-field">
+          <label class="switch" for="profile-email-notifications">
+            <span class="switch__text">
+              <span id="profile-email-notifications-label" class="switch__label">{{ t('profile.emailNotifications.label') }}</span>
+              <span id="profile-email-notifications-hint" class="muted">{{ t('profile.emailNotifications.hint') }}</span>
+            </span>
+            <input
+              id="profile-email-notifications"
+              v-model="form.emailNotifications"
+              type="checkbox"
+              role="switch"
+              class="switch__input"
+              data-testid="email-notifications"
+              aria-labelledby="profile-email-notifications-label"
+              aria-describedby="profile-email-notifications-hint"
+            >
+            <span class="switch__track" aria-hidden="true" />
+          </label>
+        </div>
         <div class="actions">
           <BaseButton type="submit" :loading="saving">{{ t('profile.save') }}</BaseButton>
           <span v-if="saved" role="status">{{ t('profile.saved') }}</span>
@@ -198,4 +226,33 @@ async function deleteAccount() {
 .invites li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .download { display: inline-block; padding: var(--space-2) 0; }
 .danger { border-color: var(--danger); }
+.switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 44px; cursor: pointer; }
+.switch__text { display: grid; gap: 2px; min-width: 0; }
+.switch__text .muted { margin: 0; font-size: 0.9rem; }
+.switch__label { font-weight: 600; }
+.switch__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch__track {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 2px solid var(--text-muted);
+  transition: background 0.15s ease;
+}
+.switch__track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.switch__input:checked + .switch__track { background: var(--accent); border-color: var(--accent); }
+.switch__input:checked + .switch__track::after { transform: translateX(20px); background: var(--accent-contrast); }
+.switch__input:focus-visible + .switch__track { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

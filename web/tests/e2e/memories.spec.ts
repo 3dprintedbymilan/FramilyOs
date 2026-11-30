@@ -727,7 +727,7 @@ test.describe('mobile layout at 375px', () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
-  test('shows only the brand mark and the profile avatar in the top bar', async ({ page }) => {
+  test('shows only the brand mark, the bell and the profile avatar in the top bar', async ({ page }) => {
     await open(page)
     const topbar = page.locator('header.topbar')
     await expect(topbar.getByTestId('topbar-profile')).toBeVisible()
