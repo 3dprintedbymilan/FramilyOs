@@ -32,6 +32,8 @@ jobs:
     needs: verify-tag
     runs-on: ubuntu-latest
     environment: production
+    env:
+      POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
     permissions:
       id-token: write
       contents: write
@@ -48,7 +50,7 @@ jobs:
         id: infra
         run: |
           az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
-            -p deployApps=false postgresAdminPassword="${{ secrets.POSTGRES_ADMIN_PASSWORD }}" \
+            -p deployApps=false postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" \
             --query "properties.outputs" -o json > outputs.json
           echo "acr=$(jq -r .acrName.value outputs.json)" >> "$GITHUB_OUTPUT"
           echo "acrServer=$(jq -r .acrLoginServer.value outputs.json)" >> "$GITHUB_OUTPUT"
@@ -72,7 +74,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
-            -p deployApps=true postgresAdminPassword="${{ secrets.POSTGRES_ADMIN_PASSWORD }}" \
+            -p deployApps=true postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" \
                apiImage="${{ steps.infra.outputs.acrServer }}/framily-api:$TAG" \
                webImage="${{ steps.infra.outputs.acrServer }}/framily-web:$TAG" \
             --query "properties.outputs" -o json > outputs-apps.json
