@@ -34,6 +34,7 @@ jobs:
     environment: production
     env:
       POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'northeurope' }}
     permissions:
       id-token: write
       contents: write
@@ -50,7 +51,7 @@ jobs:
         id: infra
         run: |
           az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
-            -p deployApps=false postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" \
+            -p location="$AZURE_LOCATION" deployApps=false postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" \
             --query "properties.outputs" -o json > outputs.json
           echo "acr=$(jq -r .acrName.value outputs.json)" >> "$GITHUB_OUTPUT"
           echo "acrServer=$(jq -r .acrLoginServer.value outputs.json)" >> "$GITHUB_OUTPUT"
@@ -74,7 +75,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
-            -p deployApps=true postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" \
+            -p location="$AZURE_LOCATION" deployApps=true postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" \
                apiImage="${{ steps.infra.outputs.acrServer }}/framily-api:$TAG" \
                webImage="${{ steps.infra.outputs.acrServer }}/framily-web:$TAG" \
             --query "properties.outputs" -o json > outputs-apps.json
