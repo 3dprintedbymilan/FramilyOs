@@ -53,6 +53,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 ["Accounts:BootstrapInviteCode"] = "bootstrap-test-code",
                 ["Accounts:RequireConfirmedEmail"] = "false",
                 ["Accounts:AuthRequestsPerMinute"] = "1000",
+                ["Events:RemindersEnabled"] = "false",
             };
             foreach (var (key, value) in Settings)
             {

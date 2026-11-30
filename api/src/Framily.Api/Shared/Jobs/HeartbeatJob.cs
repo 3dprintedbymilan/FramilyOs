@@ -1,3 +1,4 @@
+using Framily.Api.Modules.Events;
 using Quartz;
 
 namespace Framily.Api.Shared.Jobs;
@@ -25,6 +26,11 @@ public static class JobRegistration
                 .ForJob(HeartbeatJob.Key)
                 .WithIdentity("heartbeat-trigger")
                 .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromMinutes(5)).RepeatForever()));
+            quartz.AddJob<EventReminderJob>(job => job.WithIdentity(EventReminderJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(EventReminderJob.Key)
+                .WithIdentity("event-reminders-trigger")
+                .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromMinutes(1)).RepeatForever()));
         });
         services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
         return services;
