@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 test('home page renders the shell', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' })
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your Framily spaces')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hi, Jamie')
   await expect(page.getByRole('main')).toBeVisible()
 })
 
@@ -32,7 +32,7 @@ test('mobile shows bottom navigation with a More menu', async ({ page, isMobile 
 test('language can be switched to Dutch', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' })
   await page.locator('#locale').selectOption('nl')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jouw Framily-ruimtes')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoi, Jamie')
 })
 
 test('theme toggle switches the data-theme attribute', async ({ page }) => {
