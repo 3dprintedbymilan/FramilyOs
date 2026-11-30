@@ -33,3 +33,6 @@ resource group only, and sets the environment secrets `AZURE_CLIENT_ID`, `AZURE_
 ## Known follow-ups
 - PostgreSQL uses the "Allow Azure services" firewall rule; move to private networking when hardening.
 - Alerts, budget and restore rehearsal are tracked in the M0 issues.
+
+## Shared Container Apps environment
+The subscription allows one Container Apps environment, so the api and web apps join the existing `managedEnvironment-rgprintosprod-9928` (rg-printos-prod, northeurope). The deploy app has Contributor on that environment resource only. Parameters: `existingEnvName`, `existingEnvResourceGroup`. Variable `AZURE_LOCATION` must match the environment region (northeurope).
