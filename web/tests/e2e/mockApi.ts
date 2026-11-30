@@ -9,6 +9,7 @@ export const profile = {
   locale: 'en',
   theme: 'system',
   hasAvatar: false,
+  emailNotifications: true,
   createdAt: '2026-01-01T00:00:00Z',
 }
 
@@ -21,6 +22,12 @@ export async function mockSignedIn(page: Page) {
     route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextCursor: null } }) : route.fallback())
   await page.route('**/api/events/upcoming**', (route) =>
     route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback())
+  await page.route('**/api/notifications/unread-count', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { count: 0 } }) : route.fallback())
+  await page.route('**/api/notifications?**', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextCursor: null } }) : route.fallback())
+  await page.route('**/api/notifications', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextCursor: null } }) : route.fallback())
   await page.route('**/api/spaces', (route) =>
     route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback())
 }

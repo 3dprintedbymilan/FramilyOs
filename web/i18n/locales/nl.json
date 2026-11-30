@@ -46,9 +46,32 @@
     "emptyTitle": "Nog geen ruimtes",
     "emptyHint": "Maak een ruimte aan of word lid via een uitnodigingslink.",
     "updatesEmptyTitle": "Nog geen updates",
-    "updatesEmptyHint": "Nieuwe activiteit uit je ruimtes verschijnt hier.",
-    "notificationsEmptyTitle": "Geen meldingen",
-    "notificationsEmptyHint": "Je bent helemaal bij."
+    "updatesEmptyHint": "Nieuwe activiteit uit je ruimtes verschijnt hier."
+  },
+  "notifications": {
+    "title": "Meldingen",
+    "bellLabel": "Meldingen, {count} ongelezen",
+    "unread": "Ongelezen",
+    "emptyTitle": "Geen meldingen",
+    "emptyHint": "Je bent helemaal bij.",
+    "markAllRead": "Alles als gelezen markeren",
+    "dismiss": "Melding verwijderen",
+    "seeAll": "Alle meldingen bekijken",
+    "loadMore": "Meer laden",
+    "loadingMore": "Laden...",
+    "loadMoreFailed": "Kon geen extra meldingen laden.",
+    "actionFailed": "Dat is niet gelukt. Probeer het opnieuw.",
+    "messages": {
+      "eventInvited": "Je bent uitgenodigd voor “{title}” op {when}.",
+      "eventUpdated": "“{title}” is aangepast. Het begint op {when}.",
+      "eventCancelled": "“{title}” op {when} is geannuleerd.",
+      "eventReminder": "“{title}” begint over {hours} uur ({when}).",
+      "eventReminderSoon": "“{title}” begint binnenkort ({when}).",
+      "memoryRemovalRequested": "{requestedBy} vraagt om een herinnering te verwijderen.",
+      "feedComment": "{commenterName} reageerde op je bericht: “{excerpt}”",
+      "memberJoined": "{memberName} is lid geworden van de ruimte.",
+      "unknown": "Je hebt een nieuwe melding."
+    }
   },
   "spaces": {
     "create": "Ruimte maken",
@@ -552,6 +575,10 @@
     "birthday": "Verjaardag",
     "save": "Opslaan",
     "saved": "Opgeslagen",
+    "emailNotifications": {
+      "label": "E-mailmeldingen",
+      "hint": "Ontvang een e-mail bij uitnodigingen, wijzigingen en herinneringen."
+    },
     "session": "Sessie",
     "invites": {
       "title": "Mensen uitnodigen",
