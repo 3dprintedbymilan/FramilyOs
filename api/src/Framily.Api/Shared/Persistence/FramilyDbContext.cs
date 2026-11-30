@@ -1,4 +1,5 @@
 using Framily.Api.Modules.Accounts;
+using Framily.Api.Modules.Feed;
 using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Audit;
 using Microsoft.AspNetCore.Identity;
@@ -22,6 +23,14 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<SpaceModuleSetting> SpaceModuleSettings => Set<SpaceModuleSetting>();
 
     public DbSet<SpaceInvite> SpaceInvites => Set<SpaceInvite>();
+
+    public DbSet<Post> Posts => Set<Post>();
+
+    public DbSet<PostImage> PostImages => Set<PostImage>();
+
+    public DbSet<Comment> Comments => Set<Comment>();
+
+    public DbSet<Reaction> Reactions => Set<Reaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

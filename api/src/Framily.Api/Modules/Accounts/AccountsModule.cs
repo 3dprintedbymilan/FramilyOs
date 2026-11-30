@@ -416,7 +416,7 @@ public sealed class AccountsModule : FramilyModule
 
         var key = $"avatars/{user.Id}/{Guid.NewGuid():N}";
         var upload = storage.CreateUploadUrl(key, request.ContentType, request.SizeBytes, TimeSpan.FromMinutes(10));
-        return Results.Ok(new { upload.Url, upload.Key, upload.ExpiresAt });
+        return Results.Ok(new { upload.Url, upload.Key, upload.ExpiresAt, upload.Headers });
     }
 
     private static async Task<IResult> SetAvatarAsync(SetAvatarRequest request, HttpContext http, UserManager<FramilyUser> users, IMediaStorage storage, CancellationToken cancellationToken)

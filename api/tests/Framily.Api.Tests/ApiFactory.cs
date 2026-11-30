@@ -1,4 +1,5 @@
 using Framily.Api.Modules.Accounts;
+using Framily.Api.Shared.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -36,6 +37,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public CapturingEmailSender Emails { get; } = new();
 
+    public FakeMediaStorage Storage { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -61,6 +64,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<IAccountEmailSender>(Emails);
+            services.AddSingleton<IMediaStorage>(Storage);
         });
     }
 }
