@@ -8,7 +8,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     await refresh()
   }
 
-  const isPublic = publicPaths.includes(to.path)
+  const isPublic = isPublicPath(to.path)
   if (!user.value && !isPublic) {
     return navigateTo({ path: '/login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } })
   }

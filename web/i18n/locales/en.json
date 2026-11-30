@@ -7,6 +7,8 @@
     "menu": "Menu",
     "more": "More",
     "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
     "language": "Language",
     "mainNavigation": "Main navigation"
   },
@@ -33,10 +35,124 @@
     "profile": "Profile"
   },
   "home": {
-    "title": "Your Framily spaces",
-    "subtitle": "A private place for the people who matter.",
+    "greeting": "Hi, {name}",
+    "greetingAnonymous": "Hi there",
+    "tabsLabel": "Home sections",
+    "tabs": {
+      "spaces": "Spaces",
+      "updates": "Updates",
+      "notifications": "Notifications"
+    },
     "emptyTitle": "No spaces yet",
-    "emptyHint": "Create a space or join one with an invite link."
+    "emptyHint": "Create a space or join one with an invite link.",
+    "updatesEmptyTitle": "No updates yet",
+    "updatesEmptyHint": "New activity from your spaces will show up here.",
+    "notificationsEmptyTitle": "No notifications",
+    "notificationsEmptyHint": "You are all caught up."
+  },
+  "spaces": {
+    "create": "Create a space",
+    "createTitle": "Create a space",
+    "createAction": "Create space",
+    "backToSpaces": "Back to spaces",
+    "sectionNav": "Space sections",
+    "overview": "Overview",
+    "memberCount": "{n} member | {n} members",
+    "modulesTitle": "Modules",
+    "noModules": "No modules are enabled. An admin can turn them on in the settings.",
+    "membersTitle": "Members",
+    "manageMembers": "See all members",
+    "highlightsTitle": "Highlights",
+    "highlightsEmpty": "Highlights from this space will appear here.",
+    "upcomingTitle": "Upcoming events",
+    "upcomingEmpty": "No upcoming events yet.",
+    "notFoundTitle": "Space not found",
+    "notFoundHint": "This space does not exist, or you are not a member of it.",
+    "moduleDisabledTitle": "This module is turned off",
+    "moduleDisabledHint": "An admin can turn it on in the space settings.",
+    "fields": {
+      "name": "Name",
+      "type": "Type of space",
+      "description": "Description (optional)"
+    },
+    "types": {
+      "Personal": { "name": "Personal", "description": "Just for you: memories, lists and plans. One member." },
+      "Couple": { "name": "Couple", "description": "A shared space for two people." },
+      "Friends": { "name": "Friends", "description": "A group of friends with every module available." },
+      "Family": { "name": "Family", "description": "Keep the family in the loop and share memories." },
+      "Festival": { "name": "Festival", "description": "A trip or festival crew: plans, costs and games." }
+    },
+    "roles": {
+      "Owner": "Owner",
+      "Admin": "Admin",
+      "Member": "Member"
+    },
+    "errors": {
+      "forbidden": "You do not have permission to do that.",
+      "gone": "This space or member no longer exists."
+    },
+    "members": {
+      "title": "Members",
+      "you": "you",
+      "makeAdmin": "Make admin",
+      "makeMember": "Make member",
+      "transfer": "Transfer ownership",
+      "remove": "Remove",
+      "leaveTitle": "Leave this space",
+      "leave": "Leave space",
+      "transferFirst": "You are the owner. Transfer ownership to another member before you leave.",
+      "confirm": {
+        "removeTitle": "Remove member",
+        "removeText": "Remove {name} from this space? They lose access immediately.",
+        "transferTitle": "Transfer ownership",
+        "transferText": "Make {name} the owner? You will become an admin.",
+        "leaveTitle": "Leave space",
+        "leaveText": "You will lose access to this space.",
+        "leaveDeletes": "You are the only member. Leaving permanently deletes this space."
+      },
+      "errors": {
+        "lastOwner": "Transfer ownership to another member before leaving."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "adminsOnly": "Only admins and the owner can change the settings of this space.",
+      "details": "Details",
+      "modules": "Modules",
+      "modulesHint": "Choose which modules this space uses."
+    },
+    "invites": {
+      "title": "Invitations",
+      "hint": "Create a link that lets people join this space. The link is shown only once.",
+      "maxUses": "Number of uses (1 to 50)",
+      "expiresInDays": "Valid for days (1 to 30)",
+      "create": "Create invitation",
+      "linkOnce": "Invitation link (shown once, copy it now)",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "hideLink": "Hide link",
+      "none": "No invitations yet.",
+      "expires": "Expires {date}",
+      "used": "used {used} of {max}",
+      "status": {
+        "active": "Active",
+        "revoked": "Revoked",
+        "expired": "Expired",
+        "usedUp": "Used up"
+      }
+    }
+  },
+  "join": {
+    "title": "Join a space",
+    "heading": "Join {space}",
+    "invitedBy": "{name} invited you.",
+    "signedOutHint": "Sign in or create an account to join.",
+    "action": "Join this space",
+    "invalidTitle": "This invitation is not valid",
+    "invalidHint": "The link may have expired, been revoked or already been used. Ask for a new one.",
+    "errors": {
+      "spaceFull": "This space is full, so you cannot join it."
+    }
   },
   "states": {
     "loading": "Loading...",

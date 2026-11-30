@@ -10,8 +10,6 @@ export interface Profile {
   createdAt: string
 }
 
-export const publicPaths = ['/login', '/register', '/forgot-password', '/reset-password', '/confirm-email']
-
 export function useAuth() {
   const api = useApi()
   const user = useState<Profile | null>('auth-user', () => null)
