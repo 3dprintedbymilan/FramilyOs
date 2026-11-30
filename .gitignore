@@ -16,3 +16,4 @@ TestResults/
 playwright-report/
 test-results/
 *.log
+.local/

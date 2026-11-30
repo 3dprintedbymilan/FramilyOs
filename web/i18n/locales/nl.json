@@ -1,5 +1,7 @@
 {
-  "app": { "name": "Framily" },
+  "app": {
+    "name": "Framily"
+  },
   "common": {
     "skipToContent": "Ga naar inhoud",
     "menu": "Menu",
@@ -8,7 +10,12 @@
     "language": "Taal",
     "mainNavigation": "Hoofdnavigatie"
   },
-  "theme": { "label": "Thema", "system": "Systeem", "light": "Licht", "dark": "Donker" },
+  "theme": {
+    "label": "Thema",
+    "system": "Systeem",
+    "light": "Licht",
+    "dark": "Donker"
+  },
   "nav": {
     "home": "Start",
     "spaces": "Ruimtes",
@@ -38,5 +45,73 @@
     "retry": "Opnieuw proberen",
     "comingSoonTitle": "Binnenkort beschikbaar",
     "comingSoonHint": "Dit onderdeel van Framily is in de maak."
+  },
+  "auth": {
+    "loginTitle": "Inloggen",
+    "registerTitle": "Maak je account aan",
+    "forgotTitle": "Wachtwoord vergeten?",
+    "resetTitle": "Kies een nieuw wachtwoord",
+    "confirmTitle": "E-mailbevestiging",
+    "email": "E-mail",
+    "password": "Wachtwoord",
+    "passwordNew": "Wachtwoord (minstens 10 tekens)",
+    "displayName": "Weergavenaam",
+    "inviteCode": "Uitnodigingscode",
+    "inviteOnly": "Framily werkt enkel op uitnodiging. Vraag iemand die je kent om een uitnodiging.",
+    "loginAction": "Inloggen",
+    "registerAction": "Account aanmaken",
+    "forgotAction": "Verstuur resetlink",
+    "resetAction": "Wachtwoord opslaan",
+    "forgotHint": "Vul je e-mail in en we sturen je een link.",
+    "forgotSent": "Als er een account bestaat voor dat e-mailadres, is er een resetlink onderweg.",
+    "resetDone": "Je wachtwoord is gewijzigd.",
+    "confirmDone": "Je e-mailadres is bevestigd.",
+    "forgotLink": "Wachtwoord vergeten?",
+    "registerLink": "Uitnodiging ontvangen? Maak een account",
+    "loginLink": "Terug naar inloggen",
+    "logout": "Uitloggen",
+    "resendConfirmation": "Bevestiging opnieuw sturen",
+    "confirmationSent": "Bevestigingsmail verstuurd.",
+    "checkInboxTitle": "Kijk in je inbox",
+    "checkInboxHint": "We stuurden een bevestigingslink naar {email}. Bevestig en log daarna in.",
+    "errors": {
+      "invalidCredentials": "E-mail of wachtwoord is onjuist.",
+      "locked": "Te veel pogingen. Probeer het over 15 minuten opnieuw.",
+      "tooMany": "Te veel verzoeken. Wacht even een minuut.",
+      "notConfirmed": "Bevestig je e-mailadres voordat je inlogt.",
+      "invalidLink": "Deze link is ongeldig of verlopen.",
+      "generic": "Er ging iets mis. Probeer het opnieuw."
+    }
+  },
+  "profile": {
+    "details": "Jouw gegevens",
+    "birthday": "Verjaardag",
+    "save": "Opslaan",
+    "saved": "Opgeslagen",
+    "session": "Sessie",
+    "invites": {
+      "title": "Mensen uitnodigen",
+      "hint": "Nodig mensen uit die je kent. Links verlopen na 7 dagen.",
+      "uses": "Aantal keer te gebruiken",
+      "oneUse": "Eén persoon",
+      "fiveUses": "Tot vijf personen",
+      "create": "Uitnodiging maken",
+      "link": "Uitnodigingslink (eenmalig getoond)",
+      "revoke": "Intrekken",
+      "revoked": "Ingetrokken",
+      "tooMany": "Je hebt te veel actieve uitnodigingen. Trek er eerst één in."
+    },
+    "data": {
+      "title": "Jouw gegevens",
+      "hint": "Download alles wat Framily over jou bewaart.",
+      "export": "Mijn gegevens downloaden"
+    },
+    "delete": {
+      "title": "Account verwijderen",
+      "hint": "Dit verwijdert je account en persoonsgegevens definitief.",
+      "action": "Mijn account verwijderen",
+      "confirm": "Vul je wachtwoord in om je account definitief te verwijderen.",
+      "wrongPassword": "Wachtwoord is onjuist."
+    }
   }
 }

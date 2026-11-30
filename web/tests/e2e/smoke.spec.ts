@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { mockSignedIn } from './mockApi'
+
+test.beforeEach(async ({ page }) => {
+  await mockSignedIn(page)
+})
 
 test('home page renders the shell', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' })

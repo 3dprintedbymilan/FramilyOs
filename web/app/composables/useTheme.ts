@@ -1,11 +1,15 @@
 export type ThemePreference = 'system' | 'light' | 'dark'
 
-export function useTheme() {
-  const preference = useCookie<ThemePreference>('framily_theme', {
+export function useThemePreference() {
+  return useCookie<ThemePreference>('framily_theme', {
     default: () => 'system',
     maxAge: 60 * 60 * 24 * 365,
     sameSite: 'lax',
   })
+}
+
+export function useTheme() {
+  const preference = useThemePreference()
 
   useHead({
     htmlAttrs: {

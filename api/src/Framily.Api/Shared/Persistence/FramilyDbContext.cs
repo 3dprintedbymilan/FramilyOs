@@ -1,15 +1,22 @@
+using Framily.Api.Modules.Accounts;
 using Framily.Api.Shared.Audit;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
 namespace Framily.Api.Shared.Persistence;
 
-public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options) : DbContext(options)
+public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
+    : IdentityDbContext<FramilyUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
+    public DbSet<RegistrationInvite> RegistrationInvites => Set<RegistrationInvite>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FramilyDbContext).Assembly);
     }
 }

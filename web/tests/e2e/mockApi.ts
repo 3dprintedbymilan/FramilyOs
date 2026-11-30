@@ -1,0 +1,25 @@
+import type { Page } from '@playwright/test'
+
+export const profile = {
+  id: '11111111-1111-1111-1111-111111111111',
+  email: 'jamie@example.test',
+  emailConfirmed: true,
+  displayName: 'Jamie',
+  birthday: null,
+  locale: 'en',
+  theme: 'system',
+  hasAvatar: false,
+  createdAt: '2026-01-01T00:00:00Z',
+}
+
+export async function mockSignedIn(page: Page) {
+  await page.route('**/api/accounts/me', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: profile }) : route.fallback())
+  await page.route('**/api/accounts/invites', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback())
+}
+
+export async function mockSignedOut(page: Page) {
+  await page.route('**/api/accounts/me', (route) =>
+    route.fulfill({ status: 401, contentType: 'application/problem+json', body: '{}' }))
+}
