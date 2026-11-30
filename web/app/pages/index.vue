@@ -87,6 +87,8 @@ function onTabKey(event: KeyboardEvent) {
         <EmptyState :title="t('home.notificationsEmptyTitle')" :hint="t('home.notificationsEmptyHint')" />
       </BaseCard>
     </section>
+
+    <HomeUpcoming />
   </div>
 </template>
 
