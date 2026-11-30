@@ -412,7 +412,7 @@ onMounted(() => {
 .detail h2, .detail h3, .detail h4 { margin: 0 0 var(--space-3); }
 .detail h2 { overflow-wrap: anywhere; }
 .detail h4 { font-size: 0.95rem; margin-bottom: var(--space-2); }
-.cover { width: 100%; max-height: 280px; object-fit: cover; border-radius: var(--radius-lg); background: var(--surface-2); }
+.cover { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; border-radius: var(--radius-lg); background: var(--surface-2); }
 .facts { display: grid; gap: var(--space-3); margin: 0 0 var(--space-3); }
 .facts dt { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
