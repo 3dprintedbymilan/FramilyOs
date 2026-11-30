@@ -1,0 +1,69 @@
+using Framily.Api.Modules;
+using Framily.Api.Shared.Audit;
+using Framily.Api.Shared.Jobs;
+using Framily.Api.Shared.Persistence;
+using Framily.Api.Shared.Storage;
+using Framily.Api.Shared.Web;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole(options =>
+{
+    options.IncludeScopes = true;
+    options.UseUtcTimestamp = true;
+    options.TimestampFormat = "o";
+});
+
+builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<FramilyDbContext>("database", tags: ["ready"]);
+
+builder.Services.AddFramilyPersistence(builder.Configuration);
+builder.Services.AddFramilyAudit();
+builder.Services.AddFramilyStorage(builder.Configuration);
+builder.Services.AddFramilyJobs();
+
+var modules = FramilyModules.All;
+foreach (var module in modules)
+{
+    module.ConfigureServices(builder.Services, builder.Configuration);
+}
+
+var app = builder.Build();
+
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+
+app.MapGet("/api/modules", () => modules.Select(module => module.Name)).WithName("ListModules");
+foreach (var module in modules)
+{
+    module.MapEndpoints(app.MapGroup($"/api/{module.Name.ToLowerInvariant()}").WithTags(module.Name));
+}
+
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<FramilyDbContext>().Database.MigrateAsync();
+}
+
+if (app.Configuration.GetValue<bool>("Storage:EnsureBucketOnStartup"))
+{
+    await app.Services.GetRequiredService<IMediaStorage>().EnsureReadyAsync(CancellationToken.None);
+}
+
+app.Run();
+
+public partial class Program;
