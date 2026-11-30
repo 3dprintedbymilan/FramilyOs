@@ -17,6 +17,8 @@ export async function mockSignedIn(page: Page) {
     route.request().method() === 'GET' ? route.fulfill({ json: profile }) : route.fallback())
   await page.route('**/api/accounts/invites', (route) =>
     route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback())
+  await page.route('**/api/spaces', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback())
 }
 
 export async function mockSignedOut(page: Page) {

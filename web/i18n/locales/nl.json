@@ -7,6 +7,8 @@
     "menu": "Menu",
     "more": "Meer",
     "close": "Sluiten",
+    "cancel": "Annuleren",
+    "confirm": "Bevestigen",
     "language": "Taal",
     "mainNavigation": "Hoofdnavigatie"
   },
@@ -33,10 +35,124 @@
     "profile": "Profiel"
   },
   "home": {
-    "title": "Jouw Framily-ruimtes",
-    "subtitle": "Een privéplek voor de mensen die ertoe doen.",
+    "greeting": "Hoi, {name}",
+    "greetingAnonymous": "Hoi",
+    "tabsLabel": "Onderdelen van start",
+    "tabs": {
+      "spaces": "Ruimtes",
+      "updates": "Updates",
+      "notifications": "Meldingen"
+    },
     "emptyTitle": "Nog geen ruimtes",
-    "emptyHint": "Maak een ruimte aan of word lid via een uitnodigingslink."
+    "emptyHint": "Maak een ruimte aan of word lid via een uitnodigingslink.",
+    "updatesEmptyTitle": "Nog geen updates",
+    "updatesEmptyHint": "Nieuwe activiteit uit je ruimtes verschijnt hier.",
+    "notificationsEmptyTitle": "Geen meldingen",
+    "notificationsEmptyHint": "Je bent helemaal bij."
+  },
+  "spaces": {
+    "create": "Ruimte maken",
+    "createTitle": "Een ruimte maken",
+    "createAction": "Ruimte aanmaken",
+    "backToSpaces": "Terug naar ruimtes",
+    "sectionNav": "Onderdelen van de ruimte",
+    "overview": "Overzicht",
+    "memberCount": "{n} lid | {n} leden",
+    "modulesTitle": "Modules",
+    "noModules": "Er zijn geen modules ingeschakeld. Een beheerder kan ze aanzetten in de instellingen.",
+    "membersTitle": "Leden",
+    "manageMembers": "Alle leden bekijken",
+    "highlightsTitle": "Highlights",
+    "highlightsEmpty": "Highlights van deze ruimte verschijnen hier.",
+    "upcomingTitle": "Komende evenementen",
+    "upcomingEmpty": "Nog geen komende evenementen.",
+    "notFoundTitle": "Ruimte niet gevonden",
+    "notFoundHint": "Deze ruimte bestaat niet, of je bent er geen lid van.",
+    "moduleDisabledTitle": "Deze module staat uit",
+    "moduleDisabledHint": "Een beheerder kan hem aanzetten in de instellingen van de ruimte.",
+    "fields": {
+      "name": "Naam",
+      "type": "Soort ruimte",
+      "description": "Beschrijving (optioneel)"
+    },
+    "types": {
+      "Personal": { "name": "Persoonlijk", "description": "Alleen voor jou: herinneringen, lijsten en plannen. Eén lid." },
+      "Couple": { "name": "Koppel", "description": "Een gedeelde ruimte voor twee personen." },
+      "Friends": { "name": "Vrienden", "description": "Een vriendengroep met alle modules beschikbaar." },
+      "Family": { "name": "Familie", "description": "Houd de familie op de hoogte en deel herinneringen." },
+      "Festival": { "name": "Festival", "description": "Een reis- of festivalploeg: plannen, kosten en spelletjes." }
+    },
+    "roles": {
+      "Owner": "Eigenaar",
+      "Admin": "Beheerder",
+      "Member": "Lid"
+    },
+    "errors": {
+      "forbidden": "Je hebt hiervoor geen toestemming.",
+      "gone": "Deze ruimte of dit lid bestaat niet meer."
+    },
+    "members": {
+      "title": "Leden",
+      "you": "jij",
+      "makeAdmin": "Beheerder maken",
+      "makeMember": "Lid maken",
+      "transfer": "Eigenaarschap overdragen",
+      "remove": "Verwijderen",
+      "leaveTitle": "Deze ruimte verlaten",
+      "leave": "Ruimte verlaten",
+      "transferFirst": "Jij bent de eigenaar. Draag het eigenaarschap over aan een ander lid voordat je vertrekt.",
+      "confirm": {
+        "removeTitle": "Lid verwijderen",
+        "removeText": "{name} uit deze ruimte verwijderen? Die persoon verliest meteen de toegang.",
+        "transferTitle": "Eigenaarschap overdragen",
+        "transferText": "{name} eigenaar maken? Jij wordt beheerder.",
+        "leaveTitle": "Ruimte verlaten",
+        "leaveText": "Je verliest de toegang tot deze ruimte.",
+        "leaveDeletes": "Je bent het enige lid. Als je vertrekt, wordt deze ruimte definitief verwijderd."
+      },
+      "errors": {
+        "lastOwner": "Draag het eigenaarschap over aan een ander lid voordat je vertrekt."
+      }
+    },
+    "settings": {
+      "title": "Instellingen",
+      "adminsOnly": "Enkel beheerders en de eigenaar kunnen de instellingen van deze ruimte wijzigen.",
+      "details": "Gegevens",
+      "modules": "Modules",
+      "modulesHint": "Kies welke modules deze ruimte gebruikt."
+    },
+    "invites": {
+      "title": "Uitnodigingen",
+      "hint": "Maak een link waarmee mensen lid kunnen worden van deze ruimte. De link wordt maar één keer getoond.",
+      "maxUses": "Aantal keer te gebruiken (1 tot 50)",
+      "expiresInDays": "Geldig gedurende dagen (1 tot 30)",
+      "create": "Uitnodiging maken",
+      "linkOnce": "Uitnodigingslink (eenmalig getoond, kopieer hem nu)",
+      "copy": "Link kopiëren",
+      "copied": "Gekopieerd",
+      "hideLink": "Link verbergen",
+      "none": "Nog geen uitnodigingen.",
+      "expires": "Verloopt op {date}",
+      "used": "{used} van {max} gebruikt",
+      "status": {
+        "active": "Actief",
+        "revoked": "Ingetrokken",
+        "expired": "Verlopen",
+        "usedUp": "Opgebruikt"
+      }
+    }
+  },
+  "join": {
+    "title": "Lid worden van een ruimte",
+    "heading": "Word lid van {space}",
+    "invitedBy": "{name} nodigde je uit.",
+    "signedOutHint": "Log in of maak een account aan om lid te worden.",
+    "action": "Lid worden van deze ruimte",
+    "invalidTitle": "Deze uitnodiging is niet geldig",
+    "invalidHint": "De link is mogelijk verlopen, ingetrokken of al gebruikt. Vraag een nieuwe aan.",
+    "errors": {
+      "spaceFull": "Deze ruimte is vol, dus je kunt geen lid worden."
+    }
   },
   "states": {
     "loading": "Laden...",
