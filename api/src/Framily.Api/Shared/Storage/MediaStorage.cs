@@ -31,8 +31,6 @@ public interface IMediaStorage
     Task<bool> ExistsAsync(string key, CancellationToken cancellationToken);
 
     Task DeleteAsync(string key, CancellationToken cancellationToken);
-
-    Task<bool> ExistsAsync(string key, CancellationToken cancellationToken);
 }
 
 public static class MediaRules
@@ -108,19 +106,6 @@ public sealed class S3MediaStorage(IAmazonS3 s3, IOptions<StorageOptions> option
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken) =>
         s3.DeleteObjectAsync(settings.Bucket, key, cancellationToken);
-
-    public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await s3.GetObjectMetadataAsync(settings.Bucket, key, cancellationToken);
-            return true;
-        }
-        catch (AmazonS3Exception exception) when (exception.StatusCode == System.Net.HttpStatusCode.NotFound)
-        {
-            return false;
-        }
-    }
 }
 
 public static class StorageRegistration
