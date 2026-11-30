@@ -23,6 +23,7 @@ var databaseName = 'framily'
 var acrPullRole = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
 var keyVaultSecretsUserRole = '4633458b-17de-408a-b874-0445c86b69e6'
 var blobContributorRole = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+var blobDelegatorRole = 'db58b8e5-c6ad-4a2a-8342-4190687cbf4a'
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: 'log-${prefix}-${suffix}'
@@ -98,6 +99,17 @@ resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-01-01'
   properties: {
     deleteRetentionPolicy: { enabled: true, days: 14 }
     containerDeleteRetentionPolicy: { enabled: true, days: 14 }
+    cors: {
+      corsRules: [
+        {
+          allowedOrigins: ['https://ca-${prefix}-web.${appEnv.properties.defaultDomain}']
+          allowedMethods: ['PUT', 'GET', 'HEAD', 'OPTIONS']
+          allowedHeaders: ['*']
+          exposedHeaders: ['*']
+          maxAgeInSeconds: 3600
+        }
+      ]
+    }
   }
 }
 
@@ -114,6 +126,16 @@ resource blobAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     principalId: identity.properties.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', blobContributorRole)
+  }
+}
+
+resource blobDelegatorAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: storage
+  name: guid(storage.id, identity.id, blobDelegatorRole)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', blobDelegatorRole)
   }
 }
 
@@ -164,7 +186,7 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
   name: 'ca-${prefix}-api'
   location: location
   identity: identityConfig
-  dependsOn: [acrPull, vaultAccess, blobAccess, dbConnectionSecret, database]
+  dependsOn: [acrPull, vaultAccess, blobAccess, blobDelegatorAccess, dbConnectionSecret, database]
   properties: {
     managedEnvironmentId: appEnv.id
     configuration: {
@@ -193,6 +215,7 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
             { name: 'ASPNETCORE_URLS', value: 'http://+:8080' }
             { name: 'Accounts__WebBaseUrl', value: 'https://ca-${prefix}-web.${appEnv.properties.defaultDomain}' }
             { name: 'ConnectionStrings__Default', secretRef: 'db-connection' }
+            { name: 'Storage__Provider', value: 'AzureBlob' }
             { name: 'Storage__BlobServiceUri', value: storage.properties.primaryEndpoints.blob }
             { name: 'Storage__Container', value: 'media' }
             { name: 'Database__MigrateOnStartup', value: 'true' }

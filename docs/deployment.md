@@ -15,8 +15,15 @@ Rollback: push a new tag from the previous good commit on `main` (or revert on `
 Log Analytics, Container Registry, Container Apps (api, web), PostgreSQL Flexible Server 16 (14-day backups),
 Storage account (private `media` container, soft delete), Key Vault (DB connection secret), user-assigned managed identity.
 
-Note: Azure Blob is not S3-compatible. The storage abstraction (see issue "S3-compatible media storage abstraction")
-must decide between a Blob adapter and an S3-compatible service.
+Media storage: the api runs with `Storage__Provider=AzureBlob` (`AzureBlobMediaStorage`). It authenticates with the
+user-assigned managed identity (`AZURE_CLIENT_ID`, roles Storage Blob Data Contributor and Storage Blob Delegator on the
+storage account) and hands the browser user-delegation SAS URLs (write-only for uploads, read-only for downloads); the
+browser PUTs straight to the storage account with the `x-ms-blob-type: BlockBlob` header. The blob service has a CORS rule
+for the web origin (`https://ca-framily-web.<env domain>`; PUT, GET, HEAD, OPTIONS). Local development keeps the S3
+provider (`Storage:Provider` unset or `S3`).
+
+After the first deployment, verify: upload a photo in a feed post (PUT to `*.blob.core.windows.net` succeeds, no CORS
+error), the image renders after reload, and deleting the post removes the blob.
 
 ## One-time bootstrap
 Requires Azure CLI (`az login`) and GitHub CLI (`gh auth login`):
