@@ -282,7 +282,7 @@ onBeforeUnmount(() => {
   .pair { grid-template-columns: 1fr 1fr; }
 }
 .cover { display: grid; gap: var(--space-3); border: 0; margin: 0; padding: 0; min-width: 0; }
-.cover__preview { width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--radius-md); background: var(--surface-2); }
+.cover__preview { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; border-radius: var(--radius-md); background: var(--surface-2); }
 .cover__bar { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .cancel { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); }
