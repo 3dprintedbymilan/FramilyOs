@@ -6,6 +6,8 @@ public sealed record EditTextRequest(string? Text);
 
 public sealed record MediaUploadRequest(string? ContentType, long? SizeBytes, string? Purpose = null);
 
+public sealed record CommentNotificationPayload(Guid PostId, Guid CommentId, string SpaceName, string CommenterName, string Excerpt);
+
 public sealed record AuthorView(Guid UserId, string DisplayName, bool HasAvatar);
 
 public sealed record ImageView(string Key, string Url);

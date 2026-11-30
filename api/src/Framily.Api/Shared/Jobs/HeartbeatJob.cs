@@ -1,4 +1,5 @@
 using Framily.Api.Modules.Events;
+using Framily.Api.Modules.Notifications;
 using Quartz;
 
 namespace Framily.Api.Shared.Jobs;
@@ -31,6 +32,16 @@ public static class JobRegistration
                 .ForJob(EventReminderJob.Key)
                 .WithIdentity("event-reminders-trigger")
                 .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromMinutes(1)).RepeatForever()));
+            quartz.AddJob<NotificationEmailJob>(job => job.WithIdentity(NotificationEmailJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(NotificationEmailJob.Key)
+                .WithIdentity("notification-emails-trigger")
+                .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromMinutes(1)).RepeatForever()));
+            quartz.AddJob<NotificationRetentionJob>(job => job.WithIdentity(NotificationRetentionJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(NotificationRetentionJob.Key)
+                .WithIdentity("notification-retention-trigger")
+                .WithCronSchedule("0 30 3 * * ?", cron => cron.InTimeZone(TimeZoneInfo.Utc)));
         });
         services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
         return services;
