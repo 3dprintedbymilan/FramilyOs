@@ -216,6 +216,9 @@ form { display: grid; gap: var(--space-3); }
 }
 .composer__notices { margin: 0; padding-left: var(--space-4); color: var(--danger); font-size: 0.9rem; }
 .composer__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.composer__hint { color: var(--text-muted); font-size: 0.85rem; flex: 1; min-width: 160px; }
+.composer__hint { color: var(--text-muted); font-size: 0.85rem; flex: 1 1 100%; }
+@media (min-width: 640px) {
+  .composer__hint { flex: 1; min-width: 160px; }
+}
 .composer__failure { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); color: var(--danger); }
 </style>

@@ -187,7 +187,7 @@ function onCountChange(delta: number) {
   font: inherit;
   resize: vertical;
 }
-.link { min-height: 36px; padding: 0 var(--space-2); background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+.link { min-height: 44px; min-width: 44px; padding: 0 var(--space-2); background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 .link--danger { color: var(--danger); }
 .post__comments-toggle { justify-self: start; padding-left: 0; }
 .error { margin: 0; color: var(--danger); font-size: 0.9rem; }

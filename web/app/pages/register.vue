@@ -57,7 +57,7 @@ async function submit() {
     <template v-if="checkInbox">
       <h1>{{ t('auth.checkInboxTitle') }}</h1>
       <p>{{ t('auth.checkInboxHint', { email }) }}</p>
-      <NuxtLink to="/login">{{ t('auth.loginLink') }}</NuxtLink>
+      <NuxtLink to="/login" class="tap-link">{{ t('auth.loginLink') }}</NuxtLink>
     </template>
     <template v-else>
       <h1>{{ t('auth.registerTitle') }}</h1>

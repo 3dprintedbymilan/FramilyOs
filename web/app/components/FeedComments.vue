@@ -229,7 +229,7 @@ async function react(comment: PostComment, emoji: string) {
   font: inherit;
   resize: vertical;
 }
-.link { min-height: 36px; padding: 0 var(--space-1); background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+.link { min-height: 44px; min-width: 44px; padding: 0 var(--space-1); background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 .link--danger { color: var(--danger); }
 .error { margin: 0; color: var(--danger); font-size: 0.9rem; }
 .comments__more { display: grid; gap: var(--space-2); justify-items: start; }

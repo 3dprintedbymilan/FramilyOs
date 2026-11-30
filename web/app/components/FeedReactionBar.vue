@@ -31,7 +31,7 @@ const { t } = useI18n()
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 36px;
+  min-height: 44px;
   min-width: 44px;
   justify-content: center;
   padding: 0 var(--space-2);
