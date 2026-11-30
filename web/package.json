@@ -1,0 +1,29 @@
+{
+  "name": "framily-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "lint": "nuxt typecheck",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@nuxtjs/i18n": "^10.7.0",
+    "@vite-pwa/nuxt": "^2.0.5",
+    "nuxt": "^4.7.0",
+    "vue": "latest"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "~5.9.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.3.14"
+  }
+}
