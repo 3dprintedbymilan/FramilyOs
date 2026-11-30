@@ -37,6 +37,15 @@ public static class MediaRules
 {
     private static readonly HashSet<string> ImageTypes = ["image/jpeg", "image/png", "image/webp", "image/heic"];
     private static readonly HashSet<string> VideoTypes = ["video/mp4", "video/quicktime", "video/webm"];
+    private static readonly HashSet<string> ThumbnailTypes = ["image/jpeg", "image/webp"];
+
+    public const long MaxThumbnailBytes = 1024 * 1024;
+
+    public static bool IsImage(string? contentType) => contentType is not null && ImageTypes.Contains(contentType);
+
+    public static bool IsVideo(string? contentType) => contentType is not null && VideoTypes.Contains(contentType);
+
+    public static bool IsThumbnail(string? contentType) => contentType is not null && ThumbnailTypes.Contains(contentType);
 
     public static void Validate(StorageOptions options, string contentType, long sizeBytes)
     {

@@ -70,23 +70,62 @@ public sealed partial class FeedModule : FramilyModule
     private static IResult CreateUploadUrl(
         Guid id, MediaUploadRequest request, HttpContext http, IMediaStorage storage, IOptions<StorageOptions> options)
     {
-        if (request.ContentType is null || !UploadImageTypes.Contains(request.ContentType))
+        var settings = options.Value;
+        var size = request.SizeBytes ?? 0;
+        switch (request.Purpose?.ToLowerInvariant())
         {
-            return Invalid("contentType", "Choose a JPEG, PNG, WebP or HEIC image.");
-        }
+            case null or "post":
+                if (request.ContentType is null || !UploadImageTypes.Contains(request.ContentType))
+                {
+                    return Invalid("contentType", "Choose a JPEG, PNG, WebP or HEIC image.");
+                }
 
-        try
-        {
-            MediaRules.Validate(options.Value, request.ContentType, request.SizeBytes ?? 0);
-        }
-        catch (ArgumentException)
-        {
-            return Invalid("sizeBytes", $"Image must be between 1 byte and {options.Value.MaxImageBytes / (1024 * 1024)} MB.");
+                if (size < 1 || size > settings.MaxImageBytes)
+                {
+                    return Invalid("sizeBytes", $"Image must be between 1 byte and {settings.MaxImageBytes / (1024 * 1024)} MB.");
+                }
+
+                break;
+            case "memory":
+                if (MediaRules.IsImage(request.ContentType))
+                {
+                    if (size < 1 || size > settings.MaxImageBytes)
+                    {
+                        return Invalid("sizeBytes", $"Image must be between 1 byte and {settings.MaxImageBytes / (1024 * 1024)} MB.");
+                    }
+                }
+                else if (MediaRules.IsVideo(request.ContentType))
+                {
+                    if (size < 1 || size > settings.MaxVideoBytes)
+                    {
+                        return Invalid("sizeBytes", $"Video must be between 1 byte and {settings.MaxVideoBytes / (1024 * 1024)} MB.");
+                    }
+                }
+                else
+                {
+                    return Invalid("contentType", "Choose a JPEG, PNG, WebP or HEIC image, or an MP4, QuickTime or WebM video.");
+                }
+
+                break;
+            case "memory-thumbnail":
+                if (!MediaRules.IsThumbnail(request.ContentType))
+                {
+                    return Invalid("contentType", "A thumbnail must be a JPEG or WebP image.");
+                }
+
+                if (size < 1 || size > MediaRules.MaxThumbnailBytes)
+                {
+                    return Invalid("sizeBytes", "A thumbnail must be between 1 byte and 1 MB.");
+                }
+
+                break;
+            default:
+                return Invalid("purpose", "Purpose must be post, memory or memory-thumbnail.");
         }
 
         var membership = http.GetSpaceMembership();
         var key = $"{KeyPrefix(id, membership.UserId)}{Guid.NewGuid():N}";
-        var upload = storage.CreateUploadUrl(key, request.ContentType, request.SizeBytes!.Value, TimeSpan.FromMinutes(10));
+        var upload = storage.CreateUploadUrl(key, request.ContentType!,request.SizeBytes!.Value, TimeSpan.FromMinutes(10));
         return Results.Ok(new
         {
             url = upload.Url,
@@ -132,7 +171,9 @@ public sealed partial class FeedModule : FramilyModule
             }
         }
 
-        if (keys.Length > 0 && await db.PostImages.AnyAsync(image => keys.Contains(image.Key), ct))
+        if (keys.Length > 0
+            && (await db.PostImages.AnyAsync(image => keys.Contains(image.Key), ct)
+                || await db.MediaItems.AnyAsync(media => keys.Contains(media.Key) || keys.Contains(media.ThumbnailKey!), ct)))
         {
             return Invalid("imageKeys", "An image is already used by another post.");
         }
