@@ -22,7 +22,6 @@ public abstract class FramilyModule : IFramilyModule
     }
 }
 
-public sealed class SpacesModule : FramilyModule { public override string Name => "Spaces"; }
 public sealed class FeedModule : FramilyModule { public override string Name => "Feed"; }
 public sealed class EventsModule : FramilyModule { public override string Name => "Events"; }
 public sealed class MemoriesModule : FramilyModule { public override string Name => "Memories"; }
@@ -33,7 +32,7 @@ public static class FramilyModules
     public static IReadOnlyList<IFramilyModule> All { get; } =
     [
         new Accounts.AccountsModule(),
-        new SpacesModule(),
+        new Spaces.SpacesModule(),
         new FeedModule(),
         new EventsModule(),
         new MemoriesModule(),

@@ -1,4 +1,5 @@
 using Framily.Api.Modules.Accounts;
+using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Audit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -13,6 +14,14 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     public DbSet<RegistrationInvite> RegistrationInvites => Set<RegistrationInvite>();
+
+    public DbSet<Space> Spaces => Set<Space>();
+
+    public DbSet<SpaceMember> SpaceMembers => Set<SpaceMember>();
+
+    public DbSet<SpaceModuleSetting> SpaceModuleSettings => Set<SpaceModuleSetting>();
+
+    public DbSet<SpaceInvite> SpaceInvites => Set<SpaceInvite>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
