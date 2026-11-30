@@ -19,6 +19,8 @@ export async function mockSignedIn(page: Page) {
     route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback())
   await page.route('**/api/feed/updates**', (route) =>
     route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextCursor: null } }) : route.fallback())
+  await page.route('**/api/events/upcoming**', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback())
   await page.route('**/api/spaces', (route) =>
     route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback())
 }
