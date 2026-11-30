@@ -1,6 +1,7 @@
 using Framily.Api.Modules;
 using Framily.Api.Shared.Audit;
 using Framily.Api.Shared.Jobs;
+using Framily.Api.Shared.Notifications;
 using Framily.Api.Shared.Persistence;
 using Framily.Api.Shared.Storage;
 using Framily.Api.Shared.Web;
@@ -31,6 +32,7 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddFramilyPersistence(builder.Configuration);
 builder.Services.AddFramilyAudit();
+builder.Services.AddFramilyNotifications();
 builder.Services.AddFramilyStorage(builder.Configuration);
 builder.Services.AddFramilyJobs();
 

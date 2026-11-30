@@ -1,7 +1,9 @@
 using Framily.Api.Modules.Accounts;
+using Framily.Api.Modules.Events;
 using Framily.Api.Modules.Feed;
 using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Audit;
+using Framily.Api.Shared.Notifications;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +33,14 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<Comment> Comments => Set<Comment>();
 
     public DbSet<Reaction> Reactions => Set<Reaction>();
+
+    public DbSet<Event> Events => Set<Event>();
+
+    public DbSet<EventRsvp> EventRsvps => Set<EventRsvp>();
+
+    public DbSet<EventExclusion> EventExclusions => Set<EventExclusion>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
