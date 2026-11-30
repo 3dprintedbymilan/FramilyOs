@@ -62,6 +62,7 @@ app.MapGet("/api/modules", () => modules.Select(module => module.Name)).WithName
 foreach (var module in modules)
 {
     module.MapEndpoints(app.MapGroup($"/api/{module.Name.ToLowerInvariant()}").WithTags(module.Name));
+    module.MapRootEndpoints(app);
 }
 
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
