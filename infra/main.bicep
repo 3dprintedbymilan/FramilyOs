@@ -1,0 +1,238 @@
+targetScope = 'resourceGroup'
+
+param location string = resourceGroup().location
+param prefix string = 'framily'
+
+@secure()
+param postgresAdminPassword string
+
+param deployApps bool = false
+param apiImage string = ''
+param webImage string = ''
+param minReplicas int = 1
+
+var suffix = uniqueString(resourceGroup().id)
+var postgresAdminUser = 'framilyadmin'
+var databaseName = 'framily'
+var acrPullRole = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
+var keyVaultSecretsUserRole = '4633458b-17de-408a-b874-0445c86b69e6'
+var blobContributorRole = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+
+resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: 'log-${prefix}-${suffix}'
+  location: location
+  properties: {
+    sku: { name: 'PerGB2018' }
+    retentionInDays: 30
+  }
+}
+
+resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: 'id-${prefix}-${suffix}'
+  location: location
+}
+
+resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
+  name: 'acr${prefix}${suffix}'
+  location: location
+  sku: { name: 'Basic' }
+  properties: { adminUserEnabled: false }
+}
+
+resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: acr
+  name: guid(acr.id, identity.id, acrPullRole)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPullRole)
+  }
+}
+
+resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2023-06-01-preview' = {
+  name: 'psql-${prefix}-${suffix}'
+  location: location
+  sku: { name: 'Standard_B1ms', tier: 'Burstable' }
+  properties: {
+    version: '16'
+    administratorLogin: postgresAdminUser
+    administratorLoginPassword: postgresAdminPassword
+    storage: { storageSizeGB: 32 }
+    backup: { backupRetentionDays: 14, geoRedundantBackup: 'Disabled' }
+    highAvailability: { mode: 'Disabled' }
+  }
+}
+
+resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2023-06-01-preview' = {
+  parent: postgres
+  name: databaseName
+}
+
+resource allowAzure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2023-06-01-preview' = {
+  parent: postgres
+  name: 'AllowAzureServices'
+  properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
+}
+
+resource storage 'Microsoft.Storage/storageAccounts@2023-01-01' = {
+  name: take('st${prefix}${suffix}', 24)
+  location: location
+  kind: 'StorageV2'
+  sku: { name: 'Standard_LRS' }
+  properties: {
+    allowBlobPublicAccess: false
+    minimumTlsVersion: 'TLS1_2'
+    supportsHttpsTrafficOnly: true
+  }
+}
+
+resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-01-01' = {
+  parent: storage
+  name: 'default'
+  properties: {
+    deleteRetentionPolicy: { enabled: true, days: 14 }
+    containerDeleteRetentionPolicy: { enabled: true, days: 14 }
+  }
+}
+
+resource mediaContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-01-01' = {
+  parent: blobService
+  name: 'media'
+  properties: { publicAccess: 'None' }
+}
+
+resource blobAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: storage
+  name: guid(storage.id, identity.id, blobContributorRole)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', blobContributorRole)
+  }
+}
+
+resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
+  name: take('kv-${prefix}-${suffix}', 24)
+  location: location
+  properties: {
+    tenantId: subscription().tenantId
+    sku: { family: 'A', name: 'standard' }
+    enableRbacAuthorization: true
+    enableSoftDelete: true
+    softDeleteRetentionInDays: 30
+    enablePurgeProtection: true
+  }
+}
+
+resource vaultAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: vault
+  name: guid(vault.id, identity.id, keyVaultSecretsUserRole)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUserRole)
+  }
+}
+
+resource dbConnectionSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+  parent: vault
+  name: 'db-connection'
+  properties: {
+    value: 'Host=${postgres.properties.fullyQualifiedDomainName};Database=${databaseName};Username=${postgresAdminUser};Password=${postgresAdminPassword};SSL Mode=Require'
+  }
+}
+
+resource appEnv 'Microsoft.App/managedEnvironments@2023-05-01' = {
+  name: 'cae-${prefix}-${suffix}'
+  location: location
+  properties: {
+    appLogsConfiguration: {
+      destination: 'log-analytics'
+      logAnalyticsConfiguration: {
+        customerId: logs.properties.customerId
+        sharedKey: logs.listKeys().primarySharedKey
+      }
+    }
+  }
+}
+
+var identityConfig = {
+  type: 'UserAssigned'
+  userAssignedIdentities: {
+    '${identity.id}': {}
+  }
+}
+
+resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
+  name: 'ca-${prefix}-api'
+  location: location
+  identity: identityConfig
+  dependsOn: [acrPull, vaultAccess, blobAccess, dbConnectionSecret, database]
+  properties: {
+    managedEnvironmentId: appEnv.id
+    configuration: {
+      ingress: { external: true, targetPort: 8080, transport: 'auto' }
+      registries: [{ server: acr.properties.loginServer, identity: identity.id }]
+      secrets: [
+        {
+          name: 'db-connection'
+          keyVaultUrl: '${vault.properties.vaultUri}secrets/db-connection'
+          identity: identity.id
+        }
+      ]
+    }
+    template: {
+      containers: [
+        {
+          name: 'api'
+          image: apiImage
+          resources: { cpu: json('0.5'), memory: '1Gi' }
+          env: [
+            { name: 'ASPNETCORE_URLS', value: 'http://+:8080' }
+            { name: 'ConnectionStrings__Default', secretRef: 'db-connection' }
+            { name: 'Storage__BlobServiceUri', value: storage.properties.primaryEndpoints.blob }
+            { name: 'Storage__Container', value: 'media' }
+            { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
+          ]
+          probes: [
+            { type: 'Liveness', httpGet: { path: '/health', port: 8080 } }
+          ]
+        }
+      ]
+      scale: { minReplicas: minReplicas, maxReplicas: 3 }
+    }
+  }
+}
+
+resource web 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
+  name: 'ca-${prefix}-web'
+  location: location
+  identity: identityConfig
+  dependsOn: [acrPull]
+  properties: {
+    managedEnvironmentId: appEnv.id
+    configuration: {
+      ingress: { external: true, targetPort: 8080, transport: 'auto' }
+      registries: [{ server: acr.properties.loginServer, identity: identity.id }]
+    }
+    template: {
+      containers: [
+        {
+          name: 'web'
+          image: webImage
+          resources: { cpu: json('0.25'), memory: '0.5Gi' }
+          env: [
+            { name: 'PORT', value: '8080' }
+            { name: 'NUXT_PUBLIC_API_BASE', value: 'https://${api.properties.configuration.ingress.fqdn}' }
+          ]
+        }
+      ]
+      scale: { minReplicas: minReplicas, maxReplicas: 3 }
+    }
+  }
+}
+
+output acrName string = acr.name
+output acrLoginServer string = acr.properties.loginServer
+output apiUrl string = deployApps ? 'https://${api.properties.configuration.ingress.fqdn}' : ''
+output webUrl string = deployApps ? 'https://${web.properties.configuration.ingress.fqdn}' : ''

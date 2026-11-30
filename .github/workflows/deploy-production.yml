@@ -1,0 +1,93 @@
+name: Deploy production
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-framily-prod' }}
+
+jobs:
+  verify-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag must point to a commit on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME is not on main. Production deploys only from main."; exit 1
+          fi
+
+  deploy:
+    needs: verify-tag
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy infrastructure
+        id: infra
+        run: |
+          az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
+            -p deployApps=false postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" \
+            --query "properties.outputs" -o json > outputs.json
+          echo "acr=$(jq -r .acrName.value outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "acrServer=$(jq -r .acrLoginServer.value outputs.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push images
+        id: images
+        run: |
+          if [ ! -f api/Dockerfile ] || [ ! -f web/Dockerfile ]; then
+            echo "No application Dockerfiles yet - infrastructure only."; echo "apps=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          az acr login -n "${{ steps.infra.outputs.acr }}"
+          TAG="${GITHUB_REF_NAME}"
+          for svc in api web; do
+            docker build -t "${{ steps.infra.outputs.acrServer }}/framily-$svc:$TAG" "$svc"
+            docker push "${{ steps.infra.outputs.acrServer }}/framily-$svc:$TAG"
+          done
+          echo "apps=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy container apps
+        if: steps.images.outputs.apps == 'true'
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
+            -p deployApps=true postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" \
+               apiImage="${{ steps.infra.outputs.acrServer }}/framily-api:$TAG" \
+               webImage="${{ steps.infra.outputs.acrServer }}/framily-web:$TAG" \
+            --query "properties.outputs" -o json > outputs-apps.json
+          echo "WEB_URL=$(jq -r .webUrl.value outputs-apps.json)" >> "$GITHUB_ENV"
+          echo "API_URL=$(jq -r .apiUrl.value outputs-apps.json)" >> "$GITHUB_ENV"
+
+      - name: Smoke test
+        if: steps.images.outputs.apps == 'true'
+        run: |
+          curl -fsS --retry 12 --retry-delay 10 --retry-all-errors "$API_URL/health"
+          curl -fsS --retry 12 --retry-delay 10 --retry-all-errors "$WEB_URL/" > /dev/null
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
