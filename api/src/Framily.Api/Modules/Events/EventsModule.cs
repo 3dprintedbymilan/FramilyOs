@@ -141,7 +141,8 @@ public sealed class EventsModule : FramilyModule
         }
 
         if (await db.Events.AnyAsync(item => item.CoverImageKey == key && item.Id != exceptEventId, ct)
-            || await db.PostImages.AnyAsync(image => image.Key == key, ct))
+            || await db.PostImages.AnyAsync(image => image.Key == key, ct)
+            || await db.MediaItems.AnyAsync(media => media.Key == key || media.ThumbnailKey == key, ct))
         {
             return "The cover image is already in use.";
         }

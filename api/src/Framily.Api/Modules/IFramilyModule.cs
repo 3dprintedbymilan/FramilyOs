@@ -30,7 +30,6 @@ public abstract class FramilyModule : IFramilyModule
     }
 }
 
-public sealed class MemoriesModule : FramilyModule { public override string Name => "Memories"; }
 public sealed class NotificationsModule : FramilyModule { public override string Name => "Notifications"; }
 
 public static class FramilyModules
@@ -41,7 +40,7 @@ public static class FramilyModules
         new Spaces.SpacesModule(),
         new Feed.FeedModule(),
         new Events.EventsModule(),
-        new MemoriesModule(),
+        new Memories.MemoriesModule(),
         new NotificationsModule(),
     ];
 }

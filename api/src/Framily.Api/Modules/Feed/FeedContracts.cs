@@ -4,7 +4,7 @@ public sealed record CreatePostRequest(string? Text, string[]? ImageKeys);
 
 public sealed record EditTextRequest(string? Text);
 
-public sealed record MediaUploadRequest(string? ContentType, long? SizeBytes);
+public sealed record MediaUploadRequest(string? ContentType, long? SizeBytes, string? Purpose = null);
 
 public sealed record AuthorView(Guid UserId, string DisplayName, bool HasAvatar);
 

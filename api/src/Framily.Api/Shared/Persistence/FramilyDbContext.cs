@@ -1,6 +1,7 @@
 using Framily.Api.Modules.Accounts;
 using Framily.Api.Modules.Events;
 using Framily.Api.Modules.Feed;
+using Framily.Api.Modules.Memories;
 using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Audit;
 using Framily.Api.Shared.Notifications;
@@ -39,6 +40,12 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<EventRsvp> EventRsvps => Set<EventRsvp>();
 
     public DbSet<EventExclusion> EventExclusions => Set<EventExclusion>();
+
+    public DbSet<MediaItem> MediaItems => Set<MediaItem>();
+
+    public DbSet<Album> Albums => Set<Album>();
+
+    public DbSet<RemovalRequest> RemovalRequests => Set<RemovalRequest>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
 
