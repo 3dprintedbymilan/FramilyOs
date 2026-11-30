@@ -326,7 +326,7 @@ onMounted(() => {
               <MemberAvatar :name="attendee.user.displayName" />
               <span class="person__name">{{ attendee.user.displayName }}<span v-if="attendee.user.userId === myId" class="you"> ({{ t('events.detail.you') }})</span></span>
               <BaseButton
-                v-if="event.canManage && attendee.user.userId !== myId"
+                v-if="event.canManage && attendee.user.userId !== myId && attendee.user.userId !== event.createdBy.userId"
                 variant="ghost"
                 :aria-label="t('events.manage.removeLabel', { name: attendee.user.displayName })"
                 @click="askRemove(attendee.user.userId, attendee.user.displayName)"
@@ -343,7 +343,7 @@ onMounted(() => {
               <MemberAvatar :name="member.displayName" />
               <span class="person__name">{{ member.displayName }}<span v-if="member.userId === myId" class="you"> ({{ t('events.detail.you') }})</span></span>
               <BaseButton
-                v-if="event.canManage && member.userId !== myId"
+                v-if="event.canManage && member.userId !== myId && member.userId !== event.createdBy.userId"
                 variant="ghost"
                 :aria-label="t('events.manage.removeLabel', { name: member.displayName })"
                 @click="askRemove(member.userId, member.displayName)"

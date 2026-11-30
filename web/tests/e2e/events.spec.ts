@@ -482,6 +482,7 @@ test.describe('organizer actions', () => {
     title: 'Pizza night',
     startsAt: at(mock, 5, 16),
     capacity: 3,
+    createdBy: sam,
     rsvps: { [alex.userId]: 'Going', [sam.userId]: 'Maybe' },
   })
 
