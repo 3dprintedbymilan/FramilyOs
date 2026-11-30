@@ -1,7 +1,7 @@
 param(
   [string]$Repo = '3dprintedbymilan/FramilyOs',
   [string]$ResourceGroup = 'rg-framily-prod',
-  [string]$Location = 'westeurope'
+  [string]$Location = 'northeurope'
 )
 $ErrorActionPreference = 'Stop'
 $sub = az account show --query id -o tsv
