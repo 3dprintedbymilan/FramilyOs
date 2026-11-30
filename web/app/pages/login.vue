@@ -76,5 +76,5 @@ async function resend() {
 .form__error { margin: 0; color: var(--danger); }
 .form__notice { background: var(--surface-2); padding: var(--space-3); border-radius: var(--radius-md); display: grid; gap: var(--space-2); }
 .form__notice p { margin: 0; }
-.links { display: flex; justify-content: space-between; gap: var(--space-3); margin: var(--space-4) 0 0; }
+.links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-4); margin: var(--space-3) 0 0; }
 </style>

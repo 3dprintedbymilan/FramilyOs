@@ -38,7 +38,7 @@ function onKeydown(event: KeyboardEvent) {
         <span class="visually-hidden">{{ t('common.menu') }}</span>
         <NavIcon path="M4 6h16M4 12h16M4 18h16" />
       </button>
-      <NuxtLink to="/" class="brand">{{ t('app.name') }}</NuxtLink>
+      <NuxtLink to="/" class="brand"><BrandMark /><span>{{ t('app.name') }}</span></NuxtLink>
       <NuxtLink v-if="user" to="/profile" class="topbar__me" data-testid="topbar-profile" :aria-label="t('nav.profile')">
         {{ user.displayName.charAt(0).toUpperCase() }}
       </NuxtLink>
@@ -115,7 +115,7 @@ function onKeydown(event: KeyboardEvent) {
 .topbar__me { display: none; }
 .topbar__menu { display: none; background: none; border: 0; color: var(--text); min-width: 44px; min-height: 44px; cursor: pointer; }
 .topbar__tools { margin-left: auto; display: flex; gap: var(--space-2); }
-.brand { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; font-size: 1.25rem; color: var(--text); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 800; font-size: 1.35rem; letter-spacing: -0.01em; color: var(--text); text-decoration: none; }
 .select {
   min-height: 40px;
   padding: 0 var(--space-3);
@@ -190,10 +190,11 @@ function onKeydown(event: KeyboardEvent) {
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--accent);
+    background: var(--accent);
+    border: 0;
+    color: var(--accent-contrast);
     font-weight: 700;
+    font-size: 1.05rem;
     text-decoration: none;
   }
   .content { padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + var(--space-5)); }
@@ -222,7 +223,6 @@ function onKeydown(event: KeyboardEvent) {
     overflow-y: auto;
     z-index: 25;
   }
-  .brand { font-size: 1.1rem; }
   .sheet-scrim {
     display: block;
     position: fixed;
