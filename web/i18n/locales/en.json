@@ -154,6 +154,94 @@
       "spaceFull": "This space is full, so you cannot join it."
     }
   },
+  "feed": {
+    "title": "Feed",
+    "composer": {
+      "label": "Write a post",
+      "placeholder": "What is on your mind?",
+      "counter": "{n} / {max}",
+      "addImages": "Add photos",
+      "imagesHint": "Up to {max} photos (JPEG, PNG, WebP or HEIC, 15 MB each).",
+      "previews": "Selected photos",
+      "removeImage": "Remove photo {name}",
+      "post": "Post",
+      "posting": "Posting...",
+      "uploading": "Uploading {name}... {percent}%",
+      "uploaded": "Uploaded",
+      "uploadFailed": "Could not upload {name}.",
+      "postFailed": "Could not publish your post.",
+      "retry": "Try again",
+      "needContent": "Write something or add a photo to post."
+    },
+    "validation": {
+      "tooMany": "You can add up to {max} photos to a post. {name} was not added.",
+      "wrongType": "{name} is not a supported photo. Use JPEG, PNG, WebP or HEIC.",
+      "tooLarge": "{name} is larger than 15 MB."
+    },
+    "list": {
+      "label": "Posts",
+      "loadMore": "Load more",
+      "loadingMore": "Loading...",
+      "loadMoreFailed": "Could not load more posts.",
+      "emptyTitle": "No posts yet",
+      "emptyHint": "Be the first to share something with this space."
+    },
+    "post": {
+      "by": "Post by {name}",
+      "edited": "edited",
+      "edit": "Edit",
+      "editLabel": "Edit your post",
+      "save": "Save",
+      "saving": "Saving...",
+      "delete": "Delete",
+      "deleteTitle": "Delete this post?",
+      "deleteHint": "This removes the post, its photos and its comments for everyone.",
+      "deleteConfirm": "Delete post",
+      "openImage": "Open photo {n} of {total}",
+      "imageAlt": "Photo {n} of {total} by {name}",
+      "actions": "Post actions"
+    },
+    "reactions": {
+      "label": "Reactions",
+      "react": "React with {emoji}",
+      "reactCount": "React with {emoji}, {n} so far"
+    },
+    "comments": {
+      "toggle": "Comment | {n} comment | {n} comments",
+      "label": "Comments",
+      "newLabel": "Write a comment",
+      "placeholder": "Write a comment...",
+      "add": "Comment",
+      "adding": "Sending...",
+      "empty": "No comments yet. Start the conversation.",
+      "loadMore": "Load more comments",
+      "loadFailed": "Could not load the comments.",
+      "edit": "Edit",
+      "editLabel": "Edit your comment",
+      "save": "Save",
+      "delete": "Delete",
+      "deleteTitle": "Delete this comment?",
+      "deleteHint": "This removes the comment for everyone.",
+      "deleteConfirm": "Delete comment"
+    },
+    "lightbox": {
+      "label": "Photo viewer",
+      "close": "Close photo",
+      "previous": "Previous photo",
+      "next": "Next photo",
+      "position": "{n} of {total}"
+    },
+    "errors": {
+      "forbidden": "You are not allowed to do that.",
+      "notFound": "That no longer exists. It may have been removed.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "updates": {
+      "inSpace": "in {space}",
+      "openSpaceFeed": "Open the feed of {space}",
+      "moreImages": "+{n}"
+    }
+  },
   "states": {
     "loading": "Loading...",
     "errorTitle": "Something went wrong",

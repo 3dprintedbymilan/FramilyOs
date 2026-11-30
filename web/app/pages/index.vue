@@ -82,9 +82,7 @@ function onTabKey(event: KeyboardEvent) {
           <li v-for="space in spaces" :key="space.id"><SpaceCard :space="space" /></li>
         </ul>
       </template>
-      <BaseCard v-else-if="active === 'updates'">
-        <EmptyState :title="t('home.updatesEmptyTitle')" :hint="t('home.updatesEmptyHint')" />
-      </BaseCard>
+      <HomeUpdates v-else-if="active === 'updates'" />
       <BaseCard v-else>
         <EmptyState :title="t('home.notificationsEmptyTitle')" :hint="t('home.notificationsEmptyHint')" />
       </BaseCard>

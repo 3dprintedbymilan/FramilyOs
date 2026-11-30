@@ -2,12 +2,13 @@
 withDefaults(defineProps<{
   variant?: 'primary' | 'secondary' | 'ghost'
   loading?: boolean
+  disabled?: boolean
   type?: 'button' | 'submit'
-}>(), { variant: 'primary', loading: false, type: 'button' })
+}>(), { variant: 'primary', loading: false, disabled: false, type: 'button' })
 </script>
 
 <template>
-  <button :type="type" class="btn" :class="`btn--${variant}`" :disabled="loading" :aria-busy="loading">
+  <button :type="type" class="btn" :class="`btn--${variant}`" :disabled="loading || disabled" :aria-busy="loading">
     <span v-if="loading" class="btn__spinner" aria-hidden="true" />
     <slot />
   </button>

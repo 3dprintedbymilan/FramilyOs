@@ -7,6 +7,10 @@ public interface IFramilyModule
     void ConfigureServices(IServiceCollection services, IConfiguration configuration);
 
     void MapEndpoints(RouteGroupBuilder routes);
+
+    void MapRootEndpoints(IEndpointRouteBuilder app)
+    {
+    }
 }
 
 public abstract class FramilyModule : IFramilyModule
@@ -20,9 +24,12 @@ public abstract class FramilyModule : IFramilyModule
     public virtual void MapEndpoints(RouteGroupBuilder routes)
     {
     }
+
+    public virtual void MapRootEndpoints(IEndpointRouteBuilder app)
+    {
+    }
 }
 
-public sealed class FeedModule : FramilyModule { public override string Name => "Feed"; }
 public sealed class EventsModule : FramilyModule { public override string Name => "Events"; }
 public sealed class MemoriesModule : FramilyModule { public override string Name => "Memories"; }
 public sealed class NotificationsModule : FramilyModule { public override string Name => "Notifications"; }
@@ -33,7 +40,7 @@ public static class FramilyModules
     [
         new Accounts.AccountsModule(),
         new Spaces.SpacesModule(),
-        new FeedModule(),
+        new Feed.FeedModule(),
         new EventsModule(),
         new MemoriesModule(),
         new NotificationsModule(),

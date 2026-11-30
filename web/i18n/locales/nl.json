@@ -154,6 +154,94 @@
       "spaceFull": "Deze ruimte is vol, dus je kunt geen lid worden."
     }
   },
+  "feed": {
+    "title": "Feed",
+    "composer": {
+      "label": "Schrijf een bericht",
+      "placeholder": "Waar denk je aan?",
+      "counter": "{n} / {max}",
+      "addImages": "Foto's toevoegen",
+      "imagesHint": "Maximaal {max} foto's (JPEG, PNG, WebP of HEIC, elk 15 MB).",
+      "previews": "Geselecteerde foto's",
+      "removeImage": "Foto {name} verwijderen",
+      "post": "Plaatsen",
+      "posting": "Plaatsen...",
+      "uploading": "{name} uploaden... {percent}%",
+      "uploaded": "Geupload",
+      "uploadFailed": "{name} kon niet worden geupload.",
+      "postFailed": "Je bericht kon niet worden geplaatst.",
+      "retry": "Opnieuw proberen",
+      "needContent": "Schrijf iets of voeg een foto toe om te plaatsen."
+    },
+    "validation": {
+      "tooMany": "Je kunt maximaal {max} foto's aan een bericht toevoegen. {name} is niet toegevoegd.",
+      "wrongType": "{name} is geen ondersteunde foto. Gebruik JPEG, PNG, WebP of HEIC.",
+      "tooLarge": "{name} is groter dan 15 MB."
+    },
+    "list": {
+      "label": "Berichten",
+      "loadMore": "Meer laden",
+      "loadingMore": "Laden...",
+      "loadMoreFailed": "Meer berichten laden is mislukt.",
+      "emptyTitle": "Nog geen berichten",
+      "emptyHint": "Deel als eerste iets met deze ruimte."
+    },
+    "post": {
+      "by": "Bericht van {name}",
+      "edited": "bewerkt",
+      "edit": "Bewerken",
+      "editLabel": "Bewerk je bericht",
+      "save": "Opslaan",
+      "saving": "Opslaan...",
+      "delete": "Verwijderen",
+      "deleteTitle": "Dit bericht verwijderen?",
+      "deleteHint": "Hiermee verdwijnen het bericht, de foto's en de reacties voor iedereen.",
+      "deleteConfirm": "Bericht verwijderen",
+      "openImage": "Foto {n} van {total} openen",
+      "imageAlt": "Foto {n} van {total} door {name}",
+      "actions": "Acties voor bericht"
+    },
+    "reactions": {
+      "label": "Reacties met emoji",
+      "react": "Reageer met {emoji}",
+      "reactCount": "Reageer met {emoji}, tot nu toe {n}"
+    },
+    "comments": {
+      "toggle": "Reageren | {n} reactie | {n} reacties",
+      "label": "Reacties",
+      "newLabel": "Schrijf een reactie",
+      "placeholder": "Schrijf een reactie...",
+      "add": "Reageren",
+      "adding": "Versturen...",
+      "empty": "Nog geen reacties. Begin het gesprek.",
+      "loadMore": "Meer reacties laden",
+      "loadFailed": "De reacties konden niet worden geladen.",
+      "edit": "Bewerken",
+      "editLabel": "Bewerk je reactie",
+      "save": "Opslaan",
+      "delete": "Verwijderen",
+      "deleteTitle": "Deze reactie verwijderen?",
+      "deleteHint": "Hiermee verdwijnt de reactie voor iedereen.",
+      "deleteConfirm": "Reactie verwijderen"
+    },
+    "lightbox": {
+      "label": "Fotoweergave",
+      "close": "Foto sluiten",
+      "previous": "Vorige foto",
+      "next": "Volgende foto",
+      "position": "{n} van {total}"
+    },
+    "errors": {
+      "forbidden": "Dat mag je niet doen.",
+      "notFound": "Dit bestaat niet meer. Het is misschien verwijderd.",
+      "generic": "Er ging iets mis. Probeer het opnieuw."
+    },
+    "updates": {
+      "inSpace": "in {space}",
+      "openSpaceFeed": "Open de feed van {space}",
+      "moreImages": "+{n}"
+    }
+  },
   "states": {
     "loading": "Laden...",
     "errorTitle": "Er ging iets mis",
