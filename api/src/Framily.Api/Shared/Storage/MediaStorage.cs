@@ -134,7 +134,17 @@ public static class StorageRegistration
 
             return new AmazonS3Client(new BasicAWSCredentials(settings.AccessKey, settings.SecretKey), config);
         });
-        services.AddSingleton<IMediaStorage, S3MediaStorage>();
+        services.Configure<AzureBlobOptions>(configuration.GetSection("Storage"));
+        services.AddSingleton<IMediaStorage>(provider =>
+        {
+            var providerName = provider.GetRequiredService<IConfiguration>()["Storage:Provider"];
+            if (string.Equals(providerName, "AzureBlob", StringComparison.OrdinalIgnoreCase))
+            {
+                return AzureBlobStorageFactory.Create(provider);
+            }
+
+            return ActivatorUtilities.CreateInstance<S3MediaStorage>(provider);
+        });
         return services;
     }
 }

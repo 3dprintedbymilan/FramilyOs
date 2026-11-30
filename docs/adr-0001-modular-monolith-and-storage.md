@@ -9,7 +9,10 @@ lives in `Shared/`. A module may not reach into another module's internals; cros
 `IMediaStorage` is S3-style (presigned upload/download URLs, private bucket). Locally it targets an S3-compatible container.
 Azure Blob Storage is not S3-compatible. Decision: keep the interface storage-agnostic and add an Azure Blob adapter
 (managed identity + user-delegation SAS) for production, because the Bicep template already provisions a private Blob
-container. Until that adapter exists, production has no working media upload (tracked in a follow-up issue).
+container. The adapter is `AzureBlobMediaStorage`, selected with `Storage:Provider=AzureBlob` (default `S3`). Uploads
+return the header `x-ms-blob-type: BlockBlob`, which the client must send with the PUT. The user delegation key is cached
+until shortly before it expires, and the storage account needs CORS for the web origin because the browser talks to it
+directly.
 
 ## Background jobs
 Quartz.NET with the in-memory store for now. The job is idempotent and `[DisallowConcurrentExecution]`.
