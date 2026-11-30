@@ -1,0 +1,42 @@
+{
+  "app": { "name": "Framily" },
+  "common": {
+    "skipToContent": "Skip to content",
+    "menu": "Menu",
+    "more": "More",
+    "close": "Close",
+    "language": "Language",
+    "mainNavigation": "Main navigation"
+  },
+  "theme": { "label": "Theme", "system": "System", "light": "Light", "dark": "Dark" },
+  "nav": {
+    "home": "Home",
+    "spaces": "Spaces",
+    "feed": "Feed",
+    "events": "Events",
+    "memories": "Memories",
+    "calendar": "Calendar",
+    "expenses": "Expenses",
+    "polls": "Polls",
+    "lists": "Lists",
+    "quotes": "Quotes",
+    "trips": "Trips",
+    "games": "Games",
+    "wrapped": "Wrapped",
+    "profile": "Profile"
+  },
+  "home": {
+    "title": "Your Framily spaces",
+    "subtitle": "A private place for the people who matter.",
+    "emptyTitle": "No spaces yet",
+    "emptyHint": "Create a space or join one with an invite link."
+  },
+  "states": {
+    "loading": "Loading...",
+    "errorTitle": "Something went wrong",
+    "errorHint": "Please try again in a moment.",
+    "retry": "Try again",
+    "comingSoonTitle": "Coming soon",
+    "comingSoonHint": "This part of Framily is being built."
+  }
+}

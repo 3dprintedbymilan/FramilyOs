@@ -22,7 +22,7 @@ jobs:
       docker: ${{ steps.d.outputs.docker }}
       infra: ${{ steps.d.outputs.infra }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: d
         run: |
           [ -n "$(ls api/*.sln api/*.slnx 2>/dev/null)" ] && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
@@ -51,8 +51,8 @@ jobs:
     if: needs.detect.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - working-directory: api
@@ -66,8 +66,8 @@ jobs:
     if: needs.detect.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -80,12 +80,35 @@ jobs:
           npm test --if-present
           npm run build
 
+  e2e:
+    needs: detect
+    if: needs.detect.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: web/test-results
+
   docker:
     needs: detect
     if: needs.detect.outputs.docker == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: |
           [ -f api/Dockerfile ] && docker build -t framily-api:ci api
           [ -f web/Dockerfile ] && docker build -t framily-web:ci web
@@ -96,14 +119,14 @@ jobs:
     if: needs.detect.outputs.infra == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate Bicep
         run: az bicep build --file infra/main.bicep --stdout > /dev/null
 
   workflows:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Lint workflows
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
@@ -112,7 +135,7 @@ jobs:
   ci-gate:
     name: CI gate
     if: always()
-    needs: [detect, branch-policy, backend, web, docker, infra, workflows]
+    needs: [detect, branch-policy, backend, web, e2e, docker, infra, workflows]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any required job failed

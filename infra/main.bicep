@@ -186,6 +186,7 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
             { name: 'ConnectionStrings__Default', secretRef: 'db-connection' }
             { name: 'Storage__BlobServiceUri', value: storage.properties.primaryEndpoints.blob }
             { name: 'Storage__Container', value: 'media' }
+            { name: 'Database__MigrateOnStartup', value: 'true' }
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
           ]
           probes: [

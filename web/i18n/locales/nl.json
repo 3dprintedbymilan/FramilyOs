@@ -1,0 +1,42 @@
+{
+  "app": { "name": "Framily" },
+  "common": {
+    "skipToContent": "Ga naar inhoud",
+    "menu": "Menu",
+    "more": "Meer",
+    "close": "Sluiten",
+    "language": "Taal",
+    "mainNavigation": "Hoofdnavigatie"
+  },
+  "theme": { "label": "Thema", "system": "Systeem", "light": "Licht", "dark": "Donker" },
+  "nav": {
+    "home": "Start",
+    "spaces": "Ruimtes",
+    "feed": "Feed",
+    "events": "Evenementen",
+    "memories": "Herinneringen",
+    "calendar": "Kalender",
+    "expenses": "Uitgaven",
+    "polls": "Peilingen",
+    "lists": "Lijsten",
+    "quotes": "Quotes",
+    "trips": "Reizen",
+    "games": "Spelletjes",
+    "wrapped": "Wrapped",
+    "profile": "Profiel"
+  },
+  "home": {
+    "title": "Jouw Framily-ruimtes",
+    "subtitle": "Een privéplek voor de mensen die ertoe doen.",
+    "emptyTitle": "Nog geen ruimtes",
+    "emptyHint": "Maak een ruimte aan of word lid via een uitnodigingslink."
+  },
+  "states": {
+    "loading": "Laden...",
+    "errorTitle": "Er ging iets mis",
+    "errorHint": "Probeer het zo meteen opnieuw.",
+    "retry": "Opnieuw proberen",
+    "comingSoonTitle": "Binnenkort beschikbaar",
+    "comingSoonHint": "Dit onderdeel van Framily is in de maak."
+  }
+}
