@@ -1,0 +1,12 @@
+name: Feature
+description: A user-facing feature or task
+labels: [enhancement]
+body:
+  - type: textarea
+    id: summary
+    attributes: { label: Summary, description: What and why }
+    validations: { required: true }
+  - type: textarea
+    id: acceptance
+    attributes: { label: Acceptance criteria, value: "- [ ] " }
+    validations: { required: true }
