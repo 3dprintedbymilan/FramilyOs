@@ -1,5 +1,7 @@
 {
-  "app": { "name": "Framily" },
+  "app": {
+    "name": "Framily"
+  },
   "common": {
     "skipToContent": "Skip to content",
     "menu": "Menu",
@@ -8,7 +10,12 @@
     "language": "Language",
     "mainNavigation": "Main navigation"
   },
-  "theme": { "label": "Theme", "system": "System", "light": "Light", "dark": "Dark" },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "nav": {
     "home": "Home",
     "spaces": "Spaces",
@@ -38,5 +45,73 @@
     "retry": "Try again",
     "comingSoonTitle": "Coming soon",
     "comingSoonHint": "This part of Framily is being built."
+  },
+  "auth": {
+    "loginTitle": "Sign in",
+    "registerTitle": "Create your account",
+    "forgotTitle": "Forgot your password?",
+    "resetTitle": "Choose a new password",
+    "confirmTitle": "Email confirmation",
+    "email": "Email",
+    "password": "Password",
+    "passwordNew": "Password (at least 10 characters)",
+    "displayName": "Display name",
+    "inviteCode": "Invitation code",
+    "inviteOnly": "Framily is invite-only. Ask someone you know for an invitation.",
+    "loginAction": "Sign in",
+    "registerAction": "Create account",
+    "forgotAction": "Send reset link",
+    "resetAction": "Save password",
+    "forgotHint": "Enter your email and we will send you a link.",
+    "forgotSent": "If an account exists for that email, a reset link is on its way.",
+    "resetDone": "Your password was changed.",
+    "confirmDone": "Your email address is confirmed.",
+    "forgotLink": "Forgot password?",
+    "registerLink": "Have an invitation? Create an account",
+    "loginLink": "Back to sign in",
+    "logout": "Sign out",
+    "resendConfirmation": "Send confirmation again",
+    "confirmationSent": "Confirmation email sent.",
+    "checkInboxTitle": "Check your inbox",
+    "checkInboxHint": "We sent a confirmation link to {email}. Confirm it, then sign in.",
+    "errors": {
+      "invalidCredentials": "Email or password is incorrect.",
+      "locked": "Too many attempts. Try again in 15 minutes.",
+      "tooMany": "Too many requests. Please wait a minute.",
+      "notConfirmed": "Confirm your email address before signing in.",
+      "invalidLink": "This link is invalid or has expired.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "profile": {
+    "details": "Your details",
+    "birthday": "Birthday",
+    "save": "Save",
+    "saved": "Saved",
+    "session": "Session",
+    "invites": {
+      "title": "Invite people",
+      "hint": "Invite people you know. Links expire after 7 days.",
+      "uses": "Number of uses",
+      "oneUse": "One person",
+      "fiveUses": "Up to five people",
+      "create": "Create invitation",
+      "link": "Invitation link (shown once)",
+      "revoke": "Revoke",
+      "revoked": "Revoked",
+      "tooMany": "You have too many active invitations. Revoke one first."
+    },
+    "data": {
+      "title": "Your data",
+      "hint": "Download everything Framily stores about you.",
+      "export": "Download my data"
+    },
+    "delete": {
+      "title": "Delete account",
+      "hint": "This permanently removes your account and personal data.",
+      "action": "Delete my account",
+      "confirm": "Enter your password to permanently delete your account.",
+      "wrongPassword": "Password is incorrect."
+    }
   }
 }

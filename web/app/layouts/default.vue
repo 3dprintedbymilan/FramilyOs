@@ -4,6 +4,7 @@ import { navItems, primaryMobileKeys } from '~/utils/navigation'
 const route = useRoute()
 const { t, locale, locales, setLocale } = useI18n()
 const { preference, cycle } = useTheme()
+const { user, logout } = useAuth()
 
 const drawerOpen = ref(false)
 const moreOpen = ref(false)
@@ -47,6 +48,9 @@ function onKeydown(event: KeyboardEvent) {
         </select>
         <button class="select" type="button" data-testid="theme-toggle" @click="cycle">
           {{ t('theme.label') }}: {{ t(`theme.${preference}`) }}
+        </button>
+        <button v-if="user" class="select" type="button" data-testid="logout" @click="logout">
+          {{ user.displayName }} · {{ t('auth.logout') }}
         </button>
       </div>
     </header>
