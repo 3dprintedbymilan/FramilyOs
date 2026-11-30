@@ -310,6 +310,7 @@ export async function mockMemoriesApi(page: Page, mock: MemoriesMock = newMemori
       const allowed = item.uploadedBy.userId === profile.id || isAdmin(mock)
       if (!allowed) return problem(route, 403, 'forbidden')
       if (method === 'PUT') {
+        if ('takenAt' in body && body.takenAt === null) return problem(route, 400, 'validation')
         if ('caption' in body) item.caption = body.caption === null ? null : String(body.caption)
         if ('takenAt' in body && body.takenAt !== null) item.takenAt = body.takenAt
         if ('albumId' in body) {
@@ -341,14 +342,16 @@ export async function mockMemoriesApi(page: Page, mock: MemoriesMock = newMemori
       if (method === 'GET') return route.fulfill({ json: albumView(mock, album) })
       if (album.createdBy.userId !== profile.id && !isAdmin(mock)) return problem(route, 403, 'forbidden')
       if (method === 'PUT') {
-        const title = String(body.title ?? '').trim()
-        if (!title || title.length > 80) return problem(route, 400, 'validation', { Title: ['Title must be 1 to 80 characters.'] })
-        if (body.coverMediaId && !mock.media.some((item) => item.id === body.coverMediaId && item.albumId === album.id)) {
+        if ('title' in body && (body.title === null || !String(body.title).trim() || String(body.title).trim().length > 80)) {
+          return problem(route, 400, 'validation', { Title: ['Title must be 1 to 80 characters.'] })
+        }
+        if ('takenAt' in body && body.takenAt === null) return problem(route, 400, 'validation')
+        if (body.coverMediaId &&!mock.media.some((item) => item.id === body.coverMediaId && item.albumId === album.id)) {
           return problem(route, 400, 'validation', { CoverMediaId: ['Not in this album.'] })
         }
-        album.title = title
-        album.description = body.description ?? null
-        album.coverMediaId = body.coverMediaId ?? null
+        if ('title' in body) album.title = String(body.title).trim()
+        if ('description' in body) album.description = body.description
+        if ('coverMediaId' in body) album.coverMediaId = body.coverMediaId
         album.updatedAt = new Date().toISOString()
         return route.fulfill({ json: albumView(mock, album) })
       }

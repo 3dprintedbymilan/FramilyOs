@@ -57,11 +57,7 @@ async function onSetCover(media: Media) {
   if (!album.value) return
   notice.value = ''
   try {
-    album.value = await api.updateAlbum(album.value.id, {
-      title: album.value.title,
-      description: album.value.description,
-      coverMediaId: media.id,
-    })
+    album.value = await api.updateAlbum(album.value.id, { coverMediaId: media.id })
     notice.value = t('memories.albums.coverSet')
   }
   catch {

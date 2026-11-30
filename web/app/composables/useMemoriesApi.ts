@@ -15,9 +15,9 @@ export interface RegisterMediaInput {
 }
 
 export interface AlbumInput {
-  title: string
-  description: string | null
-  coverMediaId: string | null
+  title?: string
+  description?: string | null
+  coverMediaId?: string | null
 }
 
 function query(params: Record<string, string | number | boolean | null | undefined>) {

@@ -35,7 +35,7 @@ async function submit() {
   try {
     const text = description.value.trim() || null
     const saved = props.album
-      ? await api.updateAlbum(props.album.id, { title: trimmed, description: text, coverMediaId: props.album.coverMediaId })
+      ? await api.updateAlbum(props.album.id, { title: trimmed, description: text })
       : await api.createAlbum(trimmed, text)
     open.value = false
     emit('saved', saved)

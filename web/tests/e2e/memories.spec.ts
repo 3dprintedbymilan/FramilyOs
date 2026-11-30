@@ -558,7 +558,7 @@ test.describe('albums', () => {
     await page.getByTestId('album-save').click()
     await expect(page.getByTestId('album-title')).toHaveText('Greek summer')
     await expect(page.getByTestId('album-description')).toHaveCount(0)
-    expect(bodies(mock, 'PUT', 'memories/albums/a1')).toEqual([{ title: 'Greek summer', description: null, coverMediaId: null }])
+    expect(bodies(mock, 'PUT', 'memories/albums/a1')).toEqual([{ title: 'Greek summer', description: null }])
   })
 
   test('sets the cover from the viewer', async ({ page }) => {
@@ -566,7 +566,7 @@ test.describe('albums', () => {
     await tiles(page).first().getByRole('button').click()
     await page.getByTestId('action-cover').click()
     await expect(page.getByTestId('album-notice')).toHaveText('Album cover updated.')
-    expect(bodies(mock, 'PUT', 'memories/albums/a1')).toEqual([{ title: 'Summer trip', description: 'Greece 2026', coverMediaId: 'p1' }])
+    expect(bodies(mock, 'PUT', 'memories/albums/a1')).toEqual([{ coverMediaId: 'p1' }])
     expect(mock.albums.find((album) => album.id === 'a1')!.coverMediaId).toBe('p1')
   })
 
