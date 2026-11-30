@@ -30,8 +30,6 @@ public abstract class FramilyModule : IFramilyModule
     }
 }
 
-public sealed class NotificationsModule : FramilyModule { public override string Name => "Notifications"; }
-
 public static class FramilyModules
 {
     public static IReadOnlyList<IFramilyModule> All { get; } =
@@ -41,6 +39,6 @@ public static class FramilyModules
         new Feed.FeedModule(),
         new Events.EventsModule(),
         new Memories.MemoriesModule(),
-        new NotificationsModule(),
+        new Notifications.NotificationsModule(),
     ];
 }

@@ -16,6 +16,10 @@ public sealed class Notification
     public required string PayloadJson { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset? ReadAt { get; set; }
+    public int EmailAttempts { get; set; }
+    public DateTimeOffset? EmailLastAttemptAt { get; set; }
+    public DateTimeOffset? EmailSentAt { get; set; }
+    public string? EmailLastError { get; set; }
 
     public static List<Notification> CreateMany(IEnumerable<Guid> userIds, string type, object payload, Guid? spaceId, DateTimeOffset createdAt)
     {
@@ -33,6 +37,22 @@ public sealed class Notification
             })
             .ToList();
     }
+}
+
+public static class NotificationTypes
+{
+    public const string FeedComment = "feed.comment";
+    public const string SpaceMemberJoined = "space.member_joined";
+
+    public static readonly IReadOnlyList<string> EmailEligible =
+    [
+        "event.invited",
+        "event.updated",
+        "event.cancelled",
+        "event.reminder",
+        "memory.removal_requested",
+        SpaceMemberJoined,
+    ];
 }
 
 public interface INotifier
@@ -77,7 +97,9 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
         builder.Property(notification => notification.PayloadJson).HasColumnType("jsonb").IsRequired();
         builder.HasOne<FramilyUser>().WithMany().HasForeignKey(notification => notification.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Space>().WithMany().HasForeignKey(notification => notification.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(notification => notification.EmailLastError).HasMaxLength(500);
         builder.HasIndex(notification => new { notification.UserId, notification.CreatedAt });
+        builder.HasIndex(notification => notification.CreatedAt).HasDatabaseName("IX_notifications_EmailPending").HasFilter("\"EmailSentAt\" IS NULL");
     }
 }
 
@@ -90,7 +112,7 @@ public sealed class NotificationsPersonalData(FramilyDbContext db) : IPersonalDa
             .AsNoTracking()
             .Where(notification => notification.UserId == userId)
             .OrderBy(notification => notification.CreatedAt)
-            .Select(notification => new { notification.Id, notification.Type, notification.SpaceId, notification.PayloadJson, notification.CreatedAt, notification.ReadAt })
+            .Select(notification => new { notification.Id, notification.Type, notification.SpaceId, notification.PayloadJson, notification.CreatedAt, notification.ReadAt, notification.EmailSentAt })
             .ToListAsync(cancellationToken);
 
     public async Task DeleteAsync(Guid userId, CancellationToken cancellationToken) =>
