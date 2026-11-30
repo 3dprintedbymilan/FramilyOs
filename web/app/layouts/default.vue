@@ -38,7 +38,7 @@ function onKeydown(event: KeyboardEvent) {
         <span class="visually-hidden">{{ t('common.menu') }}</span>
         <NavIcon path="M4 6h16M4 12h16M4 18h16" />
       </button>
-      <NuxtLink to="/" class="brand"><BrandMark /><span>{{ t('app.name') }}</span></NuxtLink>
+      <NuxtLink to="/" class="brand"><BrandMark /><span class="brand__name">{{ t('app.name') }}</span></NuxtLink>
       <NuxtLink v-if="user" to="/profile" class="topbar__me" data-testid="topbar-profile" :aria-label="t('nav.profile')">
         {{ user.displayName.charAt(0).toUpperCase() }}
       </NuxtLink>
@@ -182,6 +182,7 @@ function onKeydown(event: KeyboardEvent) {
 
 @media (max-width: 767px) {
   .sidebar, .scrim, .topbar__tools { display: none; }
+  .brand__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .topbar__me {
     display: inline-flex;
     align-items: center;

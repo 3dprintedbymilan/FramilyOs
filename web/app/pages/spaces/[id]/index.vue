@@ -31,10 +31,7 @@ const modules = computed(() => (space.value ? enabledModuleKeys(space.value.modu
           <p data-testid="member-count">{{ t('spaces.memberCount', space.memberCount) }}</p>
           <NuxtLink :to="`/spaces/${id}/members`" class="tap-link">{{ t('spaces.manageMembers') }}</NuxtLink>
         </BaseCard>
-        <BaseCard>
-          <h2>{{ t('spaces.highlightsTitle') }}</h2>
-          <p class="muted">{{ t('spaces.highlightsEmpty') }}</p>
-        </BaseCard>
+        <SpaceHighlights :space-id="id" :enabled="modules.includes('memories')" class="highlights" />
         <SpaceUpcomingEvents :space-id="id" :enabled="modules.includes('events')" class="upcoming" />
       </div>
       <p><NuxtLink :to="`/spaces/${id}/settings`" class="tap-link">{{ t('spaces.settings.title') }}</NuxtLink></p>
@@ -64,7 +61,7 @@ const modules = computed(() => (space.value ? enabledModuleKeys(space.value.modu
 }
 .columns { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .columns h2 { font-size: 1.05rem; }
-.upcoming { grid-column: 1 / -1; }
+.upcoming, .highlights { grid-column: 1 / -1; }
 @media (min-width: 900px) {
   .upcoming { grid-column: span 2; }
 }
