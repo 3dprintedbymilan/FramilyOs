@@ -1,0 +1,52 @@
+# Email (SMTP) setup
+
+Framily sends account emails (email confirmation, password reset) and notification emails (event invitations, reminders, removal requests, new members) through plain SMTP using MailKit. Without an SMTP server configured the API only writes the links to its log and marks notification emails as handled, so **password reset does not work for real users** until you do this.
+
+## 1. Pick a provider
+Any SMTP provider works. Cheap or free options:
+
+| Provider | Free tier | Notes |
+|---|---|---|
+| Brevo (Sendinblue) | 300 emails/day | SMTP relay, easy domain verification, EU company |
+| Mailgun | trial / pay as you go | Good deliverability, SMTP credentials per domain |
+| Resend | 3000 emails/month | Has SMTP (`smtp.resend.com`, user `resend`, password = API key) |
+| Postmark | 100 emails/month | Excellent deliverability, transactional only |
+| Azure Communication Services Email | pay as you go | Native to Azure, needs a custom domain and SMTP username setup |
+| Gmail / Microsoft 365 mailbox | included | Only for a personal low-volume start: app password required, daily limits, poor for a product |
+
+Use a sender address on a domain you own (for example `no-reply@yourdomain.com`) and set up SPF, DKIM and DMARC records as the provider tells you, otherwise mail lands in spam.
+
+## 2. Set the values in GitHub
+The deploy workflow reads them from the `production` environment (Settings > Environments > production):
+
+| Name | Kind | Example |
+|---|---|---|
+| `SMTP_HOST` | variable | `smtp-relay.brevo.com` |
+| `SMTP_PORT` | variable | `587` (STARTTLS is used when offered) |
+| `SMTP_USERNAME` | variable | the provider's SMTP login |
+| `SMTP_FROM` | variable | `Framily <no-reply@yourdomain.com>` |
+| `SMTP_PASSWORD` | secret | the provider's SMTP key/password |
+| `REQUIRE_CONFIRMED_EMAIL` | variable | `false` at first, see below |
+
+With the GitHub CLI:
+
+```powershell
+gh variable set SMTP_HOST --env production -R 3dprintedbymilan/FramilyOs --body "smtp-relay.brevo.com"
+gh variable set SMTP_USERNAME --env production -R 3dprintedbymilan/FramilyOs --body "<login>"
+gh variable set SMTP_FROM --env production -R 3dprintedbymilan/FramilyOs --body "no-reply@yourdomain.com"
+gh secret set SMTP_PASSWORD --env production -R 3dprintedbymilan/FramilyOs
+```
+
+Then deploy by tagging `main` (for example `v0.8.1`). The password is stored as a Container App secret and never printed.
+
+## 3. Verify
+1. Open the live app, click "Forgot password?" for your own account and check that the email arrives.
+2. Create an event in a space with two members and check the invitation email for the other member (members can switch these emails off in their profile).
+
+## Email confirmation (important)
+`REQUIRE_CONFIRMED_EMAIL=true` makes the API refuse sign-in until the email address is confirmed. Accounts created before SMTP was configured are unconfirmed, so keep this `false` until you have confirmed your own account by using "Send confirmation again" on the login screen, then switch it to `true` if you want it. New accounts always receive a confirmation email once SMTP is configured.
+
+## Troubleshooting
+- Nothing arrives: check the API container logs (`Sending account email failed` errors include the SMTP error). Notification emails are retried 3 times with backoff and the last error is stored on the notification row.
+- Authentication errors: many providers need an SMTP-specific key, not your account password.
+- Sender rejected: the `From` domain must be verified with the provider.

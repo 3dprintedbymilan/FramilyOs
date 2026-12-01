@@ -81,8 +81,9 @@ async function join() {
       </p>
 
       <template v-if="user">
+        <p v-if="preview.alreadyMember" class="muted" data-testid="already-member">{{ t('join.alreadyMember') }}</p>
         <p v-if="joinError" class="error" role="alert" data-testid="join-error">{{ joinError }}</p>
-        <BaseButton :loading="joining" data-testid="join" @click="join">{{ t('join.action') }}</BaseButton>
+        <BaseButton :loading="joining" data-testid="join" @click="join">{{ preview.alreadyMember ? t('join.openSpace') : t('join.action') }}</BaseButton>
       </template>
       <template v-else>
         <p class="muted">{{ t('join.signedOutHint') }}</p>
