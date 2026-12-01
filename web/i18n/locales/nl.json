@@ -171,6 +171,8 @@
     "invitedBy": "{name} nodigde je uit.",
     "signedOutHint": "Log in of maak een account aan om lid te worden.",
     "action": "Lid worden van deze ruimte",
+    "alreadyMember": "Je bent al lid van deze ruimte.",
+    "openSpace": "Ruimte openen",
     "invalidTitle": "Deze uitnodiging is niet geldig",
     "invalidHint": "De link is mogelijk verlopen, ingetrokken of al gebruikt. Vraag een nieuwe aan.",
     "errors": {

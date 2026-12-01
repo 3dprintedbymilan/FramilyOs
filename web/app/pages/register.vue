@@ -15,19 +15,21 @@ const loading = ref(false)
 const fields = ref<Record<string, string>>({})
 const error = ref('')
 const checkInbox = ref(false)
+const joinedSpaceId = ref<string | null>(null)
 
 async function submit() {
   loading.value = true
   fields.value = {}
   error.value = ''
   try {
-    await api.post('/api/accounts/register', {
+    const created = await api.post<{ id: string, spaceId?: string | null }>('/api/accounts/register', {
       email: email.value,
       password: password.value,
       displayName: displayName.value,
       inviteCode: inviteCode.value,
       locale: locale.value,
     })
+    joinedSpaceId.value = created.spaceId ?? null
   }
   catch (caught) {
     const apiError = toApiError(caught)
@@ -41,7 +43,7 @@ async function submit() {
 
   try {
     await login(email.value, password.value)
-    await navigateTo('/')
+    await navigateTo(joinedSpaceId.value ? `/spaces/${joinedSpaceId.value}` : '/')
   }
   catch {
     checkInbox.value = true

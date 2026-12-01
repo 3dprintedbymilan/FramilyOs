@@ -171,6 +171,8 @@
     "invitedBy": "{name} invited you.",
     "signedOutHint": "Sign in or create an account to join.",
     "action": "Join this space",
+    "alreadyMember": "You are already a member of this space.",
+    "openSpace": "Open space",
     "invalidTitle": "This invitation is not valid",
     "invalidHint": "The link may have expired, been revoked or already been used. Ask for a new one.",
     "errors": {
