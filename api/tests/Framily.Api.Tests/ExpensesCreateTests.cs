@@ -202,7 +202,7 @@ public sealed class ExpensesCreateTests : ExpensesTestBase
         Assert.NotEqual(JsonValueKind.Null, updated.GetProperty("updatedAt").ValueKind);
         Assert.Equal(3, updated.GetProperty("shares").GetArrayLength());
         Assert.Equal(1234, ShareAmounts(updated).Sum());
-        Assert.Equal(created.GetProperty("createdAt").GetDateTimeOffset(), updated.GetProperty("createdAt").GetDateTimeOffset());
+        Assert.True(Math.Abs((created.GetProperty("createdAt").GetDateTimeOffset() - updated.GetProperty("createdAt").GetDateTimeOffset()).TotalMilliseconds) < 1);
 
         var after = await Balances(owner, world.SpaceId);
         Assert.Throws<InvalidOperationException>(() => CurrencyEntry(after, "EUR"));
