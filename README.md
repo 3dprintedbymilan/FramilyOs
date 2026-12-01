@@ -36,5 +36,7 @@ cd web; npm install; npm run dev
 ```powershell
 cd api; dotnet test      # integration tests start a throwaway PostgreSQL via Testcontainers (needs Docker)
 cd web; npm test         # unit
-cd web; npm run test:e2e # Playwright smoke (desktop + mobile viewports)
+cd web; npm run test:e2e # Playwright UI tests with mocked API (desktop + mobile viewports)
+docker compose -f docker-compose.ci.yml up --build --wait   # throwaway PostgreSQL + S3Mock + api + web, no volumes
+cd web; npm run test:smoke # real-stack smoke tests, see docs/smoke-tests.md
 ```

@@ -10,7 +10,8 @@
     "typecheck": "nuxt typecheck",
     "lint": "nuxt typecheck",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:smoke": "playwright test -c playwright.smoke.config.ts"
   },
   "dependencies": {
     "@nuxtjs/i18n": "^10.7.0",

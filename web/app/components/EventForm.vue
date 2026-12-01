@@ -46,6 +46,15 @@ const endDate = computed({
   set: (value: string) => { form.end = value ? `${value}T${form.end.slice(11, 16) || '00:00'}` : '' },
 })
 
+// Moving the start keeps the length of the event, so the default end time never ends up before a later start.
+watch(() => form.start, (next, previous) => {
+  if (!form.end || !next || !previous) return
+  const wall = (value: string) => Date.parse(`${value.slice(0, 16)}:00Z`)
+  const length = wall(form.end) - wall(previous)
+  if (Number.isNaN(length) || Number.isNaN(wall(next)) || length < 0) return
+  form.end = new Date(wall(next) + length).toISOString().slice(0, 16)
+})
+
 function onPick(event: Event) {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? []).slice(0, 1)
