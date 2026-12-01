@@ -33,8 +33,8 @@ services:
       COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: framily-media
       COM_ADOBE_TESTING_S3MOCK_STORE_REGION: eu-west-1
     ports:
-      # the api signs https URLs (the SDK ignores the http scheme of ServiceUrl), so the browser reaches the TLS port
-      - "9090:9191"
+      # the api signs http URLs (they follow the scheme of Storage__ServiceUrl), so the browser reaches the plain http port
+      - "9090:9090"
 
   api:
     build: ./api

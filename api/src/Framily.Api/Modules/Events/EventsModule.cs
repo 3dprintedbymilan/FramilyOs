@@ -28,6 +28,7 @@ public sealed class EventsModule : FramilyModule
     {
         services.AddScoped<EventViews>();
         services.AddScoped<EventReminderService>();
+        services.AddScoped<Shared.Spaces.ISpaceMemberRemovalHook, EventsMemberRemoval>();
         services.AddScoped<Accounts.IPersonalDataSource, EventsPersonalData>();
     }
 

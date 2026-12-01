@@ -12,6 +12,9 @@ updates:
     directory: /web
     target-branch: dev
     schedule: { interval: weekly }
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     target-branch: dev

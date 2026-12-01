@@ -3,6 +3,7 @@ using System.Text;
 using Framily.Api.Shared.Persistence;
 using Framily.Api.Shared.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Framily.Api.Modules.Feed;
 
@@ -36,9 +37,8 @@ public static class FeedCursor
     public static int ClampLimit(int? limit) => Math.Clamp(limit ?? FeedRules.DefaultPageSize, 1, FeedRules.MaxPageSize);
 }
 
-public sealed class FeedViews(FramilyDbContext db, IMediaStorage storage)
+public sealed class FeedViews(FramilyDbContext db, IMediaStorage storage, IOptions<StorageOptions> storageOptions)
 {
-    private static readonly TimeSpan ImageUrlLifetime = TimeSpan.FromMinutes(15);
 
     public async Task<List<PostView>> PostsAsync(IReadOnlyList<Post> posts, Guid viewerId, CancellationToken cancellationToken)
     {
@@ -61,7 +61,7 @@ public sealed class FeedViews(FramilyDbContext db, IMediaStorage storage)
             post.SpaceId,
             authors[post.AuthorId],
             post.Text,
-            post.Images.OrderBy(image => image.Order).Select(image => new ImageView(image.Key, storage.CreateDownloadUrl(image.Key, ImageUrlLifetime).ToString())).ToList(),
+            post.Images.OrderBy(image => image.Order).Select(image => new ImageView(image.Key, storage.CreateDownloadUrl(image.Key, storageOptions.Value.DownloadUrlLifetime).ToString())).ToList(),
             post.CreatedAt,
             post.EditedAt,
             reactions.GetValueOrDefault(post.Id) ?? [],

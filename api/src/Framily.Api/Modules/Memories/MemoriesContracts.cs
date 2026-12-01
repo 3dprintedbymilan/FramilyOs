@@ -3,6 +3,7 @@ using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Persistence;
 using Framily.Api.Shared.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Framily.Api.Modules.Memories;
 
@@ -55,11 +56,9 @@ public sealed record AlbumView(
 
 public sealed record RemovalRequestedPayload(Guid MediaId, string SpaceName, string RequestedBy);
 
-public sealed class MemoryViews(FramilyDbContext db, IMediaStorage storage)
+public sealed class MemoryViews(FramilyDbContext db, IMediaStorage storage, IOptions<StorageOptions> storageOptions)
 {
-    private static readonly TimeSpan UrlLifetime = TimeSpan.FromMinutes(15);
-
-    private string Sign(string key) => storage.CreateDownloadUrl(key, UrlLifetime).ToString();
+    private string Sign(string key) => storage.CreateDownloadUrl(key, storageOptions.Value.DownloadUrlLifetime).ToString();
 
     public async Task<List<MediaView>> MediaAsync(IReadOnlyList<MediaItem> items, Guid viewerId, SpaceRole role, CancellationToken cancellationToken)
     {

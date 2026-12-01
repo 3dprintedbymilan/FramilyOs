@@ -14,6 +14,17 @@ param minReplicas int = 1
 @secure()
 param bootstrapInviteCode string = ''
 
+param smtpHost string = ''
+param smtpPort int = 587
+param smtpUsername string = ''
+param smtpFrom string = 'no-reply@framily.app'
+
+@secure()
+param smtpPassword string = ''
+
+@allowed(['true', 'false'])
+param requireConfirmedEmail string = 'false'
+
 param existingEnvName string = 'managedEnvironment-rgprintosprod-9928'
 param existingEnvResourceGroup string = 'rg-printos-prod'
 
@@ -203,6 +214,11 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
           name: 'bootstrap-invite'
           value: bootstrapInviteCode
         }
+      ], empty(smtpPassword) ? [] : [
+        {
+          name: 'smtp-password'
+          value: smtpPassword
+        }
       ])
     }
     template: {
@@ -222,6 +238,16 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
           ], empty(bootstrapInviteCode) ? [] : [
             { name: 'Accounts__BootstrapInviteCode', secretRef: 'bootstrap-invite' }
+          ], [
+            { name: 'Accounts__RequireConfirmedEmail', value: requireConfirmedEmail }
+          ], empty(smtpHost) ? [] : [
+            { name: 'Email__Smtp__Host', value: smtpHost }
+            { name: 'Email__Smtp__Port', value: string(smtpPort) }
+            { name: 'Email__Smtp__From', value: smtpFrom }
+          ], empty(smtpHost) || empty(smtpUsername) ? [] : [
+            { name: 'Email__Smtp__Username', value: smtpUsername }
+          ], empty(smtpHost) || empty(smtpPassword) ? [] : [
+            { name: 'Email__Smtp__Password', secretRef: 'smtp-password' }
           ])
           probes: [
             { type: 'Liveness', httpGet: { path: '/health', port: 8080 } }

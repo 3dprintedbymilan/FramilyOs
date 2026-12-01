@@ -284,7 +284,7 @@ public sealed class SpacesModule : FramilyModule
     }
 
     private static async Task<IResult> RemoveMemberAsync(
-        Guid userId, HttpContext http, FramilyDbContext db, IAuditLog audit, CancellationToken cancellationToken)
+        Guid userId, HttpContext http, FramilyDbContext db, IEnumerable<ISpaceMemberRemovalHook> removalHooks, IAuditLog audit, CancellationToken cancellationToken)
     {
         var membership = http.GetSpaceMembership();
         if (userId == membership.UserId)
@@ -303,13 +303,24 @@ public sealed class SpacesModule : FramilyModule
             return SpaceProblems.Forbidden();
         }
 
-        db.SpaceMembers.Remove(target);
-        await db.SaveChangesAsync(cancellationToken);
+        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            db.SpaceMembers.Remove(target);
+            await db.SaveChangesAsync(cancellationToken);
+            foreach (var hook in removalHooks)
+            {
+                await hook.OnMemberRemovedAsync(membership.SpaceId, userId, cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         await AuditAsync(audit, SpaceInviteService.MemberRemovedAction, membership.UserId, membership.SpaceId, "User", userId.ToString(), null, cancellationToken);
         return Results.NoContent();
     }
 
-    private static async Task<IResult> LeaveAsync(HttpContext http, FramilyDbContext db, IAuditLog audit, CancellationToken cancellationToken)
+    private static async Task<IResult> LeaveAsync(
+        HttpContext http, FramilyDbContext db, IEnumerable<ISpaceMemberRemovalHook> removalHooks, IAuditLog audit, CancellationToken cancellationToken)
     {
         var membership = http.GetSpaceMembership();
         var memberCount = await db.SpaceMembers.CountAsync(member => member.SpaceId == membership.SpaceId, cancellationToken);
@@ -324,9 +335,16 @@ public sealed class SpacesModule : FramilyModule
         }
         else
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             await db.SpaceMembers
                 .Where(member => member.SpaceId == membership.SpaceId && member.UserId == membership.UserId)
                 .ExecuteDeleteAsync(cancellationToken);
+            foreach (var hook in removalHooks)
+            {
+                await hook.OnMemberRemovedAsync(membership.SpaceId, membership.UserId, cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
         }
 
         await AuditAsync(
@@ -441,15 +459,29 @@ public sealed class SpacesModule : FramilyModule
         return Results.NoContent();
     }
 
-    private static async Task<IResult> PreviewInviteAsync(string code, FramilyDbContext db, TimeProvider clock, CancellationToken cancellationToken)
+    private static async Task<IResult> PreviewInviteAsync(string code, HttpContext http, FramilyDbContext db, TimeProvider clock, CancellationToken cancellationToken)
     {
         var hash = SpaceInviteService.Hash(code);
         var now = clock.GetUtcNow();
-        var invite = await db.SpaceInvites
+        var found = await db.SpaceInvites
             .AsNoTracking()
-            .Where(candidate => candidate.CodeHash == hash && candidate.RevokedAt == null && candidate.ExpiresAt > now && candidate.UsedCount < candidate.MaxUses)
-            .Select(candidate => new { candidate.SpaceId, candidate.CreatedByUserId })
+            .Where(candidate => candidate.CodeHash == hash && candidate.RevokedAt == null)
+            .Select(candidate => new
+            {
+                candidate.SpaceId,
+                candidate.CreatedByUserId,
+                Usable = candidate.ExpiresAt > now && candidate.UsedCount < candidate.MaxUses,
+            })
             .FirstOrDefaultAsync(cancellationToken);
+        var alreadyMember = false;
+        if (found is not null
+            && http.User.Identity?.IsAuthenticated == true
+            && Guid.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var viewerId))
+        {
+            alreadyMember = await db.SpaceMembers.AnyAsync(member => member.SpaceId == found.SpaceId && member.UserId == viewerId, cancellationToken);
+        }
+
+        var invite = found is not null && (found.Usable || alreadyMember) ? found : null;
         var space = invite is null
             ? null
             : await db.Spaces.AsNoTracking().Where(candidate => candidate.Id == invite.SpaceId).Select(candidate => new { candidate.Name, candidate.Type }).FirstOrDefaultAsync(cancellationToken);
@@ -460,7 +492,7 @@ public sealed class SpacesModule : FramilyModule
 
         var count = await db.SpaceMembers.CountAsync(member => member.SpaceId == invite.SpaceId, cancellationToken);
         var inviter = await db.Users.AsNoTracking().Where(user => user.Id == invite.CreatedByUserId).Select(user => user.DisplayName).FirstOrDefaultAsync(cancellationToken);
-        return Results.Ok(new SpaceInvitePreview(space.Name, space.Type.ToString(), count, inviter ?? ""));
+        return Results.Ok(new SpaceInvitePreview(space.Name, space.Type.ToString(), count, inviter ?? "", alreadyMember));
     }
 
     private static IResult InviteInvalid() =>
