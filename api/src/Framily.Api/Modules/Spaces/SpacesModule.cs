@@ -305,7 +305,7 @@ public sealed class SpacesModule : FramilyModule
 
         db.SpaceMembers.Remove(target);
         await db.SaveChangesAsync(cancellationToken);
-        await AuditAsync(audit, "space.member_removed", membership.UserId, membership.SpaceId, "User", userId.ToString(), null, cancellationToken);
+        await AuditAsync(audit, SpaceInviteService.MemberRemovedAction, membership.UserId, membership.SpaceId, "User", userId.ToString(), null, cancellationToken);
         return Results.NoContent();
     }
 
