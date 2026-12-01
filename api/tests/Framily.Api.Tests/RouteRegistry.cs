@@ -14,7 +14,7 @@ public enum Access
 
 public sealed record RouteRule(string Method, string Pattern, Access Access, string Note = "")
 {
-    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId"];
+    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId"];
 
     public SpaceRole MinRole { get; init; } = SpaceRole.Member;
 
@@ -218,7 +218,33 @@ public static class RouteRegistry
         InSpace("GET", "/settlements", module: "expenses"),
         InSpace("DELETE", "/settlements/{settlementId}", module: "expenses"),
         InSpace("GET", "/balances", module: "expenses"),
+
+        InSpace("POST", "/polls", module: "polls", body: PollBody),
+        InSpace("GET", "/polls", module: "polls"),
+        InSpace("GET", "/polls/{pollId}", module: "polls"),
+        InSpace("PUT", "/polls/{pollId}", module: "polls", body: () => new { question = "Dummy?", description = "d", allowAddOptions = true }),
+        InSpace("DELETE", "/polls/{pollId}", module: "polls"),
+        InSpace("POST", "/polls/{pollId}/options", module: "polls", body: () => new { text = "Another option" }),
+        InSpace("DELETE", "/polls/{pollId}/options/{optionId}", module: "polls"),
+        InSpace("PUT", "/polls/{pollId}/vote", module: "polls", body: () => new { optionIds = new[] { Guid.NewGuid() } }),
+        InSpace("DELETE", "/polls/{pollId}/vote", module: "polls"),
+        InSpace("POST", "/polls/{pollId}/close", module: "polls"),
+        InSpace("POST", "/polls/{pollId}/reopen", module: "polls"),
+
+        InSpace("POST", "/quotes", module: "quotes", body: QuoteBody),
+        InSpace("GET", "/quotes", module: "quotes"),
+        InSpace("GET", "/quotes/random", module: "quotes"),
+        InSpace("GET", "/quotes/{quoteId}", module: "quotes"),
+        InSpace("PUT", "/quotes/{quoteId}", module: "quotes", body: QuoteBody),
+        InSpace("DELETE", "/quotes/{quoteId}", module: "quotes"),
+        InSpace("PUT", "/quotes/{quoteId}/favorite", module: "quotes"),
+        InSpace("DELETE", "/quotes/{quoteId}/favorite", module: "quotes"),
     ];
+
+    private static object? PollBody() =>
+        new { question = "Dummy?", kind = "Single", optionType = "Text", options = new[] { new { text = "One" }, new { text = "Two" } } };
+
+    private static object? QuoteBody() => new { text = "Dummy quote", attributedToName = "Someone" };
 
     private static object? ExpenseBody()
     {

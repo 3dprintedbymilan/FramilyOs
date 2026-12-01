@@ -22,7 +22,10 @@ public sealed record SpaceWorld(
     Guid ExpenseId,
     Guid SettlementId,
     string PostText,
-    string MediaKey)
+    string MediaKey,
+    Guid PollId,
+    Guid OptionId,
+    Guid QuoteId)
 {
     public RouteIds Ids() => new RouteIds()
         .With("id", SpaceId)
@@ -34,6 +37,9 @@ public sealed record SpaceWorld(
         .With("inviteId", InviteId)
         .With("expenseId", ExpenseId)
         .With("settlementId", SettlementId)
+        .With("pollId", PollId)
+        .With("optionId", OptionId)
+        .With("quoteId", QuoteId)
         .With("userId", Victim.Id);
 }
 
@@ -66,10 +72,20 @@ public abstract class SecurityTestBase : SpacesTestBase
         var expense = await CreatedBody(victim, $"/api/spaces/{spaceId}/expenses", ExpensePayload(victim.Id, [victim.Id, owner.Id]));
         var settlement = await CreatedBody(victim, $"/api/spaces/{spaceId}/settlements", SettlementPayload(victim.Id, owner.Id, 500));
 
+        var poll = await CreatedBody(victim, $"/api/spaces/{spaceId}/polls", new
+        {
+            question = "Where do we eat?",
+            kind = "Single",
+            optionType = "Text",
+            options = new[] { new { text = "Pizza" }, new { text = "Pasta" }, new { text = "Sushi" } },
+        });
+        var quote = await CreatedBody(victim, $"/api/spaces/{spaceId}/quotes", new { text = "That was not a typo", attributedToName = "Grandpa" });
+
         return new SpaceWorld(
             spaceId, owner, admin, member, victim, postId, comment.GetProperty("id").GetGuid(), evt.GetProperty("id").GetGuid(),
             media.GetProperty("id").GetGuid(), album.GetProperty("id").GetGuid(), inviteId,
-            expense.GetProperty("id").GetGuid(), settlement.GetProperty("id").GetGuid(), SecretText, mediaKey);
+            expense.GetProperty("id").GetGuid(), settlement.GetProperty("id").GetGuid(), SecretText, mediaKey,
+            poll.GetProperty("id").GetGuid(), poll.GetProperty("options")[0].GetProperty("id").GetGuid(), quote.GetProperty("id").GetGuid());
     }
 
     protected static Dictionary<string, object?> ExpensePayload(

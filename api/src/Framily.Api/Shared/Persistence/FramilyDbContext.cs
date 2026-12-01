@@ -3,6 +3,8 @@ using Framily.Api.Modules.Events;
 using Framily.Api.Modules.Expenses;
 using Framily.Api.Modules.Feed;
 using Framily.Api.Modules.Memories;
+using Framily.Api.Modules.Polls;
+using Framily.Api.Modules.Quotes;
 using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Audit;
 using Framily.Api.Shared.Notifications;
@@ -53,6 +55,16 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<ExpenseShare> ExpenseShares => Set<ExpenseShare>();
 
     public DbSet<Settlement> Settlements => Set<Settlement>();
+
+    public DbSet<Poll> Polls => Set<Poll>();
+
+    public DbSet<PollOption> PollOptions => Set<PollOption>();
+
+    public DbSet<PollVote> PollVotes => Set<PollVote>();
+
+    public DbSet<Quote> Quotes => Set<Quote>();
+
+    public DbSet<QuoteFavorite> QuoteFavorites => Set<QuoteFavorite>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
 

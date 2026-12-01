@@ -29,8 +29,17 @@ public sealed class CapturingEmailSender : IAccountEmailSender
     }
 }
 
+public sealed class AdjustableClock : TimeProvider
+{
+    public TimeSpan Offset { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Offset;
+}
+
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
+    public AdjustableClock Clock { get; } = new();
+
     public string? ConnectionString { get; init; }
 
     public Dictionary<string, string?> Settings { get; init; } = [];
@@ -67,6 +76,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.AddSingleton<IAccountEmailSender>(Emails);
             services.AddSingleton<IMediaStorage>(Storage);
+            services.AddSingleton<TimeProvider>(Clock);
         });
     }
 }
