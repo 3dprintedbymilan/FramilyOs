@@ -16,6 +16,12 @@ const fields = ref<Record<string, string>>({})
 const error = ref('')
 const checkInbox = ref(false)
 const joinedSpaceId = ref<string | null>(null)
+const resent = ref(false)
+
+async function resend() {
+  await api.post('/api/accounts/email/resend', { email: email.value })
+  resent.value = true
+}
 
 async function submit() {
   loading.value = true
@@ -59,6 +65,8 @@ async function submit() {
     <template v-if="checkInbox">
       <h1>{{ t('auth.checkInboxTitle') }}</h1>
       <p>{{ t('auth.checkInboxHint', { email }) }}</p>
+      <BaseButton variant="secondary" data-testid="resend-confirmation" @click="resend">{{ t('auth.resendConfirmation') }}</BaseButton>
+      <p v-if="resent" role="status">{{ t('auth.confirmationSent') }}</p>
       <NuxtLink to="/login" class="tap-link">{{ t('auth.loginLink') }}</NuxtLink>
     </template>
     <template v-else>
