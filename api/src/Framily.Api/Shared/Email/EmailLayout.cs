@@ -13,7 +13,8 @@ public sealed record EmailContent(
     string? Note = null,
     string? FooterText = null,
     string? FooterLinkLabel = null,
-    string? FooterLinkUrl = null);
+    string? FooterLinkUrl = null,
+    string? LogoUrl = null);
 
 public static class EmailLayout
 {
@@ -40,8 +41,9 @@ public static class EmailLayout
 
         html.Append("<tr><td style=\"padding:0 8px 16px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;\">")
             .Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\"><tr>")
-            .Append("<td width=\"36\" height=\"36\" align=\"center\" valign=\"middle\" style=\"background:").Append(Brand)
-            .Append(";border-radius:10px;color:#ffffff;font-size:20px;line-height:36px;\">&#9829;</td>")
+            .Append("<td width=\"36\" height=\"36\" align=\"center\" valign=\"middle\" bgcolor=\"").Append(Brand).Append("\" style=\"background:").Append(Brand)
+            .Append(";border-radius:10px;color:#ffffff;font-size:20px;line-height:36px;\">")
+            .Append(LogoMark(content, encode)).Append("</td>")
             .Append("<td style=\"padding-left:10px;font-size:22px;font-weight:800;color:#1d1630;\">Framily</td></tr></table></td></tr>");
 
         html.Append("<tr><td style=\"background:#ffffff;border-radius:18px;padding:32px 28px;border:1px solid #e3d9f3;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1d1630;\">")
@@ -89,6 +91,20 @@ public static class EmailLayout
             .Append("</td></tr></table></td></tr></table></body></html>");
         return html.ToString();
     }
+
+    private static string LogoMark(EmailContent content, Func<string, string> encode)
+    {
+        var origin = OriginOf(content.ButtonUrl ?? content.FooterLinkUrl);
+        var logo = content.LogoUrl ?? (origin is null ? null : origin + "/icon-192.png");
+        return logo is null
+            ? "&#9829;"
+            : "<img src=\"" + encode(logo) + "\" width=\"36\" height=\"36\" alt=\"&#9829;\" style=\"display:block;border:0;border-radius:10px;width:36px;height:36px;color:#ffffff;font-size:20px;\">";
+    }
+
+    private static string? OriginOf(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? uri.GetLeftPart(UriPartial.Authority)
+            : null;
 
     public static MimeMessage CreateMessage(string fromAddress, string to, string subject, string plainText, string html, string? unsubscribeUrl = null)
     {
