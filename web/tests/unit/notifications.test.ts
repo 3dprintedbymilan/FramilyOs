@@ -85,6 +85,28 @@ describe('describeNotification', () => {
       .toEqual({ key: 'notifications.messages.memberJoined', params: { memberName: 'Robin', spaceName: 'Family' } })
   })
 
+  it('describes added expenses with the amount in the viewer locale', () => {
+    const payload = { expenseId: 'x1', description: 'Dinner', amountMinor: 123456, currency: 'EUR', spaceName: 'Family', addedBy: 'Alex' }
+    const en = describeNotification('expense.added', payload, 'en')
+    expect(en.key).toBe('notifications.messages.expenseAdded')
+    expect(en.params).toEqual({ addedBy: 'Alex', description: 'Dinner', spaceName: 'Family', amount: '€1,234.56' })
+    expect(String(describeNotification('expense.added', payload, 'nl').params.amount).replace(/\s/g, ' ')).toBe('€ 1.234,56')
+    expect(String(describeNotification('expense.added', { ...payload, currency: 'JPY', amountMinor: 1500 }, 'en').params.amount)).toContain('1,500')
+  })
+
+  it('describes recorded payments', () => {
+    const payload = { settlementId: 's1', amountMinor: 1050, currency: 'EUR', spaceName: 'Family', fromName: 'Sam', toName: 'Alex' }
+    const result = describeNotification('settlement.recorded', payload, 'en')
+    expect(result.key).toBe('notifications.messages.settlementRecorded')
+    expect(result.params).toEqual({ fromName: 'Sam', toName: 'Alex', spaceName: 'Family', amount: '€10.50' })
+  })
+
+  it('drops the amount when the payload has none', () => {
+    expect(describeNotification('expense.added', { description: 'Dinner', addedBy: 'Alex' }, 'en').key).toBe('notifications.messages.expenseAddedNoAmount')
+    expect(describeNotification('expense.added', { amountMinor: '12', currency: 'EUR' }, 'en').key).toBe('notifications.messages.expenseAddedNoAmount')
+    expect(describeNotification('settlement.recorded', { amountMinor: 5 }, 'en').key).toBe('notifications.messages.settlementRecordedNoAmount')
+  })
+
   it('falls back for unknown types and missing payloads', () => {
     expect(describeNotification('quiz.started', { x: 1 }, 'en').key).toBe('notifications.messages.unknown')
     expect(describeNotification('quiz.started', null, 'en').key).toBe('notifications.messages.unknown')
@@ -100,6 +122,9 @@ describe('describeNotification', () => {
       'memory.removal_requested': { requestedBy: 'Sam' },
       'feed.comment': { commenterName: 'Alex', excerpt: 'Hi' },
       'space.member_joined': { memberName: 'Robin' },
+      'expense.added': { addedBy: 'Alex', description: 'Dinner', amountMinor: 1000, currency: 'EUR' },
+      'settlement.recorded': { fromName: 'Sam', toName: 'Alex', amountMinor: 1000, currency: 'EUR' },
+      'expense.added.partial': {},
       'something.else': {},
     }
     for (const [type, payload] of Object.entries(payloads)) {
@@ -132,6 +157,8 @@ describe('notification icons and targets', () => {
     expect(notificationTarget({ ...base, type: 'memory.removal_requested', payload: {} })).toBe('/spaces/s1/memories')
     expect(notificationTarget({ ...base, type: 'feed.comment', payload: {} })).toBe('/spaces/s1/feed')
     expect(notificationTarget({ ...base, type: 'space.member_joined', payload: {} })).toBe('/spaces/s1/members')
+    expect(notificationTarget({ ...base, type: 'expense.added', payload: { expenseId: 'x' } })).toBe('/spaces/s1/expenses')
+    expect(notificationTarget({ ...base, type: 'settlement.recorded', payload: {} })).toBe('/spaces/s1/expenses')
   })
 
   it('has no target for unknown types or removed spaces', () => {

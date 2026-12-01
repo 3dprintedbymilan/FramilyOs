@@ -1,3 +1,5 @@
+import { formatMoney } from './money'
+
 export const knownNotificationTypes = [
   'event.invited',
   'event.updated',
@@ -6,6 +8,8 @@ export const knownNotificationTypes = [
   'memory.removal_requested',
   'feed.comment',
   'space.member_joined',
+  'expense.added',
+  'settlement.recorded',
 ] as const
 
 export type KnownNotificationType = (typeof knownNotificationTypes)[number]
@@ -57,6 +61,12 @@ export function formatEventMoment(startsAt: unknown, timeZone: unknown, locale: 
   return new Intl.DateTimeFormat(locale, options).format(date)
 }
 
+function moneyText(minor: unknown, currency: unknown, locale: string): string {
+  const code = text(currency)
+  if (typeof minor !== 'number' || !Number.isSafeInteger(minor) || !code) return ''
+  return formatMoney(minor, code, locale)
+}
+
 export function describeNotification(type: string, payload: Record<string, unknown> | null | undefined, locale: string): NotificationText {
   const data = payload ?? {}
   const spaceName = text(data.spaceName)
@@ -82,12 +92,26 @@ export function describeNotification(type: string, payload: Record<string, unkno
       return { key: 'notifications.messages.feedComment', params: { commenterName: text(data.commenterName), excerpt: text(data.excerpt), spaceName } }
     case 'space.member_joined':
       return { key: 'notifications.messages.memberJoined', params: { memberName: text(data.memberName), spaceName } }
+    case 'expense.added': {
+      const amount = moneyText(data.amountMinor, data.currency, locale)
+      const params = { addedBy: text(data.addedBy), description: text(data.description), spaceName }
+      return amount
+        ? { key: 'notifications.messages.expenseAdded', params: { ...params, amount } }
+        : { key: 'notifications.messages.expenseAddedNoAmount', params }
+    }
+    case 'settlement.recorded': {
+      const amount = moneyText(data.amountMinor, data.currency, locale)
+      const params = { fromName: text(data.fromName), toName: text(data.toName), spaceName }
+      return amount
+        ? { key: 'notifications.messages.settlementRecorded', params: { ...params, amount } }
+        : { key: 'notifications.messages.settlementRecordedNoAmount', params }
+    }
     default:
       return { key: 'notifications.messages.unknown', params: { spaceName } }
   }
 }
 
-export type NotificationIconKind = 'calendar' | 'calendarOff' | 'bell' | 'image' | 'comment' | 'userPlus' | 'generic'
+export type NotificationIconKind = 'calendar' | 'calendarOff' | 'bell' | 'image' | 'comment' | 'userPlus' | 'coin' | 'generic'
 
 export function notificationIcon(type: string): NotificationIconKind {
   switch (type) {
@@ -104,6 +128,9 @@ export function notificationIcon(type: string): NotificationIconKind {
       return 'comment'
     case 'space.member_joined':
       return 'userPlus'
+    case 'expense.added':
+    case 'settlement.recorded':
+      return 'coin'
     default:
       return 'generic'
   }
@@ -116,6 +143,7 @@ export const notificationIconPaths: Record<NotificationIconKind, string> = {
   image: 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M9 9h.01',
   comment: 'M4 5h16v11H9l-5 4z',
   userPlus: 'M10 12a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6',
+  coin: 'M12 3v18M16 7c-1-1.5-3-2-4-2-2 0-4 1-4 3s2 2.5 4 3 4 1 4 3-2 3-4 3c-1.5 0-3-.5-4-2',
   generic: 'M12 3a6 6 0 00-6 6v4l-2 3h16l-2-3V9a6 6 0 00-6-6zM10 20h4',
 }
 
@@ -139,6 +167,9 @@ export function notificationTarget(item: Pick<NotificationView, 'type' | 'spaceI
       return `${base}/feed`
     case 'space.member_joined':
       return `${base}/members`
+    case 'expense.added':
+    case 'settlement.recorded':
+      return `${base}/expenses`
     default:
       return null
   }
