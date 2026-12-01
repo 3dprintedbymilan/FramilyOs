@@ -41,6 +41,8 @@ jobs:
       SMTP_FROM: ${{ vars.SMTP_FROM }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
       REQUIRE_CONFIRMED_EMAIL: ${{ vars.REQUIRE_CONFIRMED_EMAIL }}
+      ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+      MONTHLY_BUDGET: ${{ vars.MONTHLY_BUDGET }}
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'northeurope' }}
     permissions:
       id-token: write
@@ -86,6 +88,7 @@ jobs:
                smtpHost="$SMTP_HOST" smtpPort="${SMTP_PORT:-587}" smtpUsername="$SMTP_USERNAME" \
                smtpFrom="${SMTP_FROM:-no-reply@framily.app}" smtpPassword="$SMTP_PASSWORD" \
                requireConfirmedEmail="${REQUIRE_CONFIRMED_EMAIL:-false}" \
+               alertEmail="$ALERT_EMAIL" monthlyBudget="${MONTHLY_BUDGET:-30}" \
                apiImage="${{ steps.infra.outputs.acrServer }}/framily-api:$TAG" \
                webImage="${{ steps.infra.outputs.acrServer }}/framily-web:$TAG" \
             --query "properties.outputs" -o json > outputs-apps.json

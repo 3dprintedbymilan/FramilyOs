@@ -25,6 +25,9 @@ param smtpPassword string = ''
 @allowed(['true', 'false'])
 param requireConfirmedEmail string = 'false'
 
+param alertEmail string = ''
+param monthlyBudget int = 30
+
 param existingEnvName string = 'managedEnvironment-rgprintosprod-9928'
 param existingEnvResourceGroup string = 'rg-printos-prod'
 
@@ -284,6 +287,19 @@ resource web 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
       ]
       scale: { minReplicas: minReplicas, maxReplicas: 3 }
     }
+  }
+}
+
+module monitoring 'monitoring.bicep' = if (!empty(alertEmail)) {
+  name: 'monitoring'
+  params: {
+    prefix: prefix
+    alertEmail: alertEmail
+    monthlyBudget: monthlyBudget
+    deployApps: deployApps
+    apiAppId: deployApps ? api.id : ''
+    webAppId: deployApps ? web.id : ''
+    postgresId: postgres.id
   }
 }
 
