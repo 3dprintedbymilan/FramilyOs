@@ -66,3 +66,14 @@ Set up on 2026-12-01 by hand with the Azure CLI (not yet in `infra/main.bicep`, 
 The client secret was created with a 2 year lifetime (expires around December 2028). To rotate it: `az ad app credential reset --id <app id> --display-name smtp --years 2` in Cloud Shell, update the GitHub secret `SMTP_PASSWORD`, and tag a release.
 
 Mail from an Azure-managed domain may land in spam folders; a custom domain with SPF and DKIM (add it to the email service in the portal and link it) improves deliverability. Verified working: the password reset email arrived.
+
+## Using your own sender domain (recommended for deliverability)
+The Azure-managed sender `DoNotReply@<guid>.azurecomm.net` cannot be renamed, so mail often lands in spam and looks odd. With a domain you own (for example `yourdomain.com`):
+1. In Cloud Shell: `az communication email domain create --domain-name yourdomain.com --email-service-name framily-email -g rg-framily-prod --location global --domain-management CustomerManaged`.
+2. Read the DNS records to add (TXT verification, SPF TXT, two DKIM CNAMEs) with `az communication email domain show ... --query verificationRecords` and add them at your DNS provider, then start verification: `az communication email domain initiate-verification --domain-name yourdomain.com --email-service-name framily-email -g rg-framily-prod --verification-type Domain` (repeat for `SPF`, `DKIM`, `DKIM2`).
+3. Link the verified domain to `framily-comm` (the same `az rest ... linkedDomains` call used for the managed domain, now with both domain ids).
+4. Add a sender username, e.g. `no-reply`, and set the GitHub variable `SMTP_FROM` to `Framily <no-reply@yourdomain.com>`, then tag a release.
+5. Add a DMARC record (`_dmarc` TXT, for example `v=DMARC1; p=none; rua=mailto:you@yourdomain.com`).
+
+## Email confirmation at registration
+`REQUIRE_CONFIRMED_EMAIL=true` (production default since v0.8.3): new accounts must click the link in the confirmation email before they can sign in. Accounts that were created before this are unconfirmed; they can use "Send confirmation again" on the sign-in screen, and completing a password reset also confirms the address.

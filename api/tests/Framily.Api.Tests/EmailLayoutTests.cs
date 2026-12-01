@@ -21,6 +21,15 @@ public sealed class EmailLayoutTests
     }
 
     [Fact]
+    public void Header_shows_the_logo_image_from_the_web_app_with_a_text_fallback()
+    {
+        var html = AccountEmailHtml.Confirmation("en", Link);
+
+        Assert.Contains("<img src=\"https://framily.test/icon-192.png\"", html);
+        Assert.Contains("alt=\"&#9829;\"", html);
+    }
+
+    [Fact]
     public void Dutch_html_is_localized()
     {
         var html = AccountEmailHtml.Confirmation("nl", Link);
