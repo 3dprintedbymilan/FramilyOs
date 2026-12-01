@@ -35,6 +35,12 @@ jobs:
     env:
       POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
       BOOTSTRAP_INVITE_CODE: ${{ secrets.BOOTSTRAP_INVITE_CODE }}
+      SMTP_HOST: ${{ vars.SMTP_HOST }}
+      SMTP_PORT: ${{ vars.SMTP_PORT }}
+      SMTP_USERNAME: ${{ vars.SMTP_USERNAME }}
+      SMTP_FROM: ${{ vars.SMTP_FROM }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      REQUIRE_CONFIRMED_EMAIL: ${{ vars.REQUIRE_CONFIRMED_EMAIL }}
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'northeurope' }}
     permissions:
       id-token: write
@@ -77,6 +83,9 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
             -p location="$AZURE_LOCATION" deployApps=true postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" bootstrapInviteCode="$BOOTSTRAP_INVITE_CODE" \
+               smtpHost="$SMTP_HOST" smtpPort="${SMTP_PORT:-587}" smtpUsername="$SMTP_USERNAME" \
+               smtpFrom="${SMTP_FROM:-no-reply@framily.app}" smtpPassword="$SMTP_PASSWORD" \
+               requireConfirmedEmail="${REQUIRE_CONFIRMED_EMAIL:-false}" \
                apiImage="${{ steps.infra.outputs.acrServer }}/framily-api:$TAG" \
                webImage="${{ steps.infra.outputs.acrServer }}/framily-web:$TAG" \
             --query "properties.outputs" -o json > outputs-apps.json
