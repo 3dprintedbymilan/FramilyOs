@@ -259,7 +259,7 @@ public sealed class RouteSecurityTests : SecurityTestBase
     public async Task When_a_module_is_disabled_even_the_owner_gets_404_module_disabled_on_every_route_of_that_module()
     {
         var world = await BuildWorld();
-        foreach (var module in new[] { "feed", "events", "memories" })
+        foreach (var module in new[] { "feed", "events", "memories", "expenses" })
         {
             await SetModule(world.Owner, world.SpaceId, module, false);
         }
