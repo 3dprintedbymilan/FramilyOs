@@ -103,6 +103,41 @@ jobs:
           name: playwright-traces
           path: web/test-results
 
+  smoke:
+    needs: detect
+    if: needs.detect.outputs.web == 'true' && needs.detect.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Start the throwaway stack (PostgreSQL, S3Mock, api, web)
+        run: docker compose -f docker-compose.ci.yml up --build --wait --wait-timeout 600 -d
+      - name: Check readiness
+        run: curl --fail --silent --show-error http://localhost:8080/health/ready
+      - working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run real-stack smoke tests
+        working-directory: web
+        run: npm run test:smoke
+      - name: Stack logs
+        if: failure()
+        run: docker compose -f docker-compose.ci.yml logs --no-color --tail 300
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-traces
+          path: web/test-results/smoke
+      - name: Tear down
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down -v
+
   docker:
     needs: detect
     if: needs.detect.outputs.docker == 'true'
@@ -135,7 +170,7 @@ jobs:
   ci-gate:
     name: CI gate
     if: always()
-    needs: [detect, branch-policy, backend, web, e2e, docker, infra, workflows]
+    needs: [detect, branch-policy, backend, web, e2e, smoke, docker, infra, workflows]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any required job failed

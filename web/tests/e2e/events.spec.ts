@@ -247,6 +247,20 @@ test.describe('create and edit', () => {
     })
   })
 
+  test('moving the start keeps the length of the event', async ({ page }) => {
+    await open(page, { path: '/spaces/s1/events/new' })
+    const starts = page.getByLabel('Starts')
+    const ends = page.getByLabel('Ends (optional)')
+    await starts.fill('2030-03-10T18:00')
+    await expect(ends).toHaveValue('2030-03-10T19:00')
+    await ends.fill('2030-03-10T22:00')
+    await starts.fill('2030-03-12T18:00')
+    await expect(ends).toHaveValue('2030-03-12T22:00')
+    await ends.fill('')
+    await starts.fill('2030-03-13T18:00')
+    await expect(ends).toHaveValue('')
+  })
+
   test('converts the wall clock using the chosen time zone', async ({ page }) => {
     const { mock } = await open(page, { path: '/spaces/s1/events/new' })
     await page.getByLabel('Title', { exact: true }).fill('Dinner in New York')

@@ -1,0 +1,82 @@
+# EPHEMERAL TEST STACK ONLY. Used by the Playwright smoke tests (CI and local runs).
+# It starts a throwaway PostgreSQL and S3Mock with no volumes: everything is lost on `down`.
+# The normal dev stack (docker-compose.yml) never starts a database; do not use this file for development data.
+#
+#   docker compose -f docker-compose.ci.yml up --build --wait
+#   cd web && npm run test:smoke
+#   docker compose -f docker-compose.ci.yml down
+#
+# Storage host: the api signs presigned URLs for http://s3mock:9090 and the browser PUTs to that same host.
+# The smoke Playwright config maps the host name `s3mock` to 127.0.0.1 inside Chromium, so no /etc/hosts edit is needed.
+# S3Mock answers the CORS preflight for any origin by default.
+name: framily-smoke
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: framily
+      POSTGRES_PASSWORD: framily
+      POSTGRES_DB: framily
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U framily -d framily"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  s3mock:
+    # quay.io/minio/minio is no longer pullable anonymously; S3Mock speaks the S3 API incl. presigned PUT/GET and CORS.
+    image: adobe/s3mock@sha256:ab01a6946750f451ca215a47e91030695b260e4003b8a5a6201d25029b8fca92
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: framily-media
+      COM_ADOBE_TESTING_S3MOCK_STORE_REGION: eu-west-1
+    ports:
+      # the api signs https URLs (the SDK ignores the http scheme of ServiceUrl), so the browser reaches the TLS port
+      - "9090:9191"
+
+  api:
+    build: ./api
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=framily;Username=framily;Password=framily
+      Database__MigrateOnStartup: "true"
+      Storage__ServiceUrl: http://s3mock:9090
+      Storage__AccessKey: framily
+      Storage__SecretKey: framily-secret
+      Storage__Bucket: framily-media
+      Storage__ForcePathStyle: "true"
+      Storage__EnsureBucketOnStartup: "false"
+      Accounts__BootstrapInviteCode: smoke-bootstrap-code
+      Accounts__RequireConfirmedEmail: "false"
+      Accounts__AuthRequestsPerMinute: "10000"
+      Accounts__WebBaseUrl: http://localhost:3000
+      Events__RemindersEnabled: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3mock:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /health/ready HTTP/1.0\\r\\n\\r\\n\" >&3 && head -n1 <&3 | grep -q 200'"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  web:
+    build: ./web
+    ports:
+      - "3000:8080"
+    environment:
+      NUXT_API_TARGET: http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/login"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
