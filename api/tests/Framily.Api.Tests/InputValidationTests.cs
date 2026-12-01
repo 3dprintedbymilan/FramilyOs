@@ -423,9 +423,10 @@ public sealed class InputValidationTests : SecurityTestBase
         foreach (var (method, url, json) in targets)
         {
             using var response = await SendRaw(world.Owner.Client, method, url, json);
-            if (response.StatusCode != HttpStatusCode.BadRequest)
+            var expected = json.Length > 1024 * 1024 ? HttpStatusCode.RequestEntityTooLarge : HttpStatusCode.BadRequest;
+            if (response.StatusCode != expected)
             {
-                failures.Add($"{method} {url} with a {json.Length / 1024} KB body answered {(int)response.StatusCode}");
+                failures.Add($"{method} {url} with a {json.Length / 1024} KB body answered {(int)response.StatusCode}, expected {(int)expected}");
             }
         }
 

@@ -32,4 +32,4 @@ public sealed record SpaceMemberResponse(Guid UserId, string DisplayName, bool H
 
 public sealed record SpaceInviteSummary(Guid Id, DateTimeOffset ExpiresAt, int MaxUses, int UsedCount, bool Revoked, string CreatedByDisplayName);
 
-public sealed record SpaceInvitePreview(string SpaceName, string Type, int MemberCount, string InviterDisplayName);
+public sealed record SpaceInvitePreview(string SpaceName, string Type, int MemberCount, string InviterDisplayName, bool AlreadyMember);

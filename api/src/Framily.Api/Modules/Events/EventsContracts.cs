@@ -3,6 +3,7 @@ using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Persistence;
 using Framily.Api.Shared.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Framily.Api.Modules.Events;
 
@@ -49,9 +50,8 @@ public sealed record EventPage(IReadOnlyList<EventView> Items, string? NextCurso
 
 public sealed record UpcomingItem(EventView Event, string SpaceName);
 
-public sealed class EventViews(FramilyDbContext db, IMediaStorage storage)
+public sealed class EventViews(FramilyDbContext db, IMediaStorage storage, IOptions<StorageOptions> storageOptions)
 {
-    private static readonly TimeSpan CoverUrlLifetime = TimeSpan.FromMinutes(15);
 
     public async Task<List<EventView>> EventsAsync(
         IReadOnlyList<Event> events, Guid viewerId, IReadOnlyDictionary<Guid, SpaceRole> roles, CancellationToken cancellationToken)
@@ -87,7 +87,7 @@ public sealed class EventViews(FramilyDbContext db, IMediaStorage storage)
             item.TimeZone,
             item.AllDay,
             item.Location,
-            item.CoverImageKey is null ? null : storage.CreateDownloadUrl(item.CoverImageKey, CoverUrlLifetime).ToString(),
+            item.CoverImageKey is null ? null : storage.CreateDownloadUrl(item.CoverImageKey, storageOptions.Value.DownloadUrlLifetime).ToString(),
             item.CoverImageKey,
             item.Capacity,
             item.RsvpClosed,

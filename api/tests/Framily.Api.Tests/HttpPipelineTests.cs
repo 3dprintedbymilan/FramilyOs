@@ -45,6 +45,31 @@ public sealed class HttpPipelineTests : IClassFixture<ApiFactory>
         Assert.False(string.IsNullOrWhiteSpace(response.Headers.GetValues("X-Correlation-Id").Single()));
     }
 
+    [Theory]
+    [InlineData("/api/accounts/login")]
+    [InlineData("/api/accounts/register")]
+    public async Task Oversized_request_bodies_are_rejected_with_413_problem_details(string path)
+    {
+        var body = new ByteArrayContent(new byte[1024 * 1024 + 1]);
+        body.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+        var response = await client.PostAsync(path, body);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Request_bodies_at_the_limit_are_not_rejected_as_too_large()
+    {
+        var body = new ByteArrayContent(new byte[1024 * 1024]);
+        body.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+        var response = await client.PostAsync("/api/accounts/login", body);
+
+        Assert.NotEqual(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
     [Fact]
     public async Task Modules_are_listed()
     {

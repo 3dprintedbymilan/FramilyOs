@@ -135,7 +135,7 @@ public sealed class PrivateContentAccessTests : SecurityTestBase
         Assert.DoesNotContain(world.SpaceId.ToString(), preview);
         using var document = JsonDocument.Parse(preview);
         Assert.Equal(
-            ["inviterDisplayName", "memberCount", "spaceName", "type"],
+            ["alreadyMember", "inviterDisplayName", "memberCount", "spaceName", "type"],
             document.RootElement.EnumerateObject().Select(property => property.Name).Order().ToArray());
     }
 

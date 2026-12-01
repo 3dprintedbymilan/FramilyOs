@@ -54,6 +54,27 @@ app.Use(async (context, next) =>
 });
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.Use(async (context, next) =>
+{
+    var configured = app.Configuration.GetValue<long>("Api:MaxRequestBodyBytes");
+    var limit = configured > 0 ? configured : Program.DefaultMaxRequestBodyBytes;
+    if (context.Request.ContentLength > limit)
+    {
+        await Results.Problem(
+            statusCode: StatusCodes.Status413PayloadTooLarge,
+            title: "Request body too large",
+            detail: $"The request body may be at most {limit} bytes.").ExecuteAsync(context);
+        return;
+    }
+
+    var feature = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+    if (feature is { IsReadOnly: false })
+    {
+        feature.MaxRequestBodySize = limit;
+    }
+
+    await next();
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -86,4 +107,7 @@ if (app.Configuration.GetValue<bool>("Storage:EnsureBucketOnStartup"))
 
 app.Run();
 
-public partial class Program;
+public partial class Program
+{
+    public const long DefaultMaxRequestBodyBytes = 1024 * 1024;
+}

@@ -38,9 +38,17 @@ The check runs while the space row is locked (`SELECT ... FOR UPDATE`), so paral
   inside the join transaction, so parallel joins cannot overspend.
 - Invalid, expired, revoked and used-up codes all answer 404 `invite_invalid` with an identical body.
 - A signed-in member opening an invite to their own space gets 200 without consuming a use.
+- `GET /api/spaces/invites/{code}` (anonymous allowed, rate limited) returns `spaceName`, `type`, `memberCount`,
+  `inviterDisplayName` and `alreadyMember`. `alreadyMember` is true only when the caller is signed in and already a member
+  of the invite's space; in that case the preview answers 200 even when the invite is used up or expired (so the page a
+  new registrant lands on after a single-use invite was consumed still works). A revoked or unknown code is always
+  404 `invite_invalid`, also for members. Anonymous callers and non-members see exactly the old behaviour.
 - `POST /api/accounts/register` accepts a space invite code as `inviteCode`: the user is created and joined in one
   transaction (Accounts calls `ISpaceInviteRegistration`, implemented by the Spaces module). If the join fails
-  (for example the space is full) the whole registration is rolled back.
+  (for example the space is full) the whole registration is rolled back. The answer is `201 {id, spaceId}` where
+  `spaceId` is the joined space (null for platform or bootstrap invites).
+- Removing a member (admin removal, leave) deletes their event RSVPs and exclusions in that space in the same
+  transaction (`ISpaceMemberRemovalHook`, implemented by the Events module).
 
 ## Modules
 Eleven module keys exist (`feed`, `events`, `memories`, `calendar`, `expenses`, `polls`, `lists`, `quotes`, `trips`,

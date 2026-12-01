@@ -63,8 +63,11 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, INo
             cancellationToken);
     }
 
-    public async Task<bool> TryJoinNewUserAsync(string code, Guid userId, CancellationToken cancellationToken) =>
-        (await JoinAsync(code, userId, cancellationToken)).Outcome is JoinOutcome.Joined or JoinOutcome.AlreadyMember;
+    public async Task<Guid?> TryJoinNewUserAsync(string code, Guid userId, CancellationToken cancellationToken)
+    {
+        var result = await JoinAsync(code, userId, cancellationToken);
+        return result.Outcome is JoinOutcome.Joined or JoinOutcome.AlreadyMember ? result.SpaceId : null;
+    }
 
     public async Task<JoinResult> JoinAsync(string? code, Guid userId, CancellationToken cancellationToken)
     {
