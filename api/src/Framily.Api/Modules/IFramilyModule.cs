@@ -39,6 +39,7 @@ public static class FramilyModules
         new Feed.FeedModule(),
         new Events.EventsModule(),
         new Memories.MemoriesModule(),
+        new Expenses.ExpensesModule(),
         new Notifications.NotificationsModule(),
     ];
 }

@@ -102,6 +102,17 @@ public sealed class InputValidationTests : SecurityTestBase
             ["timeZone"] = "Europe/Brussels", ["allDay"] = false, ["location"] = "L", ["capacity"] = 5, ["coverImageKey"] = key, ["rsvpClosed"] = false,
         };
         var accountsOwner = await NewUser();
+        var expenseBody = new Dictionary<string, object?>
+        {
+            ["description"] = "D", ["amountMinor"] = 1000, ["currency"] = "EUR", ["date"] = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            ["paidByUserId"] = owner.Id,
+            ["split"] = new { type = "Percentage", participants = new[] { new { userId = owner.Id, percentBasisPoints = 6000, amountMinor = 600 }, new { userId = world.Victim.Id, percentBasisPoints = 4000, amountMinor = 400 } } },
+        };
+        var settlementBody = new Dictionary<string, object?>
+        {
+            ["fromUserId"] = owner.Id, ["toUserId"] = world.Victim.Id, ["amountMinor"] = 100, ["currency"] = "EUR",
+            ["date"] = DateTime.UtcNow.ToString("yyyy-MM-dd"), ["note"] = "N",
+        };
 
         var sweeps = new List<(HttpClient Client, HttpMethod Method, string Url, Dictionary<string, object?> Body)>
         {
@@ -127,6 +138,9 @@ public sealed class InputValidationTests : SecurityTestBase
             (owner.Client, HttpMethod.Post, $"{space}/memories/media/{world.MediaId}/removal-request", new() { ["reason"] = "r" }),
             (owner.Client, HttpMethod.Post, space + "/memories/albums", new() { ["title"] = "t", ["description"] = "d" }),
             (owner.Client, HttpMethod.Put, $"{space}/memories/albums/{world.AlbumId}", new() { ["title"] = "t", ["description"] = "d", ["coverMediaId"] = null }),
+            (owner.Client, HttpMethod.Post, space + "/expenses", expenseBody),
+            (owner.Client, HttpMethod.Put, $"{space}/expenses/{world.ExpenseId}", expenseBody),
+            (owner.Client, HttpMethod.Post, space + "/settlements", settlementBody),
             (accountsOwner.Client, HttpMethod.Put, "/api/accounts/me", new() { ["displayName"] = "N", ["birthday"] = "1990-01-01", ["locale"] = "en", ["theme"] = "dark", ["emailNotifications"] = true }),
             (accountsOwner.Client, HttpMethod.Post, "/api/accounts/me/avatar/upload-url", new() { ["contentType"] = "image/png", ["sizeBytes"] = 100 }),
             (accountsOwner.Client, HttpMethod.Put, "/api/accounts/me/avatar", new() { ["key"] = "k" }),
