@@ -79,10 +79,10 @@ public sealed partial class MemoriesModule
     }
 
     private static async Task<IResult> UpdateAlbumAsync(
-        Guid id, Guid albumId, JsonElement body, HttpContext http, FramilyDbContext db, MemoryViews views, IAuditLog audit, TimeProvider clock, CancellationToken ct)
+        Guid id, Guid albumId, JsonElement? payload, HttpContext http, FramilyDbContext db, MemoryViews views, IAuditLog audit, TimeProvider clock, CancellationToken ct)
     {
         var membership = http.GetSpaceMembership();
-        if (body.ValueKind != JsonValueKind.Object)
+        if (payload is not { ValueKind: JsonValueKind.Object } body)
         {
             return Invalid("body", "Send a JSON object.");
         }

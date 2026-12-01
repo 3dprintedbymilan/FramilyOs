@@ -23,6 +23,7 @@ Rules for every space-scoped URL (`/api/spaces/{id}/...`):
 
 Details:
 - Nobody can remove or change the role of themselves (use leave / transfer): 400 `invalid_target`.
+- A member removed by an admin cannot rejoin with any invitation created before the removal (404 `invite_invalid`); a new invitation works. Leaving on your own does not block rejoining. See `docs/security-testing.md`.
 - The Owner cannot be removed by anyone else. Only transfer ownership moves the Owner role; the old Owner becomes Admin.
 - Leave: an Owner with other members gets 409 `last_owner` and must transfer first. A sole Owner leaving deletes the space.
 - Deleting an account hands each owned space to the longest-standing Admin (else Member), or deletes it if the user was alone.
