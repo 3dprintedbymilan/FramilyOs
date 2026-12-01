@@ -16,6 +16,9 @@ public sealed class StorageOptions
     public bool ForcePathStyle { get; set; } = true;
     public long MaxImageBytes { get; set; } = 15 * 1024 * 1024;
     public long MaxVideoBytes { get; set; } = 500L * 1024 * 1024;
+    public int DownloadUrlMinutes { get; set; } = 15;
+
+    public TimeSpan DownloadUrlLifetime => TimeSpan.FromMinutes(Math.Clamp(DownloadUrlMinutes, 1, 60));
 }
 
 public sealed record PresignedUpload(Uri Url, string Key, string ContentType, DateTimeOffset ExpiresAt, IReadOnlyDictionary<string, string>? Headers = null);
@@ -82,6 +85,7 @@ public sealed class S3MediaStorage(IAmazonS3 s3, IOptions<StorageOptions> option
             BucketName = settings.Bucket,
             Key = key,
             Verb = HttpVerb.PUT,
+            Protocol = PresignProtocol(),
             ContentType = contentType,
             Expires = expires.UtcDateTime,
         });
@@ -95,10 +99,16 @@ public sealed class S3MediaStorage(IAmazonS3 s3, IOptions<StorageOptions> option
             BucketName = settings.Bucket,
             Key = key,
             Verb = HttpVerb.GET,
+            Protocol = PresignProtocol(),
             Expires = clock.GetUtcNow().Add(lifetime).UtcDateTime,
         });
         return new Uri(url);
     }
+
+    private Protocol PresignProtocol() =>
+        Uri.TryCreate(settings.ServiceUrl, UriKind.Absolute, out var serviceUri) && serviceUri.Scheme == Uri.UriSchemeHttp
+            ? Protocol.HTTP
+            : Protocol.HTTPS;
 
     public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken)
     {

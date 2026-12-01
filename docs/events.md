@@ -70,4 +70,4 @@ fail the request. Types, with payload `{eventId, title, startsAt, timeZone, spac
 
 ## Personal data
 The export lists the user's events and RSVPs (module `Events`) and their notifications (module `Notifications`).
-Account deletion removes the user's RSVPs, exclusions, notifications and the events they created (with cover objects).
+Removing a member from a space or leaving it deletes their RSVPs and exclusions in that space. Account deletion removes the user's RSVPs, exclusions, notifications and the events they created (with cover objects).

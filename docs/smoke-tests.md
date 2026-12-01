@@ -42,8 +42,8 @@ Environment knobs: `SMOKE_BASE_URL` (default `http://localhost:3000`), `SMOKE_BO
   compose network `s3mock` resolves by service name; the smoke config makes Chromium map `s3mock` to `127.0.0.1`
   (`--host-resolver-rules`), where the container publishes port 9090, so no `/etc/hosts` edit is needed.
 - CORS: S3Mock answers preflight and cross-origin requests for any origin by default, so no extra CORS setup is required.
-- TLS: the AWS SDK signs `https://` URLs even when `Storage:ServiceUrl` is `http://`. The browser therefore uses the
-  S3Mock TLS port (host 9090 -> container 9191, self-signed certificate) and the smoke config sets `ignoreHTTPSErrors`.
+- TLS: presigned URLs follow the scheme of `Storage:ServiceUrl`, so with `http://s3mock:9090` the browser uses the plain
+  http port of S3Mock (host 9090 -> container 9090); no certificate handling is needed (the `ignoreHTTPSErrors` setting is now harmless).
   The api itself talks plain http to `s3mock:9090` inside the network.
 - Image: `quay.io/minio/minio` can no longer be pulled anonymously, so the stack uses `adobe/s3mock` pinned by digest.
 - The 60 s notification poll is never waited for: tests reload the page, which fetches the unread count immediately.

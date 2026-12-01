@@ -228,7 +228,8 @@ public sealed partial class AccountsModule : FramilyModule
             return Results.ValidationProblem(errors);
         }
 
-        if (spaceInvite && !await spaceInvites.TryJoinNewUserAsync(request.InviteCode!, user.Id, cancellationToken))
+        Guid? joinedSpaceId = null;
+        if (spaceInvite && (joinedSpaceId = await spaceInvites.TryJoinNewUserAsync(request.InviteCode!, user.Id, cancellationToken)) is null)
         {
             await transaction.RollbackAsync(cancellationToken);
             return Invalid("inviteCode", "This invitation is invalid, expired or already used.");
@@ -237,7 +238,7 @@ public sealed partial class AccountsModule : FramilyModule
         await transaction.CommitAsync(cancellationToken);
         await SendConfirmationAsync(user, users, email, settings, cancellationToken);
         await audit.RecordAsync(new AuditRecord("account.registered", ActorUserId: user.Id, TargetType: "User", TargetId: user.Id.ToString()), cancellationToken);
-        return Results.Created($"/api/accounts/me", new { user.Id });
+        return Results.Created($"/api/accounts/me", new { user.Id, SpaceId = joinedSpaceId });
     }
 
     private static async Task<IResult> LoginAsync(
