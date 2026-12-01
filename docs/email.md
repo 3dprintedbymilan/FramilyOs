@@ -50,3 +50,19 @@ Then deploy by tagging `main` (for example `v0.8.1`). The password is stored as 
 - Nothing arrives: check the API container logs (`Sending account email failed` errors include the SMTP error). Notification emails are retried 3 times with backoff and the last error is stored on the notification row.
 - Authentication errors: many providers need an SMTP-specific key, not your account password.
 - Sender rejected: the `From` domain must be verified with the provider.
+
+## What production uses today (Azure Communication Services Email)
+Set up on 2026-12-01 by hand with the Azure CLI (not yet in `infra/main.bicep`, so this is drift to codify later):
+
+| Item | Value |
+|---|---|
+| Communication service | `framily-comm` in `rg-framily-prod` (data location Europe) |
+| Email service + domain | `framily-email`, Azure-managed domain `4820268c-1100-43b9-a9c0-35b3253f9201.azurecomm.net`, linked to `framily-comm` |
+| Sender | `DoNotReply@4820268c-1100-43b9-a9c0-35b3253f9201.azurecomm.net` |
+| SMTP | `smtp.azurecomm.net:587` (STARTTLS) |
+| SMTP login | `<communication service>.<app client id>.<tenant id>` using the Entra app `framily-smtp` (role: Communication and Email Service Owner on `framily-comm`) |
+| SMTP password | the app's client secret, stored as GitHub environment secret `SMTP_PASSWORD` and as the container secret `smtp-password` |
+
+The client secret was created with a 2 year lifetime (expires around December 2028). To rotate it: `az ad app credential reset --id <app id> --display-name smtp --years 2` in Cloud Shell, update the GitHub secret `SMTP_PASSWORD`, and tag a release.
+
+Mail from an Azure-managed domain may land in spam folders; a custom domain with SPF and DKIM (add it to the email service in the portal and link it) improves deliverability. Verified working: the password reset email arrived.
