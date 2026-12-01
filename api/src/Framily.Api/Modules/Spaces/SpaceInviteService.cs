@@ -25,6 +25,8 @@ public sealed record MemberJoinedNotificationPayload(string SpaceName, string Me
 
 public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, INotifier notifier, TimeProvider clock, ILogger<SpaceInviteService> logger) : ISpaceInviteRegistration
 {
+    public const string MemberRemovedAction = "space.member_removed";
+
     public static string Hash(string code) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code.Trim()))).ToLowerInvariant();
 
@@ -79,7 +81,8 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, INo
             .Select(candidate => new
             {
                 candidate.SpaceId,
-                Usable = candidate.RevokedAt == null && candidate.ExpiresAt > now && candidate.UsedCount < candidate.MaxUses,
+                candidate.CreatedAt,
+                Usable =candidate.RevokedAt == null && candidate.ExpiresAt > now && candidate.UsedCount < candidate.MaxUses,
             })
             .FirstOrDefaultAsync(cancellationToken);
         if (invite is null)
@@ -92,7 +95,7 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, INo
             return new JoinResult(JoinOutcome.AlreadyMember, invite.SpaceId);
         }
 
-        if (!invite.Usable)
+        if (!invite.Usable || await WasRemovedSinceAsync(invite.SpaceId, userId, invite.CreatedAt, cancellationToken))
         {
             return new JoinResult(JoinOutcome.Invalid);
         }
@@ -127,6 +130,14 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, INo
                 await transaction.DisposeAsync();
             }
         }
+    }
+
+    private Task<bool> WasRemovedSinceAsync(Guid spaceId, Guid userId, DateTimeOffset invitedAt, CancellationToken cancellationToken)
+    {
+        var target = userId.ToString();
+        return db.AuditEntries.AnyAsync(
+            entry => entry.Action == MemberRemovedAction && entry.SpaceId == spaceId && entry.TargetId == target && entry.OccurredAt >= invitedAt,
+            cancellationToken);
     }
 
     private async Task NotifyAdminsAsync(Guid spaceId, Guid joinedUserId, CancellationToken cancellationToken)
