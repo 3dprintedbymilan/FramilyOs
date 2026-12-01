@@ -19,6 +19,8 @@ public sealed record SpaceWorld(
     Guid MediaId,
     Guid AlbumId,
     Guid InviteId,
+    Guid ExpenseId,
+    Guid SettlementId,
     string PostText,
     string MediaKey)
 {
@@ -30,6 +32,8 @@ public sealed record SpaceWorld(
         .With("mediaId", MediaId)
         .With("albumId", AlbumId)
         .With("inviteId", InviteId)
+        .With("expenseId", ExpenseId)
+        .With("settlementId", SettlementId)
         .With("userId", Victim.Id);
 }
 
@@ -59,11 +63,29 @@ public abstract class SecurityTestBase : SpacesTestBase
         var media = await CreatedBody(victim, $"/api/spaces/{spaceId}/memories/media", MediaPayload(mediaKey));
         var album = await CreatedBody(victim, $"/api/spaces/{spaceId}/memories/albums", new { title = "Victim album" });
         var (inviteId, _) = await CreateSpaceInvite(admin, spaceId);
+        var expense = await CreatedBody(victim, $"/api/spaces/{spaceId}/expenses", ExpensePayload(victim.Id, [victim.Id, owner.Id]));
+        var settlement = await CreatedBody(victim, $"/api/spaces/{spaceId}/settlements", SettlementPayload(victim.Id, owner.Id, 500));
 
         return new SpaceWorld(
             spaceId, owner, admin, member, victim, postId, comment.GetProperty("id").GetGuid(), evt.GetProperty("id").GetGuid(),
-            media.GetProperty("id").GetGuid(), album.GetProperty("id").GetGuid(), inviteId, SecretText, mediaKey);
+            media.GetProperty("id").GetGuid(), album.GetProperty("id").GetGuid(), inviteId,
+            expense.GetProperty("id").GetGuid(), settlement.GetProperty("id").GetGuid(), SecretText, mediaKey);
     }
+
+    protected static Dictionary<string, object?> ExpensePayload(
+        Guid paidBy, IEnumerable<Guid> participants, long amountMinor = 1000, string currency = "EUR", string description = "Dinner", string? date = null) =>
+        new()
+        {
+            ["description"] = description,
+            ["amountMinor"] = amountMinor,
+            ["currency"] = currency,
+            ["date"] = date ?? DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            ["paidByUserId"] = paidBy,
+            ["split"] = new { type = "Equal", participants = participants.Select(user => new { userId = user }).ToArray() },
+        };
+
+    protected static Dictionary<string, object?> SettlementPayload(Guid from, Guid to, long amountMinor, string currency = "EUR") =>
+        new() { ["fromUserId"] = from, ["toUserId"] = to, ["amountMinor"] = amountMinor, ["currency"] = currency };
 
     protected static object EventPayload(string title = "Event", int days = 3) =>
         new { title, startsAt = DateTimeOffset.UtcNow.AddDays(days), timeZone = "Europe/Brussels" };

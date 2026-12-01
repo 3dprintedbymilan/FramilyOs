@@ -13,6 +13,8 @@ from `type` and `payload`.
 | `event.cancelled` | same | Going and Maybe attendees | yes |
 | `event.reminder` | same plus `hoursBefore` (24 or 1) | Going and Maybe attendees | yes |
 | `memory.removal_requested` | `{mediaId, spaceName, requestedBy}` | Owner/Admin members and the uploader (not the requester) | yes |
+| `expense.added` | `{expenseId, description, amountMinor, currency, spaceName, addedBy}` | participants other than the creator (see `expenses.md`) | no |
+| `settlement.recorded` | `{settlementId, amountMinor, currency, spaceName, fromName, toName}` | the other party of the payment | no |
 | `feed.comment` | `{postId, commentId, spaceName, commenterName, excerpt}` | the post author, never for their own comment | no (too chatty) |
 | `space.member_joined` | `{spaceName, memberName}` | Owner/Admin members, never the joiner, not on a repeated join | yes |
 
