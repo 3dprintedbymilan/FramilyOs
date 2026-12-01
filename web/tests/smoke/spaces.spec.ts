@@ -24,9 +24,10 @@ test('owner invites a second person who registers with the link and joins the sp
     await guest.getByLabel('Email').fill(`${guestName}@smoke.test`.toLowerCase())
     await guest.getByLabel(/Password/).fill(password)
     await guest.getByRole('button', { name: 'Create account' }).click()
-    await expect(guest).toHaveURL(/\/$/)
+    await expect(guest).toHaveURL(new RegExp(`/spaces/${space.id}$`))
 
     await go(guest, joinPath)
+    await expect(guest.getByTestId('already-member')).toBeVisible()
     await guest.getByTestId('join').click()
     await expect(guest).toHaveURL(new RegExp(`/spaces/${space.id}$`))
     await expect(guest.getByRole('heading', { level: 1 })).toHaveText(space.name)
