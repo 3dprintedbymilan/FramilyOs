@@ -1,5 +1,6 @@
 using Framily.Api.Modules.Accounts;
 using Framily.Api.Modules.Events;
+using Framily.Api.Modules.Expenses;
 using Framily.Api.Modules.Feed;
 using Framily.Api.Modules.Memories;
 using Framily.Api.Modules.Spaces;
@@ -46,6 +47,12 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<Album> Albums => Set<Album>();
 
     public DbSet<RemovalRequest> RemovalRequests => Set<RemovalRequest>();
+
+    public DbSet<Expense> Expenses => Set<Expense>();
+
+    public DbSet<ExpenseShare> ExpenseShares => Set<ExpenseShare>();
+
+    public DbSet<Settlement> Settlements => Set<Settlement>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
 

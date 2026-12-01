@@ -14,7 +14,7 @@ public enum Access
 
 public sealed record RouteRule(string Method, string Pattern, Access Access, string Note = "")
 {
-    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId"];
+    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId"];
 
     public SpaceRole MinRole { get; init; } = SpaceRole.Member;
 
@@ -208,5 +208,32 @@ public static class RouteRegistry
         InSpace("GET", "/memories/albums/{albumId}", module: "memories"),
         InSpace("PUT", "/memories/albums/{albumId}", module: "memories", body: () => new { title = "Album" }),
         InSpace("DELETE", "/memories/albums/{albumId}", module: "memories"),
+
+        InSpace("POST", "/expenses", module: "expenses", body: ExpenseBody),
+        InSpace("GET", "/expenses", module: "expenses"),
+        InSpace("GET", "/expenses/{expenseId}", module: "expenses"),
+        InSpace("PUT", "/expenses/{expenseId}", module: "expenses", body: ExpenseBody),
+        InSpace("DELETE", "/expenses/{expenseId}", module: "expenses"),
+        InSpace("POST", "/settlements", module: "expenses", body: SettlementBody),
+        InSpace("GET", "/settlements", module: "expenses"),
+        InSpace("DELETE", "/settlements/{settlementId}", module: "expenses"),
+        InSpace("GET", "/balances", module: "expenses"),
     ];
+
+    private static object? ExpenseBody()
+    {
+        var user = Guid.NewGuid();
+        return new
+        {
+            description = "Dummy",
+            amountMinor = 1000,
+            currency = "EUR",
+            date = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            paidByUserId = user,
+            split = new { type = "Equal", participants = new[] { new { userId = user } } },
+        };
+    }
+
+    private static object? SettlementBody() =>
+        new { fromUserId = Guid.NewGuid(), toUserId = Guid.NewGuid(), amountMinor = 1000, currency = "EUR" };
 }
