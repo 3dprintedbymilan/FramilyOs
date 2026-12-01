@@ -7,11 +7,12 @@ using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using Framily.Api.Shared.Email;
 using Quartz;
 
 namespace Framily.Api.Modules.Notifications;
 
-public sealed record NotificationEmail(string To, string Subject, string Body);
+public sealed record NotificationEmail(string To, string Subject, string Body, string? Html = null, string? UnsubscribeUrl = null);
 
 public interface INotificationEmailSender
 {
@@ -24,11 +25,7 @@ public sealed class SmtpNotificationEmailSender(IOptions<SmtpOptions> options) :
 
     public async Task SendAsync(NotificationEmail email, CancellationToken cancellationToken)
     {
-        var message = new MimeMessage();
-        message.From.Add(MailboxAddress.Parse(settings.From));
-        message.To.Add(MailboxAddress.Parse(email.To));
-        message.Subject = email.Subject;
-        message.Body = new TextPart("plain") { Text = email.Body };
+        var message = EmailLayout.CreateMessage(settings.From, email.To, email.Subject, email.Body, email.Html ?? EmailLayout.Render(new EmailContent("en", email.Subject, [email.Body])), email.UnsubscribeUrl);
 
         using var client = new SmtpClient();
         await client.ConnectAsync(settings.Host!, settings.Port, SecureSocketOptions.StartTlsWhenAvailable, cancellationToken);
@@ -101,7 +98,10 @@ public static class NotificationEmailTemplates
             ? $"Je kunt deze e-mails uitzetten in je profiel: {baseUrl}/profile"
             : $"You can turn these emails off in your profile: {baseUrl}/profile";
         var open = nl ? "Bekijk het in Framily" : "Open it in Framily";
-        return new NotificationEmail(to, subject, $"{line}\n\n{open}: {link}\n\n--\n{footer}\n");
+        var footerLabel = nl ? "Instellingen" : "Settings";
+        var footerText = nl ? "Je ontvangt deze e-mail omdat je lid bent van een Framily-ruimte. Je kunt deze e-mails uitzetten in je profiel:" : "You receive this email because you are a member of a Framily space. You can turn these emails off in your profile:";
+        var html = EmailLayout.Render(new EmailContent(nl ? "nl" : "en", subject, line.Split('\n', StringSplitOptions.RemoveEmptyEntries), open, link, null, footerText, footerLabel, $"{baseUrl}/profile"));
+        return new NotificationEmail(to, subject, $"{line}\n\n{open}: {link}\n\n--\n{footer}\n", html, $"{baseUrl}/profile");
     }
 
     private static (string Subject, string Line, string Link) Reminder(bool nl, string title, string space, string when, JsonElement payload, string link)
