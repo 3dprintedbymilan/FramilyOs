@@ -129,6 +129,7 @@
       "unsaved": "Je hebt niet-opgeslagen wijzigingen. Deze pagina toch verlaten?",
       "forbidden": "Je mag deze uitgave niet wijzigen.",
       "gone": "Deze uitgave bestaat niet meer.",
+      "conflict": "Iemand anders wijzigde deze uitgave tegelijk. Laad de pagina opnieuw om de laatste versie te zien.",
       "failed": "De uitgave kon niet worden opgeslagen. Probeer het opnieuw.",
       "lockedTitle": "Deze uitgave kan niet worden bewerkt",
       "lockedHint": "Er is een voormalig lid bij betrokken. Verwijder de uitgave en voeg een nieuwe toe.",

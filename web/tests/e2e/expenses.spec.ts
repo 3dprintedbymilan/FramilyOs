@@ -370,11 +370,19 @@ test.describe('add an expense', () => {
 
   test('shows field errors returned by the server', async ({ page }) => {
     const mock = await open(page, { path: '/spaces/s1/expenses/new' })
-    mock.forceExpenseError = { status: 400, code: 'validation', errors: { Description: ['Server says no.'], Date: ['Date is out of range.'] } }
+    mock.forceExpenseError = { status: 400, code: 'validation_failed', errors: { description: ['Server says no.'], date: ['Date is out of range.'] } }
     await fillBasics(page, 'Dinner', '10')
     await page.getByTestId('save-expense').click()
     await expect(page.locator('#expense-description-error')).toHaveText('Server says no.')
     await expect(page.locator('#expense-date-error')).toHaveText('Date is out of range.')
+  })
+
+  test('shows a friendly message on a concurrent edit conflict', async ({ page }) => {
+    const mock = await open(page, { path: '/spaces/s1/expenses/new' })
+    mock.forceExpenseError = { status: 409, code: 'conflict' }
+    await fillBasics(page, 'Dinner', '10')
+    await page.getByTestId('save-expense').click()
+    await expect(page.getByTestId('form-failure')).toContainText('Reload the page')
   })
 
   test('shows a generic failure and keeps the input', async ({ page }) => {
@@ -646,13 +654,14 @@ test.describe('balances', () => {
     await expect(page.getByTestId('my-net-JPY')).toContainText('1,000')
   })
 
-  test('shows former members and cannot record a payment for them', async ({ page }) => {
+  test('shows former members and offers no record button for them', async ({ page }) => {
     await open(page, {
       path: '/spaces/s1/expenses?tab=balances',
       seed: (mock) => seedExpense(mock, { paidBy: formerId, amountMinor: 3000, split: { type: 'Equal', participants: [{ userId: ids.me }, { userId: ids.alex }, { userId: formerId }] } }),
     })
     await expect(page.getByTestId('balance-row').filter({ hasText: 'Former member' })).toHaveCount(1)
-    await expect(page.getByTestId('suggestion').filter({ hasText: 'Former member' }).getByTestId('record-suggestion').first()).toBeDisabled()
+    await expect(page.getByTestId('suggestion').filter({ hasText: 'Former member' })).toHaveCount(2)
+    await expect(page.getByTestId('record-suggestion')).toHaveCount(0)
   })
 
   test('shows an error state that can be retried', async ({ page }) => {

@@ -164,7 +164,8 @@ async function submit() {
     Object.assign(errors, mapExpenseFields(api.fields))
     const codeField = api.code ? serverCodeFields[api.code] : undefined
     if (api.code && codeField) errors[codeField] = t(`expenses.form.codes.${api.code}`)
-    if (api.status === 403) failure.value = t('expenses.form.forbidden')
+    if (api.status === 409) failure.value = t('expenses.form.conflict')
+    else if (api.status === 403) failure.value = t('expenses.form.forbidden')
     else if (api.status === 404) failure.value = t('expenses.form.gone')
     else if (!Object.keys(errors).length) failure.value = t('expenses.form.failed')
     focusFirstError()

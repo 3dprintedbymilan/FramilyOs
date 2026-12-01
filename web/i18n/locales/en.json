@@ -129,6 +129,7 @@
       "unsaved": "You have unsaved changes. Leave this page anyway?",
       "forbidden": "You are not allowed to change this expense.",
       "gone": "This expense no longer exists.",
+      "conflict": "Someone else changed this expense at the same time. Reload the page to see the latest version.",
       "failed": "Could not save the expense. Please try again.",
       "lockedTitle": "This expense cannot be edited",
       "lockedHint": "It involves a former member. Delete it and add a new expense instead.",

@@ -320,30 +320,30 @@ function dateOk(mock: ExpensesMock, date: unknown): boolean {
 function validateExpense(mock: ExpensesMock, body: Body): { status: number, code?: string, errors: Record<string, string[]> } | null {
   const errors: Record<string, string[]> = {}
   const description = String(body.description ?? '').trim()
-  if (!description || description.length > 120) errors.Description = ['Description must be 1 to 120 characters.']
-  if (!Number.isInteger(body.amountMinor) || body.amountMinor < 1 || body.amountMinor > 1_000_000_000) errors.AmountMinor = ['Amount is out of range.']
-  if (!dateOk(mock, body.date)) errors.Date = ['Date is out of range.']
-  if (!mock.members.has(String(body.paidByUserId))) errors.PaidByUserId = ['The payer must be a member.']
-  if (Object.keys(errors).length) return { status: 400, code: 'validation', errors }
-  if (!(body.currency in supported)) return { status: 400, code: 'unsupported_currency', errors: { Currency: ['Unsupported currency.'] } }
+  if (!description || description.length > 120) errors.description = ['Description must be 1 to 120 characters.']
+  if (!Number.isInteger(body.amountMinor) || body.amountMinor < 1 || body.amountMinor > 1_000_000_000) errors.amountMinor = ['Amount is out of range.']
+  if (!dateOk(mock, body.date)) errors.date = ['Date is out of range.']
+  if (!mock.members.has(String(body.paidByUserId))) errors.paidByUserId = ['The payer must be a member.']
+  if (Object.keys(errors).length) return { status: 400, code: 'validation_failed', errors }
+  if (!(body.currency in supported)) return { status: 400, code: 'unsupported_currency', errors: { currency: ['Unsupported currency.'] } }
 
   const split = body.split ?? {}
   const participants: Body[] = Array.isArray(split.participants) ? split.participants : []
   const ids = participants.map((p) => String(p.userId))
-  if (!['Equal', 'Percentage', 'Exact'].includes(split.type)) return { status: 400, code: 'validation', errors: { 'Split.Type': ['Unknown split type.'] } }
+  if (!['Equal', 'Percentage', 'Exact'].includes(split.type)) return { status: 400, code: 'validation_failed', errors: { 'split.type': ['Unknown split type.'] } }
   if (!participants.length || new Set(ids).size !== ids.length || ids.some((id) => !mock.members.has(id))) {
-    return { status: 400, code: 'invalid_participant', errors: { 'Split.Participants': ['Participants must be distinct current members.'] } }
+    return { status: 400, code: 'invalid_participant', errors: { 'split.participants': ['Participants must be distinct current members.'] } }
   }
   if (split.type === 'Percentage') {
     const bps = participants.map((p) => p.percentBasisPoints)
     if (bps.some((bp) => !Number.isInteger(bp) || bp < 1 || bp > 10_000) || bps.reduce((a, b) => a + b, 0) !== 10_000) {
-      return { status: 400, code: 'percentages_must_sum_to_100', errors: { 'Split.Participants': ['Percentages must add up to 100.'] } }
+      return { status: 400, code: 'percentages_must_sum_to_100', errors: { 'split.participants': ['Percentages must add up to 100.'] } }
     }
   }
   if (split.type === 'Exact') {
     const amounts = participants.map((p) => p.amountMinor)
     if (amounts.some((a) => !Number.isInteger(a) || a < 0) || !amounts.some((a) => a > 0) || amounts.reduce((a, b) => a + b, 0) !== body.amountMinor) {
-      return { status: 400, code: 'amounts_must_sum_to_total', errors: { 'Split.Participants': ['Amounts must add up to the total.'] } }
+      return { status: 400, code: 'amounts_must_sum_to_total', errors: { 'split.participants': ['Amounts must add up to the total.'] } }
     }
   }
   return null
@@ -445,13 +445,13 @@ export async function mockExpensesApi(page: Page, mock: ExpensesMock): Promise<E
       }
       const errors: Record<string, string[]> = {}
       const b = body!
-      if (!Number.isInteger(b.amountMinor) || b.amountMinor < 1 || b.amountMinor > 1_000_000_000) errors.AmountMinor = ['Amount is out of range.']
-      if (b.note && String(b.note).length > 200) errors.Note = ['Note is too long.']
-      if (b.fromUserId === b.toUserId) errors.ToUserId = ['From and to must differ.']
-      if (b.date !== undefined && !dateOk(mock, b.date)) errors.Date = ['Date is out of range.']
-      if (Object.keys(errors).length) return problem(route, 400, 'validation', errors)
-      if (!(b.currency in supported)) return problem(route, 400, 'unsupported_currency', { Currency: ['Unsupported currency.'] })
-      if (!mock.members.has(b.fromUserId) || !mock.members.has(b.toUserId)) return problem(route, 400, 'invalid_participant', { ToUserId: ['Both people must be current members.'] })
+      if (!Number.isInteger(b.amountMinor) || b.amountMinor < 1 || b.amountMinor > 1_000_000_000) errors.amountMinor = ['Amount is out of range.']
+      if (b.note && String(b.note).length > 200) errors.note = ['Note is too long.']
+      if (b.fromUserId === b.toUserId) errors.toUserId = ['From and to must differ.']
+      if (b.date !== undefined && !dateOk(mock, b.date)) errors.date = ['Date is out of range.']
+      if (Object.keys(errors).length) return problem(route, 400, 'validation_failed', errors)
+      if (!(b.currency in supported)) return problem(route, 400, 'unsupported_currency', { currency: ['Unsupported currency.'] })
+      if (!mock.members.has(b.fromUserId) || !mock.members.has(b.toUserId)) return problem(route, 400, 'invalid_participant', { toUserId: ['Both people must be current members.'] })
       if (mock.myRole === 'Member' && b.fromUserId !== profile.id && b.toUserId !== profile.id) return problem(route, 403, 'forbidden')
       counter += 1
       const created: StoredSettlement = {

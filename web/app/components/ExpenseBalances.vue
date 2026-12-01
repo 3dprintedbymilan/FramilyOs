@@ -94,7 +94,7 @@ function settle(transfer: Transfer, currency: string) {
               <span class="transfer__text">{{ transferText(transfer, section.currency) }}</span>
               <BaseButton
                 variant="secondary"
-                :disabled="isFormer(transfer.from) || isFormer(transfer.to)"
+                v-if="!isFormer(transfer.from) && !isFormer(transfer.to)"
                 data-testid="record-suggestion"
                 :aria-label="t('expenses.balances.recordFor', { text: transferText(transfer, section.currency) })"
                 @click="settle(transfer, section.currency)"

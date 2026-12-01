@@ -7,7 +7,7 @@ export function useExpenseText() {
   const meId = computed(() => user.value?.id ?? null)
 
   const isMe = (author: Pick<ExpenseAuthor, 'userId'>) => authorSameAs(author, meId.value)
-  const name = (author: ExpenseAuthor) => (isFormer(author) ? t('expenses.formerMember') : author.displayName)
+  const name = (author: ExpenseAuthor) => (author.userId && author.displayName ? author.displayName : t('expenses.formerMember'))
   const who = (author: ExpenseAuthor) => (isMe(author) ? t('expenses.you') : name(author))
   const money = (minor: number, currency: string) => formatMoney(minor, currency, locale.value)
   const day = (date: string) => dayLabel(date, locale.value)
