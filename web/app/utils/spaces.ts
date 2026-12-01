@@ -70,6 +70,7 @@ export interface InvitePreview {
   type: SpaceType
   memberCount: number
   inviterDisplayName: string
+  alreadyMember?: boolean
 }
 
 export type InviteStatus = 'active' | 'revoked' | 'expired' | 'usedUp'
