@@ -57,6 +57,15 @@ describe('describeNotification', () => {
     expect(String(describeNotification('event.invited', event, 'nl').params.when)).toContain('19:00')
   })
 
+  it('describes a created poll', () => {
+    expect(describeNotification('poll.created', { pollId: 'p1', question: 'Pizza?', createdBy: 'Alex', spaceName: 'Family' }, 'en'))
+      .toEqual({ key: 'notifications.messages.pollCreated', params: { createdBy: 'Alex', question: 'Pizza?', spaceName: 'Family' } })
+    const params = describeNotification('poll.created', { pollId: 'p1', question: 'Pizza?', createdBy: 'Alex', spaceName: 'Family' }, 'nl').params
+    expect(render(lookup(en as Record<string, unknown>, 'notifications.messages.pollCreated'), params)).toBe('Alex started a poll in Family: “Pizza?”')
+    expect(render(lookup(nl as Record<string, unknown>, 'notifications.messages.pollCreated'), params)).toBe('Alex startte een poll in Family: “Pizza?”')
+    expect(describeNotification('poll.created', null, 'en').params).toEqual({ createdBy: '', question: '', spaceName: '' })
+  })
+
   it('falls back to the viewer zone for an invalid time zone', () => {
     const result = describeNotification('event.invited', { ...event, timeZone: 'Not/AZone' }, 'en')
     expect(String(result.params.when)).not.toBe('')
@@ -124,6 +133,8 @@ describe('describeNotification', () => {
       'space.member_joined': { memberName: 'Robin' },
       'expense.added': { addedBy: 'Alex', description: 'Dinner', amountMinor: 1000, currency: 'EUR' },
       'settlement.recorded': { fromName: 'Sam', toName: 'Alex', amountMinor: 1000, currency: 'EUR' },
+      'poll.created': { pollId: 'p1', question: 'Pizza?', createdBy: 'Alex' },
+      'poll.created.partial': {},
       'expense.added.partial': {},
       'something.else': {},
     }
@@ -159,6 +170,9 @@ describe('notification icons and targets', () => {
     expect(notificationTarget({ ...base, type: 'space.member_joined', payload: {} })).toBe('/spaces/s1/members')
     expect(notificationTarget({ ...base, type: 'expense.added', payload: { expenseId: 'x' } })).toBe('/spaces/s1/expenses')
     expect(notificationTarget({ ...base, type: 'settlement.recorded', payload: {} })).toBe('/spaces/s1/expenses')
+    expect(notificationTarget({ ...base, type: 'poll.created', payload: { pollId: 'p 1' } })).toBe('/spaces/s1/polls/p%201')
+    expect(notificationTarget({ ...base, type: 'poll.created', payload: {} })).toBe('/spaces/s1/polls')
+    expect(notificationIcon('poll.created')).toBe('poll')
   })
 
   it('has no target for unknown types or removed spaces', () => {
