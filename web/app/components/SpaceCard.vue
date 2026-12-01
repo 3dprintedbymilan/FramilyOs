@@ -30,7 +30,9 @@ const { t } = useI18n()
   color: var(--text);
   text-decoration: none;
 }
-.space-card:hover { border-color: var(--accent); }
+@media (hover: hover) {
+  .space-card:hover { border-color: var(--accent); }
+}
 .space-card__name { font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
 .space-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--text-muted); font-size: 0.9rem; }
 .space-card__avatars { display: flex; }

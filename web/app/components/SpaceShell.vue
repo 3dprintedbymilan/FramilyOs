@@ -46,7 +46,7 @@ const id = String(route.params.id)
 
 <style scoped>
 .space-shell { display: grid; gap: var(--space-5); }
-.back { color: var(--text-muted); font-size: 0.9rem; }
+.back { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; color: var(--text-muted); font-size: 0.9rem; }
 .meta { display: flex; gap: var(--space-2); margin: 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
 .tabs a {

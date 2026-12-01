@@ -83,10 +83,10 @@ function onTabKey(event: KeyboardEvent) {
         </ul>
       </template>
       <HomeUpdates v-else-if="active === 'updates'" />
-      <BaseCard v-else>
-        <EmptyState :title="t('home.notificationsEmptyTitle')" :hint="t('home.notificationsEmptyHint')" />
-      </BaseCard>
+      <NotificationList v-else :limit="10" see-all />
     </section>
+
+    <HomeUpcoming />
   </div>
 </template>
 

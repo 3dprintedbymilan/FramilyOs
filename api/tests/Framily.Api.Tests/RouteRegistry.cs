@@ -1,0 +1,212 @@
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using Framily.Api.Modules.Spaces;
+
+namespace Framily.Api.Tests;
+
+public enum Access
+{
+    Anonymous,
+    SignedIn,
+    OwnResource,
+    Space,
+}
+
+public sealed record RouteRule(string Method, string Pattern, Access Access, string Note = "")
+{
+    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId"];
+
+    public SpaceRole MinRole { get; init; } = SpaceRole.Member;
+
+    public string? Module { get; init; }
+
+    public Func<object?>? Body { get; init; }
+
+    public bool RateLimited { get; init; }
+
+    public bool Optional { get; init; }
+
+    public string Key => $"{Method} {Pattern}";
+
+    public bool HasResourceParameter => ResourceParameters.Any(name => Pattern.Contains("{" + name + "}", StringComparison.Ordinal));
+
+    public string BuildUrl(RouteIds ids) =>
+        Regex.Replace(Pattern, @"\{(\w+)\}", match => ids.Get(match.Groups[1].Value));
+
+    public HttpRequestMessage BuildRequest(RouteIds ids)
+    {
+        var request = new HttpRequestMessage(new HttpMethod(Method), BuildUrl(ids));
+        if (Body is not null)
+        {
+            request.Content = JsonContent.Create(Body());
+        }
+
+        return request;
+    }
+
+    public override string ToString() => Key;
+}
+
+public sealed class RouteIds
+{
+    private readonly Dictionary<string, string> values = [];
+
+    public RouteIds With(string name, Guid value)
+    {
+        values[name] = value.ToString();
+        return this;
+    }
+
+    public RouteIds Copy()
+    {
+        var copy = new RouteIds();
+        foreach (var (name, value) in values)
+        {
+            copy.values[name] = value;
+        }
+
+        return copy;
+    }
+
+    public string Get(string name)
+    {
+        if (values.TryGetValue(name, out var value))
+        {
+            return value;
+        }
+
+        return name switch
+        {
+            "emoji" => Uri.EscapeDataString("\U0001F44D"),
+            "key" => "feed",
+            "code" => "dummy-code",
+            "documentName" => "v1",
+            _ => Guid.NewGuid().ToString(),
+        };
+    }
+}
+
+/// <summary>
+/// Every HTTP endpoint of the API must have exactly one rule here. RouteSecurityTests compares this list with the
+/// endpoints that ASP.NET Core actually registered, so adding an endpoint without a rule fails the build.
+/// Patterns are written without route constraints (":guid") and without a trailing slash.
+/// </summary>
+public static class RouteRegistry
+{
+    private const string SpacePrefix = "/api/spaces/{id}";
+
+    public static readonly IReadOnlyList<RouteRule> All = Build();
+
+    public static string Normalize(string rawPattern)
+    {
+        var withoutConstraints = Regex.Replace(rawPattern, @"\{(\*?\w+)(:[^}]*)?\}", "{$1}");
+        var trimmed = withoutConstraints.TrimEnd('/');
+        return trimmed.Length == 0 ? "/" : trimmed;
+    }
+
+    private static RouteRule Anonymous(string method, string pattern, string why, bool rateLimited = false, bool optional = false, Func<object?>? body = null) =>
+        new(method, pattern, Access.Anonymous, why) { RateLimited = rateLimited, Optional = optional, Body = body };
+
+    private static RouteRule SignedIn(string method, string pattern, Func<object?>? body = null) =>
+        new(method, pattern, Access.SignedIn) { Body = body };
+
+    private static RouteRule Own(string method, string pattern, Func<object?>? body = null) =>
+        new(method, pattern, Access.OwnResource) { Body = body };
+
+    private static RouteRule InSpace(
+        string method, string suffix, SpaceRole role = SpaceRole.Member, string? module = null, Func<object?>? body = null) =>
+        new(method, SpacePrefix + suffix, Access.Space) { MinRole = role, Module = module, Body = body };
+
+    private static object? Text() => new { text = "text" };
+
+    private static object? Event() => new { title = "Dummy", startsAt = DateTimeOffset.UtcNow.AddDays(3), timeZone = "Europe/Brussels" };
+
+    private static List<RouteRule> Build() =>
+    [
+        Anonymous("GET", "/health", "Liveness probe for the platform; returns no data."),
+        Anonymous("GET", "/health/ready", "Readiness probe for the platform; reports only healthy or unhealthy."),
+        Anonymous("GET", "/api/modules", "Static list of module names, needed before sign-in; no tenant data."),
+        Anonymous("GET", "/openapi/{documentName}.json", "OpenAPI document; only mapped in the Development environment.", optional: true),
+        Anonymous("POST", "/api/accounts/register", "Registration is how an account starts; gated by an invitation code.", rateLimited: true, body: () => new { email = "a@b.test" }),
+        Anonymous("POST", "/api/accounts/login", "Sign-in cannot require being signed in.", rateLimited: true, body: () => new { email = "a@b.test", password = "x" }),
+        Anonymous("POST", "/api/accounts/email/confirm", "Link from the confirmation mail; secured by an unguessable token.", rateLimited: true, body: () => new { userId = Guid.NewGuid(), token = "x" }),
+        Anonymous("POST", "/api/accounts/email/resend", "Resend confirmation; always answers 202 so it does not reveal accounts.", rateLimited: true, body: () => new { email = "a@b.test" }),
+        Anonymous("POST", "/api/accounts/password/forgot", "Password reset request; always answers 202 so it does not reveal accounts.", rateLimited: true, body: () => new { email = "a@b.test" }),
+        Anonymous("POST", "/api/accounts/password/reset", "Link from the reset mail; secured by an unguessable token.", rateLimited: true, body: () => new { email = "a@b.test", token = "x", newPassword = "x" }),
+        Anonymous("GET", "/api/spaces/invites/{code}", "Invite preview shown before sign-in; the 18-byte random code is the capability; only space name, type, member count and inviter name are returned.", rateLimited: true),
+
+        SignedIn("POST", "/api/accounts/logout"),
+        SignedIn("GET", "/api/accounts/me"),
+        SignedIn("PUT", "/api/accounts/me", () => new { displayName = "Name" }),
+        SignedIn("DELETE", "/api/accounts/me", () => new { password = "wrong" }),
+        SignedIn("GET", "/api/accounts/me/export"),
+        SignedIn("POST", "/api/accounts/me/avatar/upload-url", () => new { contentType = "image/png", sizeBytes = 100 }),
+        SignedIn("PUT", "/api/accounts/me/avatar", () => new { key = "x" }),
+        SignedIn("POST", "/api/accounts/invites", () => new { maxUses = 1 }),
+        SignedIn("GET", "/api/accounts/invites"),
+        Own("DELETE", "/api/accounts/invites/{id}"),
+        SignedIn("POST", "/api/spaces", () => new { name = "Space", type = "Friends" }),
+        SignedIn("GET", "/api/spaces"),
+        new RouteRule("POST", "/api/spaces/invites/{code}/join", Access.SignedIn) { RateLimited = true },
+        SignedIn("GET", "/api/feed/updates"),
+        SignedIn("GET", "/api/events/upcoming"),
+        SignedIn("GET", "/api/notifications"),
+        SignedIn("GET", "/api/notifications/unread-count"),
+        SignedIn("POST", "/api/notifications/read-all"),
+        Own("POST", "/api/notifications/{id}/read"),
+        Own("DELETE", "/api/notifications/{id}"),
+
+        InSpace("GET", ""),
+        InSpace("GET", "/modules"),
+        InSpace("GET", "/members"),
+        InSpace("POST", "/leave"),
+        InSpace("PUT", "", SpaceRole.Admin, body: () => new { name = "Renamed" }),
+        InSpace("PUT", "/modules/{key}", SpaceRole.Admin, body: () => new { enabled = true }),
+        InSpace("POST", "/invites", SpaceRole.Admin, body: () => new { maxUses = 1, expiresInDays = 1 }),
+        InSpace("GET", "/invites", SpaceRole.Admin),
+        InSpace("DELETE", "/invites/{inviteId}", SpaceRole.Admin),
+        InSpace("DELETE", "/members/{userId}", SpaceRole.Admin),
+        InSpace("PUT", "/members/{userId}/role", SpaceRole.Owner, body: () => new { role = "Member" }),
+        InSpace("POST", "/transfer-ownership", SpaceRole.Owner, body: () => new { userId = Guid.NewGuid() }),
+        InSpace("POST", "/media/upload-url", body: () => new { contentType = "image/jpeg", sizeBytes = 1024 }),
+
+        InSpace("POST", "/feed/posts", module: "feed", body: Text),
+        InSpace("GET", "/feed/posts", module: "feed"),
+        InSpace("GET", "/feed/posts/{postId}", module: "feed"),
+        InSpace("PUT", "/feed/posts/{postId}", module: "feed", body: Text),
+        InSpace("DELETE", "/feed/posts/{postId}", module: "feed"),
+        InSpace("POST", "/feed/posts/{postId}/comments", module: "feed", body: Text),
+        InSpace("GET", "/feed/posts/{postId}/comments", module: "feed"),
+        InSpace("PUT", "/feed/comments/{commentId}", module: "feed", body: Text),
+        InSpace("DELETE", "/feed/comments/{commentId}", module: "feed"),
+        InSpace("PUT", "/feed/posts/{postId}/reactions/{emoji}", module: "feed"),
+        InSpace("DELETE", "/feed/posts/{postId}/reactions/{emoji}", module: "feed"),
+        InSpace("PUT", "/feed/comments/{commentId}/reactions/{emoji}", module: "feed"),
+        InSpace("DELETE", "/feed/comments/{commentId}/reactions/{emoji}", module: "feed"),
+
+        InSpace("POST", "/events", module: "events", body: Event),
+        InSpace("GET", "/events", module: "events"),
+        InSpace("GET", "/events/{eventId}", module: "events"),
+        InSpace("PUT", "/events/{eventId}", module: "events", body: Event),
+        InSpace("DELETE", "/events/{eventId}", module: "events"),
+        InSpace("PUT", "/events/{eventId}/rsvp", module: "events", body: () => new { status = "Going" }),
+        InSpace("DELETE", "/events/{eventId}/rsvp", module: "events"),
+        InSpace("GET", "/events/{eventId}/attendees", module: "events"),
+        InSpace("DELETE", "/events/{eventId}/attendees/{userId}", module: "events"),
+        InSpace("POST", "/events/{eventId}/attendees/{userId}/restore", module: "events"),
+        InSpace("GET", "/events/{eventId}/exclusions", module: "events"),
+
+        InSpace("POST", "/memories/media", module: "memories", body: () => new { key = "x", contentType = "image/jpeg", sizeBytes = 1024 }),
+        InSpace("GET", "/memories/media", module: "memories"),
+        InSpace("GET", "/memories/media/{mediaId}", module: "memories"),
+        InSpace("PUT", "/memories/media/{mediaId}", module: "memories", body: () => new { caption = "caption" }),
+        InSpace("DELETE", "/memories/media/{mediaId}", module: "memories"),
+        InSpace("GET", "/memories/highlights", module: "memories"),
+        InSpace("POST", "/memories/media/{mediaId}/removal-request", module: "memories", body: () => new { reason = "reason" }),
+        InSpace("POST", "/memories/albums", module: "memories", body: () => new { title = "Album" }),
+        InSpace("GET", "/memories/albums", module: "memories"),
+        InSpace("GET", "/memories/albums/{albumId}", module: "memories"),
+        InSpace("PUT", "/memories/albums/{albumId}", module: "memories", body: () => new { title = "Album" }),
+        InSpace("DELETE", "/memories/albums/{albumId}", module: "memories"),
+    ];
+}

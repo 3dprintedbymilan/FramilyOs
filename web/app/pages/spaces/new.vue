@@ -79,7 +79,7 @@ async function submit() {
 
 <style scoped>
 .page { display: grid; gap: var(--space-4); max-width: 640px; }
-.back { color: var(--text-muted); font-size: 0.9rem; }
+.back { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; color: var(--text-muted); font-size: 0.9rem; }
 h1 { margin: 0; }
 .form { display: grid; gap: var(--space-4); }
 .types { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
@@ -95,7 +95,7 @@ h1 { margin: 0; }
   cursor: pointer;
 }
 .type--selected { border-color: var(--accent); }
-.type input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--accent); }
+.type input { flex: none; margin-top: 4px; width: 20px; height: 20px; accent-color: var(--accent); }
 .type__text { display: grid; }
 .type__name { font-weight: 700; }
 .type__desc { color: var(--text-muted); font-size: 0.9rem; }

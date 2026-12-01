@@ -141,6 +141,7 @@ export async function mockSpacesApi(page: Page, initial: MockSpace[] = []): Prom
       space.description = body.description ?? null
       return route.fulfill({ json: detail(space) })
     }
+    if (sub === 'memories' && parts[2] === 'highlights' && method === 'GET') return route.fulfill({ json: [] })
     if (sub === 'members' && parts.length === 2) return route.fulfill({ json: space.members })
     if (sub === 'members' && parts[3] === 'role') {
       if (role !== 'Owner') return problem(route, 403, 'forbidden')

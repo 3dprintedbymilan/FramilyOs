@@ -252,9 +252,9 @@ const formatter = computed(() => new Intl.DateTimeFormat(undefined, { dateStyle:
 .textarea, .input { padding: var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
 .input { min-height: 44px; flex: 1; min-width: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
-.toggles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.toggles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
 .toggle { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; cursor: pointer; }
-.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
+.toggle input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
 .invite-form { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
 .new-invite { display: grid; gap: var(--space-2); margin: var(--space-4) 0; padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius-md); }
 .new-invite label { font-weight: 600; }

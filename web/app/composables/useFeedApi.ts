@@ -10,38 +10,9 @@ function pageQuery(cursor: string | null, limit?: number) {
   return query ? `?${query}` : ''
 }
 
-export function putFile(
-  url: string,
-  file: Blob,
-  contentType: string,
-  headers: Record<string, string>,
-  onProgress: (fraction: number) => void,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest()
-    request.open('PUT', url)
-    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value)
-    request.setRequestHeader('Content-Type', contentType)
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded / event.total)
-    }
-    request.onload = () => {
-      if (request.status >= 200 && request.status < 300) {
-        onProgress(1)
-        resolve()
-      }
-      else {
-        reject(new Error(`upload failed with status ${request.status}`))
-      }
-    }
-    request.onerror = () => reject(new Error('upload failed'))
-    request.onabort = () => reject(new Error('upload aborted'))
-    request.send(file)
-  })
-}
-
 export function useFeedApi(spaceId: string) {
   const api = useApi()
+  const mediaUpload = useMediaUpload(spaceId)
   const base = `/api/spaces/${encodeURIComponent(spaceId)}`
   const feed = `${base}/feed`
 
@@ -65,11 +36,8 @@ export function useFeedApi(spaceId: string) {
     },
     requestUpload: (contentType: string, sizeBytes: number) =>
       api.post<UploadUrlResponse>(`${base}/media/upload-url`, { contentType, sizeBytes }),
-    uploadImage: async (file: File, contentType: string, onProgress: (fraction: number) => void) => {
-      const target = await api.post<UploadUrlResponse>(`${base}/media/upload-url`, { contentType, sizeBytes: file.size })
-      await putFile(target.url, file, contentType, target.headers ?? {}, onProgress)
-      return target.key
-    },
+    uploadImage: (file: File, contentType: string, onProgress: (fraction: number) => void) =>
+      mediaUpload.upload(file, contentType, onProgress),
   }
 }
 

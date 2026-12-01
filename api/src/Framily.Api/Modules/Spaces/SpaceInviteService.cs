@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Framily.Api.Shared.Audit;
+using Framily.Api.Shared.Notifications;
 using Framily.Api.Shared.Persistence;
 using Framily.Api.Shared.Spaces;
 using Microsoft.AspNetCore.WebUtilities;
@@ -20,8 +21,12 @@ public sealed record JoinResult(JoinOutcome Outcome, Guid SpaceId = default);
 
 public sealed record CreatedSpaceInvite(Guid Id, string Code, DateTimeOffset ExpiresAt, int MaxUses);
 
-public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, TimeProvider clock) : ISpaceInviteRegistration
+public sealed record MemberJoinedNotificationPayload(string SpaceName, string MemberName);
+
+public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, INotifier notifier, TimeProvider clock, ILogger<SpaceInviteService> logger) : ISpaceInviteRegistration
 {
+    public const string MemberRemovedAction = "space.member_removed";
+
     public static string Hash(string code) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code.Trim()))).ToLowerInvariant();
 
@@ -76,7 +81,8 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, Tim
             .Select(candidate => new
             {
                 candidate.SpaceId,
-                Usable = candidate.RevokedAt == null && candidate.ExpiresAt > now && candidate.UsedCount < candidate.MaxUses,
+                candidate.CreatedAt,
+                Usable =candidate.RevokedAt == null && candidate.ExpiresAt > now && candidate.UsedCount < candidate.MaxUses,
             })
             .FirstOrDefaultAsync(cancellationToken);
         if (invite is null)
@@ -89,7 +95,7 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, Tim
             return new JoinResult(JoinOutcome.AlreadyMember, invite.SpaceId);
         }
 
-        if (!invite.Usable)
+        if (!invite.Usable || await WasRemovedSinceAsync(invite.SpaceId, userId, invite.CreatedAt, cancellationToken))
         {
             return new JoinResult(JoinOutcome.Invalid);
         }
@@ -114,6 +120,7 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, Tim
                 await transaction.CommitAsync(cancellationToken);
             }
 
+            await NotifyAdminsAsync(result.SpaceId, userId, cancellationToken);
             return result;
         }
         finally
@@ -122,6 +129,33 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, Tim
             {
                 await transaction.DisposeAsync();
             }
+        }
+    }
+
+    private Task<bool> WasRemovedSinceAsync(Guid spaceId, Guid userId, DateTimeOffset invitedAt, CancellationToken cancellationToken)
+    {
+        var target = userId.ToString();
+        return db.AuditEntries.AnyAsync(
+            entry => entry.Action == MemberRemovedAction && entry.SpaceId == spaceId && entry.TargetId == target && entry.OccurredAt >= invitedAt,
+            cancellationToken);
+    }
+
+    private async Task NotifyAdminsAsync(Guid spaceId, Guid joinedUserId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var spaceName = await db.Spaces.AsNoTracking().Where(space => space.Id == spaceId).Select(space => space.Name).FirstAsync(cancellationToken);
+            var memberName = await db.Users.AsNoTracking().Where(user => user.Id == joinedUserId).Select(user => user.DisplayName).FirstAsync(cancellationToken);
+            var recipients = await db.SpaceMembers
+                .AsNoTracking()
+                .Where(member => member.SpaceId == spaceId && member.UserId != joinedUserId && (member.Role == SpaceRole.Admin || member.Role == SpaceRole.Owner))
+                .Select(member => member.UserId)
+                .ToListAsync(cancellationToken);
+            await notifier.NotifyAsync(recipients, NotificationTypes.SpaceMemberJoined, new MemberJoinedNotificationPayload(spaceName, memberName), spaceId, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Could not notify the admins of space {SpaceId} about a new member", spaceId);
         }
     }
 

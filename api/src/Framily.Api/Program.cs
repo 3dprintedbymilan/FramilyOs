@@ -1,6 +1,7 @@
 using Framily.Api.Modules;
 using Framily.Api.Shared.Audit;
 using Framily.Api.Shared.Jobs;
+using Framily.Api.Shared.Notifications;
 using Framily.Api.Shared.Persistence;
 using Framily.Api.Shared.Storage;
 using Framily.Api.Shared.Web;
@@ -19,6 +20,7 @@ builder.Logging.AddJsonConsole(options =>
 });
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<InvalidInputExceptionHandler>();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -31,6 +33,7 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddFramilyPersistence(builder.Configuration);
 builder.Services.AddFramilyAudit();
+builder.Services.AddFramilyNotifications();
 builder.Services.AddFramilyStorage(builder.Configuration);
 builder.Services.AddFramilyJobs();
 
@@ -44,6 +47,11 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    await next();
+});
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Audit;
+using Framily.Api.Shared.Notifications;
 using Framily.Api.Shared.Persistence;
 using Framily.Api.Shared.Storage;
 using Microsoft.AspNetCore.Mvc;
@@ -70,23 +71,62 @@ public sealed partial class FeedModule : FramilyModule
     private static IResult CreateUploadUrl(
         Guid id, MediaUploadRequest request, HttpContext http, IMediaStorage storage, IOptions<StorageOptions> options)
     {
-        if (request.ContentType is null || !UploadImageTypes.Contains(request.ContentType))
+        var settings = options.Value;
+        var size = request.SizeBytes ?? 0;
+        switch (request.Purpose?.ToLowerInvariant())
         {
-            return Invalid("contentType", "Choose a JPEG, PNG, WebP or HEIC image.");
-        }
+            case null or "post":
+                if (request.ContentType is null || !UploadImageTypes.Contains(request.ContentType))
+                {
+                    return Invalid("contentType", "Choose a JPEG, PNG, WebP or HEIC image.");
+                }
 
-        try
-        {
-            MediaRules.Validate(options.Value, request.ContentType, request.SizeBytes ?? 0);
-        }
-        catch (ArgumentException)
-        {
-            return Invalid("sizeBytes", $"Image must be between 1 byte and {options.Value.MaxImageBytes / (1024 * 1024)} MB.");
+                if (size < 1 || size > settings.MaxImageBytes)
+                {
+                    return Invalid("sizeBytes", $"Image must be between 1 byte and {settings.MaxImageBytes / (1024 * 1024)} MB.");
+                }
+
+                break;
+            case "memory":
+                if (MediaRules.IsImage(request.ContentType))
+                {
+                    if (size < 1 || size > settings.MaxImageBytes)
+                    {
+                        return Invalid("sizeBytes", $"Image must be between 1 byte and {settings.MaxImageBytes / (1024 * 1024)} MB.");
+                    }
+                }
+                else if (MediaRules.IsVideo(request.ContentType))
+                {
+                    if (size < 1 || size > settings.MaxVideoBytes)
+                    {
+                        return Invalid("sizeBytes", $"Video must be between 1 byte and {settings.MaxVideoBytes / (1024 * 1024)} MB.");
+                    }
+                }
+                else
+                {
+                    return Invalid("contentType", "Choose a JPEG, PNG, WebP or HEIC image, or an MP4, QuickTime or WebM video.");
+                }
+
+                break;
+            case "memory-thumbnail":
+                if (!MediaRules.IsThumbnail(request.ContentType))
+                {
+                    return Invalid("contentType", "A thumbnail must be a JPEG or WebP image.");
+                }
+
+                if (size < 1 || size > MediaRules.MaxThumbnailBytes)
+                {
+                    return Invalid("sizeBytes", "A thumbnail must be between 1 byte and 1 MB.");
+                }
+
+                break;
+            default:
+                return Invalid("purpose", "Purpose must be post, memory or memory-thumbnail.");
         }
 
         var membership = http.GetSpaceMembership();
         var key = $"{KeyPrefix(id, membership.UserId)}{Guid.NewGuid():N}";
-        var upload = storage.CreateUploadUrl(key, request.ContentType, request.SizeBytes!.Value, TimeSpan.FromMinutes(10));
+        var upload = storage.CreateUploadUrl(key, request.ContentType!,request.SizeBytes!.Value, TimeSpan.FromMinutes(10));
         return Results.Ok(new
         {
             url = upload.Url,
@@ -132,7 +172,9 @@ public sealed partial class FeedModule : FramilyModule
             }
         }
 
-        if (keys.Length > 0 && await db.PostImages.AnyAsync(image => keys.Contains(image.Key), ct))
+        if (keys.Length > 0
+            && (await db.PostImages.AnyAsync(image => keys.Contains(image.Key), ct)
+                || await db.MediaItems.AnyAsync(media => keys.Contains(media.Key) || keys.Contains(media.ThumbnailKey!), ct)))
         {
             return Invalid("imageKeys", "An image is already used by another post.");
         }
@@ -301,11 +343,43 @@ public sealed partial class FeedModule : FramilyModule
         return (track ? query : query.AsNoTracking()).FirstOrDefaultAsync(ct);
     }
 
+    private static async Task NotifyPostAuthorAsync(
+        FramilyDbContext db, INotifier notifier, ILogger<FeedModule> logger, Guid spaceId, Guid postId, Guid postAuthorId, Comment comment, CancellationToken ct)
+    {
+        if (postAuthorId == comment.AuthorId)
+        {
+            return;
+        }
+
+        try
+        {
+            var stillMember = await db.SpaceMembers.AnyAsync(member => member.SpaceId == spaceId && member.UserId == postAuthorId, ct);
+            if (!stillMember)
+            {
+                return;
+            }
+
+            var spaceName = await db.Spaces.Where(space => space.Id == spaceId).Select(space => space.Name).FirstAsync(ct);
+            var commenterName = await db.Users.Where(user => user.Id == comment.AuthorId).Select(user => user.DisplayName).FirstAsync(ct);
+            var excerpt = comment.Text.Length <= FeedRules.NotificationExcerptLength ? comment.Text : comment.Text[..(FeedRules.NotificationExcerptLength - 1)] + "…";
+            await notifier.NotifyAsync([postAuthorId], NotificationTypes.FeedComment, new CommentNotificationPayload(postId, comment.Id, spaceName, commenterName, excerpt), spaceId, ct);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Could not notify the author of post {PostId} about comment {CommentId}", postId, comment.Id);
+        }
+    }
+
     private static async Task<IResult> CreateCommentAsync(
-        Guid id, Guid postId, EditTextRequest request, HttpContext http, FramilyDbContext db, FeedViews views, IAuditLog audit, TimeProvider clock, CancellationToken ct)
+        Guid id, Guid postId, EditTextRequest request, HttpContext http, FramilyDbContext db, FeedViews views, IAuditLog audit, INotifier notifier,
+        TimeProvider clock, ILogger<FeedModule> logger, CancellationToken ct)
     {
         var membership = http.GetSpaceMembership();
-        if (!await db.Posts.AnyAsync(post => post.Id == postId && post.SpaceId == id && post.DeletedAt == null, ct))
+        var postAuthorId = await db.Posts
+            .Where(post => post.Id == postId && post.SpaceId == id && post.DeletedAt == null)
+            .Select(post => (Guid?)post.AuthorId)
+            .FirstOrDefaultAsync(ct);
+        if (postAuthorId is null)
         {
             return SpaceProblems.NotFound();
         }
@@ -320,6 +394,7 @@ public sealed partial class FeedModule : FramilyModule
         db.Comments.Add(comment);
         await db.SaveChangesAsync(ct);
         await AuditAsync(audit, "feed.comment_created", membership.UserId, id, "Comment", comment.Id, new { postId }, ct);
+        await NotifyPostAuthorAsync(db, notifier, logger, id, postId, postAuthorId.Value, comment, ct);
         return Results.Created($"/api/spaces/{id}/feed/posts/{postId}/comments", (await views.CommentsAsync([comment], membership.UserId, ct))[0]);
     }
 

@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 using System.Text;
 using System.Threading.RateLimiting;
 using Framily.Api.Shared.Audit;
@@ -14,11 +15,14 @@ using Microsoft.Extensions.Options;
 
 namespace Framily.Api.Modules.Accounts;
 
-public sealed class AccountsModule : FramilyModule
+public sealed partial class AccountsModule : FramilyModule
 {
     public const string AuthRateLimitPolicy = "auth";
     private static readonly string[] SupportedLocales = ["en", "nl"];
     private static readonly string[] SupportedThemes = ["system", "light", "dark"];
+
+    [GeneratedRegex("^[0-9a-f]{32}$")]
+    private static partial Regex AvatarKeyId();
 
     public override string Name => "Accounts";
 
@@ -148,7 +152,7 @@ public sealed class AccountsModule : FramilyModule
 
     private static ProfileResponse ToProfile(FramilyUser user) => new(
         user.Id, user.Email ?? "", user.EmailConfirmed, user.DisplayName, user.Birthday,
-        user.Locale, user.Theme, user.AvatarKey is not null, user.CreatedAt);
+        user.Locale, user.Theme, user.AvatarKey is not null, user.EmailNotifications, user.CreatedAt);
 
     private static async Task SendConfirmationAsync(
         FramilyUser user, UserManager<FramilyUser> users, IAccountEmailSender email, AccountsOptions settings, CancellationToken cancellationToken)
@@ -389,6 +393,7 @@ public sealed class AccountsModule : FramilyModule
         user.Birthday = request.Birthday;
         user.Locale = request.Locale ?? user.Locale;
         user.Theme = request.Theme ?? user.Theme;
+        user.EmailNotifications = request.EmailNotifications ?? user.EmailNotifications;
         await users.UpdateAsync(user);
         return Results.Ok(ToProfile(user));
     }
@@ -427,9 +432,15 @@ public sealed class AccountsModule : FramilyModule
             return Results.Unauthorized();
         }
 
-        if (request.Key is null || !request.Key.StartsWith($"avatars/{user.Id}/", StringComparison.Ordinal))
+        var prefix = $"avatars/{user.Id}/";
+        if (request.Key is null || !request.Key.StartsWith(prefix, StringComparison.Ordinal) || !AvatarKeyId().IsMatch(request.Key[prefix.Length..]))
         {
             return Invalid("key", "Avatar key is not valid.");
+        }
+
+        if (!await storage.ExistsAsync(request.Key, cancellationToken))
+        {
+            return Invalid("key", "The avatar was not uploaded.");
         }
 
         var previous = user.AvatarKey;

@@ -6,6 +6,16 @@ const { t, locale, locales, setLocale } = useI18n()
 const { preference, cycle } = useTheme()
 const { user, logout } = useAuth()
 
+const { startPolling, stopPolling } = useNotifications()
+
+onMounted(() => {
+  watch(user, (current) => {
+    if (current) startPolling()
+    else stopPolling()
+  }, { immediate: true })
+})
+onBeforeUnmount(stopPolling)
+
 const drawerOpen = ref(false)
 const moreOpen = ref(false)
 
@@ -38,7 +48,11 @@ function onKeydown(event: KeyboardEvent) {
         <span class="visually-hidden">{{ t('common.menu') }}</span>
         <NavIcon path="M4 6h16M4 12h16M4 18h16" />
       </button>
-      <NuxtLink to="/" class="brand">{{ t('app.name') }}</NuxtLink>
+      <NuxtLink to="/" class="brand"><BrandMark /><span class="brand__name">{{ t('app.name') }}</span></NuxtLink>
+      <NotificationBell v-if="user" class="topbar__bell" />
+      <NuxtLink v-if="user" to="/profile" class="topbar__me" data-testid="topbar-profile" :aria-label="t('nav.profile')">
+        {{ user.displayName.charAt(0).toUpperCase() }}
+      </NuxtLink>
       <div class="topbar__tools">
         <label class="visually-hidden" for="locale">{{ t('common.language') }}</label>
         <select id="locale" class="select" :value="locale" @change="setLocale(($event.target as HTMLSelectElement).value as 'en' | 'nl')">
@@ -82,6 +96,7 @@ function onKeydown(event: KeyboardEvent) {
       </button>
     </nav>
 
+    <div v-if="moreOpen" class="sheet-scrim" data-testid="more-scrim" @click="moreOpen = false" />
     <div v-if="moreOpen" id="more-sheet" class="sheet" role="dialog" :aria-label="t('common.more')">
       <ul>
         <li v-for="item in moreItems" :key="item.key">
@@ -96,7 +111,7 @@ function onKeydown(event: KeyboardEvent) {
 </template>
 
 <style scoped>
-.shell { min-height: 100vh; }
+.shell { min-height: 100vh; min-height: 100dvh; }
 .topbar {
   position: sticky;
   top: 0;
@@ -104,13 +119,16 @@ function onKeydown(event: KeyboardEvent) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) var(--space-3) max(var(--space-4), env(safe-area-inset-left));
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
+.topbar__me { display: none; }
 .topbar__menu { display: none; background: none; border: 0; color: var(--text); min-width: 44px; min-height: 44px; cursor: pointer; }
-.topbar__tools { margin-left: auto; display: flex; gap: var(--space-2); }
-.brand { font-weight: 800; font-size: 1.25rem; color: var(--text); text-decoration: none; }
+.topbar__bell { margin-left: auto; }
+.topbar__tools { display: flex; gap: var(--space-2); }
+.topbar:not(:has(.topbar__bell)) .topbar__tools { margin-left: auto; }
+.brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 800; font-size: 1.35rem; letter-spacing: -0.01em; color: var(--text); text-decoration: none; }
 .select {
   min-height: 40px;
   padding: 0 var(--space-3);
@@ -138,7 +156,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 .nav-link[aria-current='page'], .bottom-nav__link[aria-current='page'] { color: var(--accent); background: var(--surface-2); font-weight: 700; }
 .content { padding: var(--space-5) var(--space-4); max-width: 1100px; margin: 0 auto; outline: none; }
-.bottom-nav, .sheet { display: none; }
+.bottom-nav, .sheet, .sheet-scrim { display: none; }
 
 @media (min-width: 1024px) {
   .sidebar {
@@ -176,12 +194,28 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 @media (max-width: 767px) {
-  .sidebar, .scrim { display: none; }
-  .content { padding-bottom: calc(var(--bottom-nav-height) + var(--space-5)); }
+  .sidebar, .scrim, .topbar__tools { display: none; }
+  .brand__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topbar__me {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 0;
+    color: var(--accent-contrast);
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-decoration: none;
+  }
+  .content { padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + var(--space-5)); }
   .bottom-nav {
     position: fixed;
     inset: auto 0 0 0;
-    height: var(--bottom-nav-height);
+    height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     background: var(--surface);
@@ -192,8 +226,9 @@ function onKeydown(event: KeyboardEvent) {
   .sheet {
     display: block;
     position: fixed;
-    inset: auto 0 var(--bottom-nav-height) 0;
+    inset: auto 0 calc(var(--bottom-nav-height) + env(safe-area-inset-bottom)) 0;
     padding: var(--space-4);
+    overscroll-behavior: contain;
     background: var(--surface);
     border-top: 1px solid var(--border);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
@@ -201,6 +236,12 @@ function onKeydown(event: KeyboardEvent) {
     overflow-y: auto;
     z-index: 25;
   }
-  .brand { font-size: 1.1rem; }
+  .sheet-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgb(10 6 18 / 45%);
+    z-index: 24;
+  }
 }
 </style>
