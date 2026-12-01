@@ -20,6 +20,7 @@ jobs:
       WEB_URL: ${{ vars.PROD_WEB_URL }}
       API_URL: ${{ vars.PROD_API_URL }}
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Skip when the URLs are not configured
         if: env.WEB_URL == '' || env.API_URL == ''
