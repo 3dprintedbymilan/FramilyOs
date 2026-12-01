@@ -1,0 +1,69 @@
+name: Uptime check
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      WEB_URL: ${{ vars.PROD_WEB_URL }}
+      API_URL: ${{ vars.PROD_API_URL }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Skip when the URLs are not configured
+        if: env.WEB_URL == '' || env.API_URL == ''
+        run: echo "PROD_WEB_URL / PROD_API_URL repository variables are not set; nothing to check."
+
+      - name: Check production
+        id: probe
+        if: env.WEB_URL != '' && env.API_URL != ''
+        continue-on-error: true
+        run: |
+          set -u
+          failures=""
+          check() {
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 --retry 2 --retry-delay 5 --retry-all-errors "$2" || echo 000)
+            echo "$1 $2 -> $code"
+            [ "$code" = "200" ] || failures="$failures\n- $1 ($2) answered HTTP $code"
+          }
+          check web "$WEB_URL/login"
+          check api "$API_URL/health/ready"
+          if [ -n "$failures" ]; then
+            printf 'failures<<EOF\n%b\nEOF\n' "$failures" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Open or update an incident issue
+        if: steps.probe.outcome == 'failure'
+        env:
+          FAILURES: ${{ steps.probe.outputs.failures }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create incident --color b60205 --description "Production incident" --force >/dev/null
+          existing=$(gh issue list --label incident --state open --json number --jq '.[0].number // empty')
+          body=$(printf 'The scheduled uptime check failed at %s.\n%s\n\nRun: %s' "$(date -u +%FT%TZ)" "$FAILURES" "$RUN_URL")
+          if [ -z "$existing" ]; then
+            gh issue create --title "Production is down" --label incident --body "$body"
+          else
+            gh issue comment "$existing" --body "$body"
+          fi
+
+      - name: Close the incident when healthy again
+        if: steps.probe.outcome == 'success'
+        run: |
+          existing=$(gh issue list --label incident --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Production is healthy again ($(date -u +%FT%TZ))."
+            gh issue close "$existing"
+          fi
