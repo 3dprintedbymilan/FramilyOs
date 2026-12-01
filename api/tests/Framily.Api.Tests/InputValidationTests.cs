@@ -114,8 +114,35 @@ public sealed class InputValidationTests : SecurityTestBase
             ["date"] = DateTime.UtcNow.ToString("yyyy-MM-dd"), ["note"] = "N",
         };
 
+        var pollBody = new Dictionary<string, object?>
+        {
+            ["question"] = "Q?", ["description"] = "D", ["kind"] = "Multiple", ["optionType"] = "Text",
+            ["options"] = new[] { new { text = "One", date = (string?)null }, new { text = "Two", date = (string?)null } },
+            ["allowAddOptions"] = true, ["anonymous"] = false, ["closesAt"] = Iso(DateTimeOffset.UtcNow.AddDays(3)),
+        };
+        var datePollBody = new Dictionary<string, object?>
+        {
+            ["question"] = "When?", ["kind"] = "Single", ["optionType"] = "Date",
+            ["options"] = new[] { new { text = (string?)null, date = DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd") }, new { text = (string?)null, date = DateTime.UtcNow.AddDays(3).ToString("yyyy-MM-dd") } },
+        };
+        var pollUpdateBody = new Dictionary<string, object?>
+        {
+            ["question"] = "Q?", ["description"] = "D", ["closesAt"] = Iso(DateTimeOffset.UtcNow.AddDays(3)), ["allowAddOptions"] = true,
+        };
+        var quoteBody = new Dictionary<string, object?>
+        {
+            ["text"] = "T", ["attributedToName"] = "N", ["attributedToUserId"] = world.Victim.Id, ["saidOn"] = DateTime.UtcNow.ToString("yyyy-MM-dd"), ["context"] = "C",
+        };
+
         var sweeps = new List<(HttpClient Client, HttpMethod Method, string Url, Dictionary<string, object?> Body)>
         {
+            (owner.Client, HttpMethod.Post, space + "/polls", pollBody),
+            (owner.Client, HttpMethod.Post, space + "/polls", datePollBody),
+            (owner.Client, HttpMethod.Put, $"{space}/polls/{world.PollId}", pollUpdateBody),
+            (owner.Client, HttpMethod.Post, $"{space}/polls/{world.PollId}/options", new() { ["text"] = "Extra", ["date"] = "2999-01-01" }),
+            (owner.Client, HttpMethod.Put, $"{space}/polls/{world.PollId}/vote", new() { ["optionIds"] = new[] { world.OptionId } }),
+            (owner.Client, HttpMethod.Post, space + "/quotes", quoteBody),
+            (owner.Client, HttpMethod.Put, $"{space}/quotes/{world.QuoteId}", quoteBody),
             (owner.Client, HttpMethod.Post, "/api/spaces", new() { ["name"] = "N", ["type"] = "Friends", ["description"] = "D" }),
             (owner.Client, HttpMethod.Put, space, new() { ["name"] = "N", ["description"] = "D" }),
             (owner.Client, HttpMethod.Post, space + "/invites", new() { ["maxUses"] = 2, ["expiresInDays"] = 2 }),
@@ -229,7 +256,7 @@ public sealed class InputValidationTests : SecurityTestBase
         var paged = new[]
         {
             space + "/feed/posts", $"{space}/feed/posts/{world.PostId}/comments", "/api/feed/updates", space + "/events",
-            space + "/memories/media", space + "/memories/albums", "/api/notifications",
+            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls",
         };
         var guidN = Guid.NewGuid().ToString("N");
         string Encode(string text) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));
@@ -510,6 +537,23 @@ public sealed class InputValidationTests : SecurityTestBase
             raw = await caption.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.OK, caption.StatusCode);
             Check("caption", JsonDocument.Parse(raw).RootElement, "caption", payload, raw, caption);
+
+            var poll = await owner.Client.PostAsJsonAsync(space + "/polls", new
+            {
+                question = payload, description = payload, kind = "Single", optionType = "Text",
+                options = new[] { new { text = payload }, new { text = payload + " b" } },
+            });
+            raw = await poll.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.Created, poll.StatusCode);
+            Check("poll", JsonDocument.Parse(raw).RootElement, "question", payload, raw, poll);
+            Check("poll option", JsonDocument.Parse(raw).RootElement.GetProperty("options")[0], "text", payload, raw, poll);
+
+            var quote = await owner.Client.PostAsJsonAsync(space + "/quotes", new { text = payload, context = payload, attributedToName = payload });
+            raw = await quote.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.Created, quote.StatusCode);
+            Check("quote", JsonDocument.Parse(raw).RootElement, "text", payload, raw, quote);
+            Check("quote context", JsonDocument.Parse(raw).RootElement, "context", payload, raw, quote);
+            Check("quote name", JsonDocument.Parse(raw).RootElement, "attributedToName", payload, raw, quote);
 
             var name = await owner.Client.PostAsJsonAsync("/api/spaces", new { name = payload, type = "Friends", description = payload });
             raw = await name.Content.ReadAsStringAsync();

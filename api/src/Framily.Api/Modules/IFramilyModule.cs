@@ -40,6 +40,8 @@ public static class FramilyModules
         new Events.EventsModule(),
         new Memories.MemoriesModule(),
         new Expenses.ExpensesModule(),
+        new Polls.PollsModule(),
+        new Quotes.QuotesModule(),
         new Notifications.NotificationsModule(),
     ];
 }
