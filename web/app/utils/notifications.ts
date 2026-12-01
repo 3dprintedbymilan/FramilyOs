@@ -10,6 +10,7 @@ export const knownNotificationTypes = [
   'space.member_joined',
   'expense.added',
   'settlement.recorded',
+  'poll.created',
 ] as const
 
 export type KnownNotificationType = (typeof knownNotificationTypes)[number]
@@ -106,12 +107,14 @@ export function describeNotification(type: string, payload: Record<string, unkno
         ? { key: 'notifications.messages.settlementRecorded', params: { ...params, amount } }
         : { key: 'notifications.messages.settlementRecordedNoAmount', params }
     }
+    case 'poll.created':
+      return { key: 'notifications.messages.pollCreated', params: { createdBy: text(data.createdBy), question: text(data.question), spaceName } }
     default:
       return { key: 'notifications.messages.unknown', params: { spaceName } }
   }
 }
 
-export type NotificationIconKind = 'calendar' | 'calendarOff' | 'bell' | 'image' | 'comment' | 'userPlus' | 'coin' | 'generic'
+export type NotificationIconKind = 'calendar' | 'calendarOff' | 'bell' | 'image' | 'comment' | 'userPlus' | 'coin' | 'poll' | 'generic'
 
 export function notificationIcon(type: string): NotificationIconKind {
   switch (type) {
@@ -131,6 +134,8 @@ export function notificationIcon(type: string): NotificationIconKind {
     case 'expense.added':
     case 'settlement.recorded':
       return 'coin'
+    case 'poll.created':
+      return 'poll'
     default:
       return 'generic'
   }
@@ -144,6 +149,7 @@ export const notificationIconPaths: Record<NotificationIconKind, string> = {
   comment: 'M4 5h16v11H9l-5 4z',
   userPlus: 'M10 12a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6',
   coin: 'M12 3v18M16 7c-1-1.5-3-2-4-2-2 0-4 1-4 3s2 2.5 4 3 4 1 4 3-2 3-4 3c-1.5 0-3-.5-4-2',
+  poll: 'M5 20V10M12 20V4M19 20v-7',
   generic: 'M12 3a6 6 0 00-6 6v4l-2 3h16l-2-3V9a6 6 0 00-6-6zM10 20h4',
 }
 
@@ -170,6 +176,10 @@ export function notificationTarget(item: Pick<NotificationView, 'type' | 'spaceI
     case 'expense.added':
     case 'settlement.recorded':
       return `${base}/expenses`
+    case 'poll.created': {
+      const pollId = text(item.payload?.pollId)
+      return pollId ? `${base}/polls/${encodeURIComponent(pollId)}` : `${base}/polls`
+    }
     default:
       return null
   }
