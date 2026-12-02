@@ -1,0 +1,16 @@
+using Framily.Api.Shared.Persistence;
+using Framily.Api.Shared.Spaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace Framily.Api.Modules.Trips;
+
+public sealed class TripsMemberRemoval(FramilyDbContext db) : ISpaceMemberRemovalHook
+{
+    public async Task OnMemberRemovedAsync(Guid spaceId, Guid userId, CancellationToken cancellationToken)
+    {
+        await db.TripParticipants
+            .Where(participant => participant.UserId == userId
+                && db.Trips.Any(trip => trip.Id == participant.TripId && trip.SpaceId == spaceId))
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+}

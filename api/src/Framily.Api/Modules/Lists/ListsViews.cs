@@ -33,6 +33,7 @@ public sealed record ListView(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? ArchivedAt,
     bool CanManage,
+    Guid? TripId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ListItemView>? Items = null);
 
 public sealed record ListItemView(
@@ -196,6 +197,7 @@ public sealed class ListViews(FramilyDbContext db, MemberAuthors authors)
                 list.UpdatedAt,
                 list.ArchivedAt,
                 ListAccess.CanManageList(list, membership),
+                list.TripId,
                 items);
         }).ToList();
     }

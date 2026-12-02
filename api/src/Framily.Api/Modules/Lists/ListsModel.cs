@@ -42,6 +42,7 @@ public sealed class SharedList
     public Guid SpaceId { get; init; }
     public Guid? CreatedById { get; set; }
     public Guid? WishlistOwnerId { get; init; }
+    public Guid? TripId { get; set; }
     public string Title { get; set; } = "";
     public string? Description { get; set; }
     public ListKind Kind { get; init; }
@@ -94,6 +95,7 @@ public sealed class SharedListConfiguration : IEntityTypeConfiguration<SharedLis
         builder.HasIndex(list => new { list.SpaceId, list.CreatedAt, list.Id }).IsDescending(false, true, true).HasFilter("\"DeletedAt\" IS NULL");
         builder.HasIndex(list => list.CreatedById);
         builder.HasIndex(list => list.WishlistOwnerId);
+        builder.HasIndex(list => list.TripId).HasFilter("\"TripId\" IS NOT NULL");
     }
 }
 

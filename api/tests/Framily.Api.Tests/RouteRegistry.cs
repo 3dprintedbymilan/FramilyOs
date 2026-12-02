@@ -14,7 +14,7 @@ public enum Access
 
 public sealed record RouteRule(string Method, string Pattern, Access Access, string Note = "")
 {
-    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId", "listId", "itemId", "entryId", "noteId", "ideaId"];
+    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId", "listId", "itemId", "entryId", "noteId", "ideaId", "tripId", "bookingId", "itineraryItemId"];
 
     public SpaceRole MinRole { get; init; } = SpaceRole.Member;
 
@@ -272,6 +272,27 @@ public static class RouteRegistry
         InSpace("PUT", "/lists/{listId}/items/{itemId}/reserve", module: "lists"),
         InSpace("DELETE", "/lists/{listId}/items/{itemId}/reserve", module: "lists"),
 
+        InSpace("POST", "/trips", module: "trips", body: TripBody),
+        InSpace("GET", "/trips", module: "trips"),
+        InSpace("GET", "/trips/{tripId}", module: "trips"),
+        InSpace("PUT", "/trips/{tripId}", module: "trips", body: TripBody),
+        InSpace("DELETE", "/trips/{tripId}", module: "trips"),
+        InSpace("POST", "/trips/{tripId}/cancel", module: "trips"),
+        InSpace("PUT", "/trips/{tripId}/participants/{userId}", module: "trips"),
+        InSpace("DELETE", "/trips/{tripId}/participants/{userId}", module: "trips"),
+        InSpace("GET", "/trips/{tripId}/itinerary", module: "trips"),
+        InSpace("POST", "/trips/{tripId}/itinerary", module: "trips", body: ItineraryBody),
+        InSpace("POST", "/trips/{tripId}/itinerary/reorder", module: "trips", body: () => new { day = "2030-01-01", itemIds = new[] { Guid.NewGuid() } }),
+        InSpace("PUT", "/trips/{tripId}/itinerary/{itineraryItemId}", module: "trips", body: ItineraryBody),
+        InSpace("DELETE", "/trips/{tripId}/itinerary/{itineraryItemId}", module: "trips"),
+        InSpace("POST", "/trips/{tripId}/bookings", module: "trips", body: BookingBody),
+        InSpace("GET", "/trips/{tripId}/bookings", module: "trips"),
+        InSpace("GET", "/trips/{tripId}/bookings/{bookingId}", module: "trips"),
+        InSpace("PUT", "/trips/{tripId}/bookings/{bookingId}", module: "trips", body: BookingBody),
+        InSpace("DELETE", "/trips/{tripId}/bookings/{bookingId}", module: "trips"),
+        InSpace("POST", "/trips/{tripId}/bookings/{bookingId}/share-expense", module: "trips"),
+        InSpace("GET", "/trips/{tripId}/budget", module: "trips"),
+
         InSpace("GET", "/calendar", module: "calendar"),
         InSpace("POST", "/important-dates", module: "calendar", body: DateBody),
         InSpace("GET", "/important-dates", module: "calendar"),
@@ -324,6 +345,12 @@ public static class RouteRegistry
         new { question = "Dummy?", kind = "Single", optionType = "Text", options = new[] { new { text = "One" }, new { text = "Two" } } };
 
     private static object? ListBody() => new { title = "Dummy list", kind = "Checklist" };
+
+    private static object? TripBody() => new { name = "Dummy trip", destination = "Lisbon" };
+
+    private static object? ItineraryBody() => new { day = "2030-01-01", title = "Dummy stop", kind = "Activity" };
+
+    private static object? BookingBody() => new { kind = "Hotel", title = "Dummy booking", costCents = 1000 };
 
     private static object? ListItemBody() => new { text = "Dummy item", dueDate = "2030-01-01" };
 

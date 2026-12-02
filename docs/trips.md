@@ -1,0 +1,35 @@
+# Trips
+
+Module key `trips` (already in the default modules of every space type). Epic #16; issues #103 (trips and itineraries), #104 (bookings and budget), #105 (packing lists), #106 (festival schedules), #107 (restaurant wishlist).
+
+Conventions are those of Lists and Polls: non-member 404, module disabled 404 `module_disabled`, archived space read-only (409 `space_archived`), ProblemDetails with `code`, validation errors under `errors`, soft deletes, keyset cursors, camelCase JSON, audit entries with the space id.
+
+## Trips
+
+A trip belongs to a space and has participants (space members who go along). The creator is always a participant on creation; `participantUserIds` may add other members (they get a `trip.invited` notification).
+
+- Status is stored as `Planning`, `Booked` or `Cancelled`. `Ongoing` and `Done` are computed from the dates (a trip without an end date lasts one day) and never stored, because a stored value would go stale without a job. A cancelled trip stays cancelled whatever the dates. `PUT` accepts only `Planning` or `Booked` for `status`; cancelling has its own action so that it can be restricted to managers and notified.
+- Dates are optional, `endDate` needs `startDate`, the span is at most 60 days inclusive.
+- `sortDate` is stored (start date, or the creation date for undated trips) only so that listing can use a keyset index. `GET /trips?when=upcoming` returns Planning, Booked and Ongoing trips soonest first; `when=past` returns Done and Cancelled newest first; without `when` everything newest first. `status` takes a comma separated list and overrides the status part of `when`.
+- Permissions: any member creates; participants, the creator and Admin/Owner edit; only the creator and Admin/Owner delete, cancel and add or remove other participants. Members always join and leave themselves. `canManage` means delete/cancel/participants, `canEdit` means participant or manager.
+- Changing dates or destination notifies the other participants (`trip.updated`, `change` is `dates`, `destination`, `dates_and_destination` or `cancelled`).
+- Deleting a trip soft deletes it and its packing lists.
+- Limit: 100 trips per space (409 `limit_reached`).
+- The currency of a trip cannot change once a booking has a cost; bookings must use the trip currency, because the budget adds costs up without conversion.
+
+## Itinerary
+
+Items belong to a day. `GET /itinerary` returns `{days:[{day, items}]}` for the days that have items, ordered by day, then untimed items, then start time, then position. Times are wall-clock times at the destination (`HH:mm`), not instants, so they are never converted. When the trip has dates the day must fall within them; later date changes do not rewrite existing items. Reorder takes every item id of one day and renumbers positions under a row lock on the trip, so two people reordering cannot interleave. Position only decides between items with the same start time (or no time). Limit 300 items per trip.
+
+## Bookings and budget
+
+Everybody in the space can read bookings and the budget; only participants and managers change them. The confirmation code is stored as typed and is returned only to participants of that trip: Admin and Owner who did not join get `null`, even though they may edit the booking. A non-participant who edits a booking cannot change the code (the field is ignored), so an admin cannot overwrite or clear it. Codes are never written to the audit log (audit details hold kind and title only) and are part of the data export of the creator.
+
+Sharing a booking as an expense (`POST .../share-expense`) goes through the same `ExpenseWriter` as `POST /expenses`, so balances, notifications and audit stay in the Expenses module. The payer is the booking's payer or the caller, the split is even over `splitAmong` (default the trip participants), the date is today. The link is stored on the booking; when the expense is soft deleted the booking reads as unshared and can be shared again. Editing the cost afterwards does not touch the expense.
+
+Budget: `spentCents` is the sum of costs of bookings that are not cancelled (Idea and Booked count).
+
+## Deleting accounts and removing members
+
+The creator of a trip is shown as Former member after the account is gone. Participation is removed. A trip whose only participant was its creator is deleted with the account (with its packing lists). The export lists trips, itinerary items and bookings the user created, including confirmation codes.
+Removing a member from a space removes their participation in that space's trips.
