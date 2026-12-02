@@ -106,6 +106,7 @@ h3 { margin: 0; }
 .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 .pick { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 3px solid transparent; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-2); cursor: pointer; }
 .pick[aria-pressed='true'] { border-color: var(--accent); }
+.pick[aria-pressed='true']::after { content: '✓'; position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-contrast); font-size: 0.9rem; font-weight: 700; }
 .pick:disabled { opacity: 0.4; cursor: not-allowed; }
 .pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
 </style>

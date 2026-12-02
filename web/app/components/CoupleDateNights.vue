@@ -295,7 +295,7 @@ const day = (key: string) => formatDateKey(key.slice(0, 10), locale.value)
           </select>
         </CoupleField>
         <CoupleField id="plan-duration" :label="t('couple.dateNights.fields.duration')" :error="planIssues.durationMinutes ? t(issueKey(planIssues.durationMinutes)) : ''">
-          <input id="plan-duration" v-model="plan.durationMinutes" class="cfield__input" type="number" inputmode="numeric" min="15" max="1440" step="15" :aria-invalid="!!planIssues.durationMinutes" :aria-describedby="planIssues.durationMinutes ? 'plan-duration-error' : undefined" data-testid="plan-duration">
+          <input id="plan-duration" v-model="plan.durationMinutes" class="cfield__input" type="text" inputmode="numeric" autocomplete="off":aria-invalid="!!planIssues.durationMinutes" :aria-describedby="planIssues.durationMinutes ? 'plan-duration-error' : undefined" data-testid="plan-duration">
         </CoupleField>
         <p class="cfield__hint">{{ t('couple.dateNights.planHint') }}</p>
         <p v-if="planFailure" class="cfield__error" role="alert" data-testid="plan-error">{{ planFailure }}</p>

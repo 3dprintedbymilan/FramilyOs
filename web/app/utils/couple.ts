@@ -22,7 +22,6 @@ export const maxIdeaNotes = 1000
 export const maxIdeaLocation = 200
 export const maxCostCents = 1_000_000_00
 export const defaultDurationMinutes = 120
-export const timelinePageSize = 20
 
 export interface Milestone {
   key: string
@@ -365,8 +364,9 @@ export function validatePlanForm(form: PlanFormState): Partial<Record<keyof Plan
   if (!form.start) issues.start = 'required'
   else if (!zonedWallToUtc(form.start, form.timeZone || 'UTC')) issues.start = 'invalid'
   if (!form.timeZone) issues.timeZone = 'required'
-  if (form.durationMinutes.trim()) {
-    const minutes = Number(form.durationMinutes)
+  const rawMinutes = String(form.durationMinutes ?? '').trim()
+  if (rawMinutes) {
+    const minutes = Number(rawMinutes)
     if (!Number.isInteger(minutes) || minutes < 15 || minutes > 24 * 60) issues.durationMinutes = 'range'
   }
   return issues
@@ -374,7 +374,8 @@ export function validatePlanForm(form: PlanFormState): Partial<Record<keyof Plan
 
 export function buildPlanBody(form: PlanFormState): { startsAt: string, timeZone: string, durationMinutes?: number } {
   const startsAt = zonedWallToUtc(form.start, form.timeZone)!
-  const minutes = form.durationMinutes.trim() ? Number(form.durationMinutes) : null
+  const rawMinutes = String(form.durationMinutes ?? '').trim()
+  const minutes = rawMinutes ? Number(rawMinutes) : null
   return { startsAt, timeZone: form.timeZone, ...(minutes ? { durationMinutes: minutes } : {}) }
 }
 

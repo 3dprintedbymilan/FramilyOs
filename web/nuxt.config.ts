@@ -2,7 +2,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
   modules: ['@nuxtjs/i18n', '@vite-pwa/nuxt'],
-  css: ['~/assets/css/tokens.css', '~/assets/css/base.css'],
+  css: ['~/assets/css/tokens.css', '~/assets/css/base.css', '~/assets/css/couple.css'],
   typescript: { strict: true },
   runtimeConfig: {
     apiTarget: 'http://localhost:8080',
