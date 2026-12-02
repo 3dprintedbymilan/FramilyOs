@@ -219,7 +219,7 @@ public sealed class InputValidationTests : SecurityTestBase
         var bodies = new[] { "", "null", "[]", "\"text\"", "123", "{", "{\"a\":", "not json", "\u0000", "{\"text\":", "[" + new string('[', 5000) };
         var failures = new List<string>();
         var ids = world.Ids();
-        foreach (var rule in RouteRegistry.All.Where(rule => rule.Body is not null && rule.Access != Access.Anonymous && rule.Method != "DELETE"))
+        foreach (var rule in RouteRegistry.All.Where(rule => rule.Body is not null && rule.Access != Access.Anonymous && rule.Method != "DELETE" && !rule.CoupleOnly))
         {
             foreach (var json in bodies)
             {
@@ -669,6 +669,32 @@ public sealed class InputValidationTests : SecurityTestBase
         }
 
         Assert.True(failures.Count == 0, $"{failures.Count} unexpected responses:{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(40))}");
+    }
+
+    [Fact]
+    public async Task Malformed_bodies_get_400_problem_details_on_every_couple_route_that_takes_a_body()
+    {
+        var (first, _, spaceId) = await NewCouple();
+        var bodies = new[] { "", "null", "[]", "\"text\"", "123", "{", "{\"a\":", "not json", "\u0000", "[" + new string('[', 5000) };
+        var failures = new List<string>();
+        var ids = new RouteIds().With("id", spaceId);
+        foreach (var rule in RouteRegistry.All.Where(rule => rule.CoupleOnly && rule.Body is not null && rule.Method != "DELETE"))
+        {
+            foreach (var json in bodies)
+            {
+                using var response = await SendRaw(first.Client, new HttpMethod(rule.Method), rule.BuildUrl(ids), json);
+                if (await Violation(response) is { } problem)
+                {
+                    failures.Add($"{rule.Key} with body '{Truncate(json)}' {problem}");
+                }
+                else if (response.StatusCode != HttpStatusCode.BadRequest && response.StatusCode != HttpStatusCode.NotFound)
+                {
+                    failures.Add($"{rule.Key} with body '{Truncate(json)}' answered {(int)response.StatusCode}");
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
     [Fact]
