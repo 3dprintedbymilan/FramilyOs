@@ -90,7 +90,7 @@ public sealed class ListsWishlistPrivacyTests : ListsTestBase
         Assert.Equal(notifications, await NotificationCount());
         Assert.Equal(updatedBefore, (await GetList(world.Admin, world.SpaceId, id)).GetProperty("updatedAt").GetString());
         Assert.DoesNotContain(await WithDb(db => db.AuditEntries.Select(entry => entry.Action).ToListAsync()), action => action.Contains("reserv", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(await WithDb(db => db.AuditEntries.Where(entry => entry.Action.StartsWith("list.")).Select(entry => entry.DetailsJson ?? "").ToListAsync()), details => details.Contains(world.Other.Id.ToString(), StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(await WithDb(db => db.AuditEntries.Where(entry => entry.Action.StartsWith("list.") && entry.DetailsJson != null).Select(entry => entry.DetailsJson!).ToListAsync()), details => details.Contains(world.Other.Id.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

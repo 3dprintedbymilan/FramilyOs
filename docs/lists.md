@@ -14,7 +14,7 @@ wishlist carries an owner and the privacy rules below depend on it. The kind onl
 list, apart from `Wishlist`, which is the only kind with an owner, reservations and the "received" flow.
 
 ## Data
-- A list has a title (1..80), an optional description (at most 300), `itemCount`, `doneCount`, `createdBy`, `archivedAt`
+- A list has a title (1..80), an optional description (at most 300), `itemCount`, `doneCount`, `currency` (always `EUR`, spaces have no currency setting), `createdBy`, `archivedAt`
   and `canManage`. `GET /lists/{listId}` adds `items` (all of them, ordered by position); list endpoints never include
   `items`.
 - An item has text (1..200), note (at most 500), `url` (https only, no credentials, no whitespace, at most 500),
