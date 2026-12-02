@@ -5,7 +5,10 @@ useHead({ title: t('notifications.title') })
 
 <template>
   <div class="page">
-    <h1>{{ t('notifications.title') }}</h1>
+    <div class="head">
+      <h1>{{ t('notifications.title') }}</h1>
+      <NuxtLink to="/profile/notifications" class="settings tap-link" data-testid="notification-settings-link">{{ t('notificationSettings.link') }}</NuxtLink>
+    </div>
     <NotificationList />
   </div>
 </template>
@@ -13,4 +16,6 @@ useHead({ title: t('notifications.title') })
 <style scoped>
 .page { display: grid; gap: var(--space-3); }
 .page h1 { margin: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.settings { display: inline-flex; align-items: center; min-height: 44px; }
 </style>
