@@ -13,6 +13,7 @@ export const knownNotificationTypes = [
   'poll.created',
   'birthday.upcoming',
   'date.upcoming',
+  'calendar.reauth_needed',
 ] as const
 
 export type KnownNotificationType = (typeof knownNotificationTypes)[number]
@@ -126,6 +127,12 @@ export function describeNotification(type: string, payload: Record<string, unkno
     }
     case 'date.upcoming':
       return { key: 'notifications.messages.dateUpcoming', params: { title: text(data.title) || text(data.name), when: relativeDay(data.daysBefore, locale), spaceName } }
+    case 'calendar.reauth_needed': {
+      const provider = text(data.provider).toLowerCase()
+      if (provider === 'google') return { key: 'notifications.messages.calendarReauthGoogle', params: {} }
+      if (provider === 'microsoft') return { key: 'notifications.messages.calendarReauthMicrosoft', params: {} }
+      return { key: 'notifications.messages.calendarReauthNeeded', params: {} }
+    }
     default:
       return { key: 'notifications.messages.unknown', params: { spaceName } }
   }
@@ -139,6 +146,7 @@ export function notificationIcon(type: string): NotificationIconKind {
     case 'event.updated':
       return 'calendar'
     case 'event.cancelled':
+    case 'calendar.reauth_needed':
       return 'calendarOff'
     case 'event.reminder':
       return 'bell'
@@ -178,6 +186,7 @@ export const notificationIconPaths: Record<NotificationIconKind, string> = {
 
 /** Where a notification leads; null means it only gets marked as read. */
 export function notificationTarget(item: Pick<NotificationView, 'type' | 'spaceId' | 'payload'>): string | null {
+  if (item.type === 'calendar.reauth_needed') return '/profile'
   const spaceId = item.spaceId
   if (!spaceId) return null
   const base = `/spaces/${encodeURIComponent(spaceId)}`

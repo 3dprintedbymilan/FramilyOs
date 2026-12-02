@@ -46,6 +46,18 @@ const endDate = computed({
   set: (value: string) => { form.end = value ? `${value}T${form.end.slice(11, 16) || '00:00'}` : '' },
 })
 
+const busyRange = computed(() => {
+  const zone = form.timeZone
+  const startMs = zonedWallToUtcMs(form.allDay ? `${form.start.slice(0, 10)}T00:00` : form.start, zone)
+  if (startMs === null) return { startsAt: null, endsAt: null }
+  const endWall = form.allDay ? (form.end ? `${addDays(form.end.slice(0, 10), 1)}T00:00` : '') : form.end
+  const endMs = endWall ? zonedWallToUtcMs(endWall, zone) : null
+  return {
+    startsAt: new Date(startMs).toISOString(),
+    endsAt: endMs !== null && endMs > startMs ? new Date(endMs).toISOString() : null,
+  }
+})
+
 // Moving the start keeps the length of the event, so the default end time never ends up before a later start.
 watch(() => form.start, (next, previous) => {
   if (!form.end || !next || !previous) return
@@ -207,6 +219,8 @@ onBeforeUnmount(() => {
           <BaseInput id="event-end" v-model="form.end" type="datetime-local" :label="t('events.form.end')" :error="errors.end" />
         </template>
       </div>
+
+      <CalendarBusyHint :starts-at="busyRange.startsAt" :ends-at="busyRange.endsAt" />
 
       <div class="field">
         <label for="event-timezone" class="field__label">{{ t('events.form.timeZone') }}</label>

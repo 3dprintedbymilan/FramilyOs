@@ -179,6 +179,8 @@ async function deleteAccount() {
       </form>
     </BaseCard>
 
+    <CalendarSyncCard />
+
     <CalendarFeedCard />
 
     <BaseCard>
