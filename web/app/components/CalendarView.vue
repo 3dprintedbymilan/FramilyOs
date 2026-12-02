@@ -39,11 +39,12 @@ const filtered = computed(() => hasActiveCalendarFilters(filters))
 const grid = ref<HTMLElement | null>(null)
 const status = computed(() => (loading.value ? '' : failed.value ? '' : t('calendar.monthSummary', { n: monthCount.value }, monthCount.value)))
 
-const typeToggles: { type: CalendarItemType, label: string }[] = [
+const typeToggles = computed<{ type: CalendarItemType, label: string }[]>(() => [
   { type: 'event', label: 'calendar.filters.events' },
   { type: 'birthday', label: 'calendar.filters.birthdays' },
   { type: 'important_date', label: 'calendar.filters.dates' },
-]
+  ...(props.spaceId ? [] : [{ type: 'external' as const, label: 'calendar.filters.mine' }]),
+])
 
 async function load() {
   const mine = ++ticket
@@ -167,6 +168,7 @@ onMounted(async () => {
           class="toggle"
           :aria-pressed="filters.types[toggle.type]"
           :data-testid="`filter-${toggle.type}`"
+          :title="toggle.type === 'external' ? t('calendar.filters.mineHint') : undefined"
           @click="toggleType(toggle.type)"
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="calendarIconPaths[toggle.type]" /></svg>

@@ -11,7 +11,7 @@ using Quartz;
 
 namespace Framily.Api.Modules.Calendar.Sync;
 
-public sealed record CalendarProviderView(string Provider, bool Available);
+public sealed record CalendarProviderView(string Provider, bool Available, string Auth);
 
 public sealed record CalendarConnectionView(
     Guid Id,
@@ -23,11 +23,52 @@ public sealed record CalendarConnectionView(
     bool SyncEvents,
     bool SyncDates,
     bool ShowBusy,
-    bool CanShowBusy);
+    bool CanShowBusy,
+    string? Name,
+    bool Writable,
+    string? TargetCalendarId,
+    string? TargetCalendarName,
+    string DedicatedCalendarId,
+    bool ImportEvents,
+    IReadOnlyList<string> ImportCalendarIds,
+    DateTimeOffset? LastImportAt);
 
 public sealed record CalendarConnectionsResponse(IReadOnlyList<CalendarProviderView> Providers, IReadOnlyList<CalendarConnectionView> Connections);
 
-public sealed record CalendarConnectionRequest(bool? SyncEvents, bool? SyncDates, bool? ShowBusy);
+public sealed class CalendarConnectionRequest
+{
+    private string? targetCalendarId;
+
+    public bool? SyncEvents { get; init; }
+
+    public bool? SyncDates { get; init; }
+
+    public bool? ShowBusy { get; init; }
+
+    public string? TargetCalendarId
+    {
+        get => targetCalendarId;
+        init
+        {
+            targetCalendarId = value;
+            TargetCalendarIdSent = true;
+        }
+    }
+
+    public bool TargetCalendarIdSent { get; private set; }
+
+    public string[]? ImportCalendarIds { get; init; }
+
+    public bool? ImportEvents { get; init; }
+}
+
+public sealed record CalendarListItem(string Id, string Name, bool Primary, bool Writable, string? Color, bool Dedicated);
+
+public sealed record CalendarListResponse(IReadOnlyList<CalendarListItem> Items);
+
+public sealed record ICloudConnectRequest(string? AppleId, string? AppPassword);
+
+public sealed record IcsConnectRequest(string? Url, string? Name);
 
 public sealed record CalendarAuthorizeResponse(string AuthorizeUrl);
 
@@ -46,7 +87,12 @@ public sealed class CalendarConnectionService(
     ILogger<CalendarConnectionService> logger)
 {
     public static CalendarConnectionView View(CalendarConnection row) => new(
-        row.Id, row.Provider, row.AccountEmail, row.Status, row.LastSyncAt, row.LastError, row.SyncEvents, row.SyncDates, row.ShowBusy, row.BusyGranted);
+        row.Id, row.Provider, row.AccountEmail, row.Status, row.LastSyncAt, row.LastError, row.SyncEvents, row.SyncDates, row.ShowBusy, row.BusyGranted,
+        row.DisplayName, row.Provider != CalendarSyncRules.Ics, row.ExternalCalendarId == row.DedicatedCalendarId ? null : row.ExternalCalendarId, null, row.DedicatedCalendarId, row.ImportEvents, row.ImportCalendarIds,
+        row.ImportedAt);
+
+    private static string AuthOf(ICalendarProvider provider) =>
+        provider.Name == CalendarSyncRules.Ics ? "link" : provider.UsesStoredSecret ? "password" : "oauth";
 
     private string RedirectUri(string provider) => $"{accounts.Value.WebBaseUrl.TrimEnd('/')}/api/calendar/connections/{provider}/callback";
 
@@ -61,7 +107,7 @@ public sealed class CalendarConnectionService(
             .OrderBy(row => row.CreatedAt)
             .ToListAsync(cancellationToken);
         return new CalendarConnectionsResponse(
-            providers.All.Select(provider => new CalendarProviderView(provider.Name, provider.IsConfigured)).ToList(),
+            providers.All.Select(provider => new CalendarProviderView(provider.Name, provider.IsConfigured, AuthOf(provider))).ToList(),
             rows.Select(View).ToList());
     }
 
@@ -132,9 +178,9 @@ public sealed class CalendarConnectionService(
             var email = (tokens.AccountEmail ?? "").Trim();
             email = email.Length > 320 ? email[..320] : email;
             var existing = await db.CalendarConnections.FirstOrDefaultAsync(row => row.UserId == userId && row.Provider == provider, cancellationToken);
-            var sameAccount = existing is not null && existing.ExternalCalendarId.Length > 0
+            var sameAccount = existing is not null && existing.DedicatedCalendarId.Length > 0
                 && string.Equals(existing.AccountEmail, email, StringComparison.OrdinalIgnoreCase);
-            var calendarId = sameAccount ? existing!.ExternalCalendarId : await client.EnsureCalendarAsync(tokens.AccessToken, cancellationToken);
+            var calendarId = sameAccount ? existing!.DedicatedCalendarId : await client.EnsureCalendarAsync(tokens.AccessToken, cancellationToken);
             var busy = client.GrantsBusy(saved.ShowBusy);
 
             if (existing is null)
@@ -145,11 +191,20 @@ public sealed class CalendarConnectionService(
             else if (!sameAccount)
             {
                 await db.CalendarSyncMaps.Where(row => row.ConnectionId == existing.Id).ExecuteDeleteAsync(cancellationToken);
+                await db.ExternalEvents.Where(row => row.ConnectionId == existing.Id).ExecuteDeleteAsync(cancellationToken);
                 existing.DeltaToken = null;
             }
 
             existing.AccountEmail = email;
-            existing.ExternalCalendarId = calendarId;
+            existing.DedicatedCalendarId = calendarId;
+            if (!sameAccount)
+            {
+                existing.ExternalCalendarId = calendarId;
+                existing.ImportEvents = false;
+                existing.ImportCalendarIds = [];
+                existing.ImportedAt = null;
+            }
+
             existing.RefreshTokenProtected = vault.Protect(tokens.RefreshToken);
             existing.AccessTokenProtected = vault.Protect(tokens.AccessToken);
             existing.AccessTokenExpiresAt = tokens.ExpiresAt;
@@ -171,6 +226,100 @@ public sealed class CalendarConnectionService(
             logger.LogWarning("Connecting the {Provider} calendar failed with {Kind}", provider, exception.Kind);
             return false;
         }
+    }
+
+    public async Task<CalendarConnection> ConnectSecretAsync(
+        Guid userId, ICalendarProvider client, string secret, string? name, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var isLink = client.Name == CalendarSyncRules.Ics;
+        var label = (await client.VerifySecretAsync(secret, cancellationToken)).Trim();
+        label = label.Length > 320 ? label[..320] : label;
+        var existing = isLink
+            ? null
+            : await db.CalendarConnections.FirstOrDefaultAsync(row => row.UserId == userId && row.Provider == client.Name, cancellationToken);
+        var sameAccount = existing is not null && existing.DedicatedCalendarId.Length > 0
+            && string.Equals(existing.AccountEmail, label, StringComparison.OrdinalIgnoreCase);
+        var dedicated = isLink ? "" : sameAccount ? existing!.DedicatedCalendarId : await client.EnsureCalendarAsync(secret, cancellationToken);
+
+        if (existing is null)
+        {
+            existing = new CalendarConnection { Id = Guid.NewGuid(), UserId = userId, Provider = client.Name, CreatedAt = now };
+            db.CalendarConnections.Add(existing);
+        }
+        else if (!sameAccount)
+        {
+            await db.CalendarSyncMaps.Where(row => row.ConnectionId == existing.Id).ExecuteDeleteAsync(cancellationToken);
+            await db.ExternalEvents.Where(row => row.ConnectionId == existing.Id).ExecuteDeleteAsync(cancellationToken);
+            existing.DeltaToken = null;
+        }
+
+        existing.AccountEmail = label;
+        existing.DisplayName = isLink ? name : null;
+        existing.DedicatedCalendarId = dedicated;
+        if (!sameAccount)
+        {
+            existing.ExternalCalendarId = dedicated;
+            existing.ImportEvents = isLink;
+            existing.ImportCalendarIds = isLink ? [CalendarSyncRules.IcsCalendarId] : [];
+            existing.ImportedAt = null;
+        }
+
+        existing.RefreshTokenProtected = vault.Protect(secret);
+        existing.AccessTokenProtected = null;
+        existing.AccessTokenExpiresAt = null;
+        existing.Status = CalendarSyncRules.ConnectionActive;
+        existing.LastError = null;
+        existing.FailureCount = 0;
+        existing.NextAttemptAt = null;
+        existing.BusyGranted = true;
+        if (isLink)
+        {
+            existing.SyncEvents = false;
+            existing.SyncDates = false;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await audit.RecordAsync(
+            new AuditRecord("calendar.connection.created", userId, null, "CalendarConnection", existing.Id.ToString(), JsonSerializer.Serialize(new { provider = client.Name }, JsonSerializerOptions.Web)),
+            cancellationToken);
+        await TriggerSyncAsync();
+        return existing;
+    }
+
+    public async Task<IReadOnlyList<CalendarListItem>> CalendarsAsync(CalendarConnection connection, CancellationToken cancellationToken)
+    {
+        var provider = AvailableProvider(connection.Provider)
+            ?? throw new ProviderException(ProviderFailureKind.Rejected, "The calendar provider is not available.");
+        var token = await vault.AccessTokenAsync(connection, provider, cancellationToken);
+        var calendars = await provider.ListCalendarsAsync(token, cancellationToken);
+        return calendars
+            .Where(calendar => calendar.Id != connection.DedicatedCalendarId)
+            .Select(calendar => new CalendarListItem(
+                calendar.Id,
+                provider.Name == CalendarSyncRules.Ics ? connection.DisplayName ?? calendar.Name : calendar.Name,
+                calendar.Primary,
+                calendar.Writable,
+                calendar.Color,
+                calendar.Id == connection.DedicatedCalendarId))
+            .ToList();
+    }
+
+    public async Task<bool> HasIcsLinkAsync(Guid userId, string url, CancellationToken cancellationToken)
+    {
+        var secrets = await db.CalendarConnections
+            .AsNoTracking()
+            .Where(row => row.UserId == userId && row.Provider == CalendarSyncRules.Ics)
+            .Select(row => row.RefreshTokenProtected)
+            .ToListAsync(cancellationToken);
+        return secrets.Any(protectedUrl => vault.Unprotect(protectedUrl) == url);
+    }
+
+    public async Task MarkNeedsReauthAsync(CalendarConnection connection, CancellationToken cancellationToken)
+    {
+        connection.Status = CalendarSyncRules.ConnectionNeedsReauth;
+        connection.LastError = "The sign-in with the calendar provider expired. Reconnect to continue syncing.";
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task TriggerSyncAsync()
@@ -206,29 +355,40 @@ public sealed class CalendarConnectionService(
 
     private async Task RemoveExternalCopiesAsync(CalendarConnection connection, ICalendarProvider provider, CancellationToken cancellationToken)
     {
+        if (!provider.CanWrite)
+        {
+            return;
+        }
+
         try
         {
             var token = await vault.AccessTokenAsync(connection, provider, cancellationToken);
-            try
+            var copies = await db.CalendarSyncMaps
+                .AsNoTracking()
+                .Where(row => row.ConnectionId == connection.Id)
+                .Select(row => new { row.CalendarId, row.ExternalEventId })
+                .ToListAsync(cancellationToken);
+            var dedicatedGone = false;
+            if (connection.DedicatedCalendarId.Length > 0)
             {
-                await provider.DeleteCalendarAsync(token, connection.ExternalCalendarId, cancellationToken);
-            }
-            catch (ProviderException)
-            {
-                var externalIds = await db.CalendarSyncMaps
-                    .AsNoTracking()
-                    .Where(row => row.ConnectionId == connection.Id)
-                    .Select(row => row.ExternalEventId)
-                    .ToListAsync(cancellationToken);
-                foreach (var externalId in externalIds)
+                try
                 {
-                    try
-                    {
-                        await provider.DeleteEventAsync(token, connection.ExternalCalendarId, externalId, cancellationToken);
-                    }
-                    catch (ProviderException)
-                    {
-                    }
+                    await provider.DeleteCalendarAsync(token, connection.DedicatedCalendarId, cancellationToken);
+                    dedicatedGone = true;
+                }
+                catch (ProviderException)
+                {
+                }
+            }
+
+            foreach (var copy in copies.Where(copy => !dedicatedGone || copy.CalendarId != connection.DedicatedCalendarId))
+            {
+                try
+                {
+                    await provider.DeleteEventAsync(token, copy.CalendarId, copy.ExternalEventId, cancellationToken);
+                }
+                catch (ProviderException)
+                {
                 }
             }
 
@@ -261,6 +421,22 @@ public sealed class CalendarConnectionService(
         foreach (var row in rows)
         {
             if (providers.Find(row.Provider) is not { IsConfigured: true } provider)
+            {
+                continue;
+            }
+
+            if (row.ImportEvents && row.ImportCalendarIds.Length > 0)
+            {
+                var imported = await db.ExternalEvents
+                    .AsNoTracking()
+                    .Where(item => item.ConnectionId == row.Id && !item.AllDay && item.StartsAt < to && item.EndsAt > from)
+                    .Select(item => new { item.StartsAt, item.EndsAt })
+                    .ToListAsync(cancellationToken);
+                result.AddRange(imported.Select(item => new BusyInterval(item.StartsAt, item.EndsAt)));
+            }
+
+            var targetsOwnCalendar = row.ExternalCalendarId == row.DedicatedCalendarId;
+            if (!provider.CanWrite || !targetsOwnCalendar)
             {
                 continue;
             }

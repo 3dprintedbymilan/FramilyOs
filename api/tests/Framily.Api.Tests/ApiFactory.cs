@@ -49,7 +49,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public FakeMediaStorage Storage { get; } = new();
 
-    public FakeCalendarProviders Calendars { get; } = new(new FakeCalendarProvider("google"), new FakeCalendarProvider("microsoft", busyScope: true));
+    public FakeCalendarProviders Calendars { get; } = new(
+        new FakeCalendarProvider("google"),
+        new FakeCalendarProvider("microsoft", busyScope: true),
+        new FakeCalendarProvider("icloud", busyScope: true) { Secret = true },
+        new FakeCalendarProvider("ics", busyScope: true) { Secret = true, Writable = false });
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -69,6 +73,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 ["Calendar:RemindersEnabled"] = "false",
                 ["CalendarSync:Enabled"] = "false",
                 ["CalendarSync:SyncNowPerMinute"] = "1000",
+                ["CalendarSync:LinkRequestsPerMinute"] = "1000",
                 ["Notifications:EmailEnabled"] = "false",
             };
             foreach (var (key, value) in Settings)

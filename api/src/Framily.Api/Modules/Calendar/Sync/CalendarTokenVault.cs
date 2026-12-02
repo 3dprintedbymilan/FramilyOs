@@ -29,6 +29,12 @@ public sealed class CalendarTokenVault(IDataProtectionProvider protection, Frami
 
     public async Task<string> AccessTokenAsync(CalendarConnection connection, ICalendarProvider provider, CancellationToken cancellationToken)
     {
+        if (provider.UsesStoredSecret)
+        {
+            return Unprotect(connection.RefreshTokenProtected)
+                ?? throw new ProviderException(ProviderFailureKind.Unauthorized, "The stored sign-in cannot be read.");
+        }
+
         var now = clock.GetUtcNow();
         if (connection.AccessTokenExpiresAt > now.AddMinutes(2) && Unprotect(connection.AccessTokenProtected) is { } cached)
         {

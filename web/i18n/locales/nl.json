@@ -996,7 +996,9 @@
       "dates": "Data",
       "space": "Space",
       "allSpaces": "Alle spaces",
-      "clear": "Filters wissen"
+      "clear": "Filters wissen",
+      "mine": "Mijn agenda’s",
+      "mineHint": "Privé-afspraken uit de agenda’s die je hebt gekoppeld"
     },
     "view": {
       "label": "Agendaweergave",
@@ -1119,16 +1121,20 @@
     },
     "sync": {
       "title": "Gekoppelde agenda’s",
-      "hint": "Zet je Framily-afspraken in je eigen Google- of Outlook-agenda. We gebruiken een aparte agenda “Framily” en lezen je andere afspraken niet.",
+      "hint": "Koppel de agenda die je al gebruikt, of voeg een agendalink toe. Framily zet je Ik kom- en Misschien-afspraken daar en kan je eigen afspraken hier privé tonen.",
       "loadFailed": "Kon je gekoppelde agenda’s niet laden.",
       "none": "Er is op dit moment geen agendakoppeling beschikbaar.",
       "providers": {
         "google": "Google Agenda",
-        "microsoft": "Outlook"
+        "microsoft": "Outlook",
+        "icloud": "Apple iCloud",
+        "ics": "Agendalink"
       },
       "connect": {
         "google": "Google Agenda koppelen",
-        "microsoft": "Outlook koppelen"
+        "microsoft": "Outlook koppelen",
+        "icloud": "Apple iCloud koppelen",
+        "ics": "Agendalink toevoegen"
       },
       "status": {
         "active": "Gekoppeld",
@@ -1158,7 +1164,92 @@
       "connectError": "Het koppelen van je agenda is niet gelukt. Probeer het opnieuw.",
       "unavailable": "Deze agenda kan op dit moment niet gekoppeld worden.",
       "actionFailed": "Dat is niet gelukt. Probeer het opnieuw.",
-      "busyHintBanner": "Je bent bezet op dit moment."
+      "busyHintBanner": "Je bent bezet op dit moment.",
+      "add": "Een agenda toevoegen",
+      "choose": "Agenda’s kiezen",
+      "chooseLabel": "Agenda’s kiezen voor {provider}",
+      "updatePassword": "App-wachtwoord vernieuwen",
+      "reauthReason": {
+        "google": "Google heeft nieuwe toestemming nodig om je agenda’s te zien. Koppel opnieuw om die te geven.",
+        "microsoft": "Outlook vraagt je om opnieuw in te loggen.",
+        "icloud": "Apple accepteerde het app-wachtwoord niet. Vul een nieuw in.",
+        "ics": "Deze link werkt niet meer."
+      },
+      "summary": {
+        "dedicated": "Framily-afspraken komen in een aparte agenda “Framily”.",
+        "target": "Framily-afspraken komen in “{calendar}”.",
+        "existing": "je agenda",
+        "import": "Geen afspraken van dit account tonen. | Afspraken uit 1 agenda tonen. | Afspraken uit {n} agenda’s tonen.",
+        "ics": "Afspraken van deze link verschijnen in Framily, alleen voor jou."
+      },
+      "disconnectHintIcs": "We lezen deze link niet meer en halen de afspraken uit je Framily-agenda.",
+      "form": {
+        "submit": "Koppelen",
+        "duplicate": "Dit is al gekoppeld.",
+        "icloud": {
+          "title": "Apple iCloud koppelen",
+          "howLead": "Apple vraagt een app-specifiek wachtwoord. Je Apple ID-wachtwoord werkt hier niet.",
+          "step1": "Log in op appleid.apple.com en open Inloggen en beveiliging.",
+          "step2": "Kies App-specifieke wachtwoorden en maak er een met de naam Framily.",
+          "step3": "Kopieer het wachtwoord en plak het hieronder.",
+          "open": "Open appleid.apple.com",
+          "appleId": "Apple ID",
+          "appPassword": "App-specifiek wachtwoord",
+          "appPasswordHint": "We bewaren het versleuteld en tonen het nooit meer.",
+          "rejected": "Apple accepteerde deze gegevens niet. Controleer je Apple ID en maak een nieuw app-specifiek wachtwoord."
+        },
+        "ics": {
+          "title": "Agendalink toevoegen",
+          "lead": "Plak de geheime ICS-link van een agenda, bijvoorbeeld uit de instellingen van Google Agenda of van een sportclub. Framily leest hem alleen.",
+          "url": "Agendalink",
+          "name": "Naam",
+          "readOnly": "Alleen lezen: Framily schrijft nooit naar een agendalink. Hij wordt ongeveer elke 30 minuten ververst.",
+          "rejected": "We konden die link niet gebruiken. Controleer dat het een openbare https-link naar een iCalendar-bestand is."
+        },
+        "issues": {
+          "appleId": {
+            "required": "Vul je Apple ID in.",
+            "invalid": "Vul je Apple ID in als e-mailadres."
+          },
+          "appPassword": {
+            "required": "Vul het app-specifieke wachtwoord in."
+          },
+          "url": {
+            "required": "Vul de link in.",
+            "notHttps": "De link moet beginnen met https:// of webcal://.",
+            "invalid": "Dit is geen geldige link.",
+            "tooLong": "Deze link is te lang."
+          },
+          "name": {
+            "required": "Geef de agenda een naam.",
+            "tooLong": "Gebruik maximaal 80 tekens."
+          }
+        }
+      },
+      "chooser": {
+        "title": "Agenda’s",
+        "setupTitle": "Kies je agenda’s",
+        "targetLegend": "Zet Framily-afspraken in:",
+        "dedicated": "Een aparte agenda “Framily”",
+        "recommended": "Aanbevolen",
+        "dedicatedHint": "Het veiligst: alles wat we toevoegen staat op één plek die je kunt verbergen of verwijderen.",
+        "primary": "Hoofdagenda",
+        "noWritable": "Geen van je agenda’s kan afspraken ontvangen, dus Framily gebruikt een eigen agenda.",
+        "warning": "Framily voegt daar zijn eigen afspraken toe en past ze aan. Je eigen afspraken worden nooit gewijzigd.",
+        "importLegend": "Afspraken tonen uit:",
+        "importHint": "Die verschijnen in je Framily-agenda als Privé. Alleen jij ziet ze.",
+        "empty": "Geen agenda’s gevonden in dit account.",
+        "loadFailed": "Kon de agenda’s van dit account niet laden.",
+        "invalid": "Die keuze is niet toegestaan. Kies een andere agenda.",
+        "save": "Opslaan",
+        "later": "Later",
+        "savedMoved": "Opgeslagen. Je Framily-afspraken worden naar de nieuwe agenda verplaatst."
+      }
+    },
+    "external": {
+      "private": "Privé",
+      "from": "Uit {calendar}",
+      "onlyYou": "Alleen jij ziet dit."
     }
   }
 }

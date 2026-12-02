@@ -294,9 +294,18 @@ namespace Framily.Api.Shared.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DedicatedCalendarId")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
                     b.Property<string>("DeltaToken")
                         .HasMaxLength(4096)
                         .HasColumnType("character varying(4096)");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<string>("ExternalCalendarId")
                         .IsRequired()
@@ -305,6 +314,16 @@ namespace Framily.Api.Shared.Persistence.Migrations
 
                     b.Property<int>("FailureCount")
                         .HasColumnType("integer");
+
+                    b.PrimitiveCollection<string[]>("ImportCalendarIds")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("ImportEvents")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("ImportedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("LastError")
                         .HasMaxLength(200)
@@ -346,7 +365,8 @@ namespace Framily.Api.Shared.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "Provider")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Provider\" <> 'ics'");
 
                     b.ToTable("calendar_connections", (string)null);
                 });
@@ -411,6 +431,11 @@ namespace Framily.Api.Shared.Persistence.Migrations
                     b.Property<Guid>("ItemId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CalendarId")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
                     b.Property<string>("ETag")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
@@ -435,6 +460,64 @@ namespace Framily.Api.Shared.Persistence.Migrations
                     b.HasIndex("ConnectionId", "ExternalEventId");
 
                     b.ToTable("calendar_sync_maps", (string)null);
+                });
+
+            modelBuilder.Entity("Framily.Api.Modules.Calendar.Sync.ExternalEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllDay")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("CalendarId")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("CalendarName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "StartsAt");
+
+                    b.HasIndex("ConnectionId", "CalendarId", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("external_events", (string)null);
                 });
 
             modelBuilder.Entity("Framily.Api.Modules.Events.Event", b =>
@@ -1623,6 +1706,21 @@ namespace Framily.Api.Shared.Persistence.Migrations
                     b.HasOne("Framily.Api.Modules.Calendar.Sync.CalendarConnection", null)
                         .WithMany()
                         .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Framily.Api.Modules.Calendar.Sync.ExternalEvent", b =>
+                {
+                    b.HasOne("Framily.Api.Modules.Calendar.Sync.CalendarConnection", null)
+                        .WithMany()
+                        .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Framily.Api.Modules.Accounts.FramilyUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

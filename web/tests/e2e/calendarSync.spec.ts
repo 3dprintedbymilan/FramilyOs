@@ -18,7 +18,7 @@ const noOverflow = async (page: Page) => {
 
 async function tapTargetsOk(page: Page) {
   const small = await page.evaluate(() => {
-    const selector = 'main button, main a, main select, main summary, main input:not([type=checkbox]):not([type=hidden]), main textarea, dialog[open] button'
+    const selector = 'main button, main a, main select, main summary, main input:not([type=checkbox]):not([type=radio]):not([type=hidden]), main textarea, dialog[open] button'
     return [...document.querySelectorAll<HTMLElement>(selector)]
       .filter((element) => element.offsetParent !== null || getComputedStyle(element).position === 'fixed')
       .map((element) => ({ text: (element.textContent ?? '').trim().slice(0, 30), box: element.getBoundingClientRect() }))
@@ -67,9 +67,12 @@ test.describe('connected calendars card', () => {
     await expect(card(page).getByTestId('sync-connect-google')).toHaveCount(0)
   })
 
-  test('shows an empty note when nothing is available', async ({ page }) => {
+  test('always offers Apple iCloud and a calendar link, even when no OAuth provider is configured', async ({ page }) => {
     await openProfile(page, { available: [] })
-    await expect(card(page).getByTestId('sync-none')).toBeVisible()
+    await expect(card(page).getByTestId('sync-none')).toHaveCount(0)
+    await expect(card(page).getByTestId('sync-connect-google')).toHaveCount(0)
+    await expect(card(page).getByTestId('sync-connect-icloud')).toHaveText('Connect Apple iCloud')
+    await expect(card(page).getByTestId('sync-connect-ics')).toHaveText('Add a calendar link')
   })
 
   test('shows a connected account with its settings and saves toggles', async ({ page }) => {
@@ -87,7 +90,7 @@ test.describe('connected calendars card', () => {
     await expect(card(page).getByTestId('sync-notice')).toHaveText('Saved.')
     const put = sync.calls.find((call) => call.method === 'PUT')
     expect(put?.path).toBe('/api/calendar/connections/c-google')
-    expect(put?.body).toEqual({ syncEvents: true, syncDates: true, showBusy: true })
+    expect(put?.body).toEqual({ syncEvents: true, syncDates: true, showBusy: true, targetCalendarId: null, importCalendarIds: [], importEvents: false })
     expect(JSON.stringify(sync.calls)).not.toMatch(/token/i)
   })
 

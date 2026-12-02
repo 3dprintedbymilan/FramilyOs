@@ -996,7 +996,9 @@
       "dates": "Dates",
       "space": "Space",
       "allSpaces": "All spaces",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "mine": "My calendars",
+      "mineHint": "Private events from the calendars you connected"
     },
     "view": {
       "label": "Calendar view",
@@ -1119,16 +1121,20 @@
     },
     "sync": {
       "title": "Connected calendars",
-      "hint": "Put your Framily events in your own Google or Outlook calendar. We use a separate “Framily” calendar and never read your other events.",
+      "hint": "Connect the calendar you already use, or add a calendar link. Framily puts your Going and Maybe events there, and can show your own events here, privately.",
       "loadFailed": "Could not load your connected calendars.",
       "none": "No calendar connection is available right now.",
       "providers": {
         "google": "Google Calendar",
-        "microsoft": "Outlook"
+        "microsoft": "Outlook",
+        "icloud": "Apple iCloud",
+        "ics": "Calendar link"
       },
       "connect": {
         "google": "Connect Google Calendar",
-        "microsoft": "Connect Outlook"
+        "microsoft": "Connect Outlook",
+        "icloud": "Connect Apple iCloud",
+        "ics": "Add a calendar link"
       },
       "status": {
         "active": "Connected",
@@ -1158,7 +1164,92 @@
       "connectError": "Connecting your calendar did not work. Please try again.",
       "unavailable": "This calendar cannot be connected right now.",
       "actionFailed": "That did not work. Please try again.",
-      "busyHintBanner": "You're busy at this time."
+      "busyHintBanner": "You're busy at this time.",
+      "add": "Add a calendar",
+      "choose": "Choose calendars",
+      "chooseLabel": "Choose calendars for {provider}",
+      "updatePassword": "Update app password",
+      "reauthReason": {
+        "google": "Google needs new permission to see your calendars. Reconnect to give it.",
+        "microsoft": "Outlook needs you to sign in again.",
+        "icloud": "Apple did not accept the app password. Enter a new one.",
+        "ics": "This link stopped working."
+      },
+      "summary": {
+        "dedicated": "Framily events go in a separate “Framily” calendar.",
+        "target": "Framily events go in “{calendar}”.",
+        "existing": "your calendar",
+        "import": "Not showing events from this account. | Showing events from 1 calendar. | Showing events from {n} calendars.",
+        "ics": "Events from this link show up in Framily, only for you."
+      },
+      "disconnectHintIcs": "We stop reading this link and remove its events from your Framily calendar.",
+      "form": {
+        "submit": "Connect",
+        "duplicate": "This is already connected.",
+        "icloud": {
+          "title": "Connect Apple iCloud",
+          "howLead": "Apple needs an app-specific password. Your Apple ID password does not work here.",
+          "step1": "Sign in at appleid.apple.com and open Sign-In and Security.",
+          "step2": "Choose App-Specific Passwords and create one called Framily.",
+          "step3": "Copy the password and paste it below.",
+          "open": "Open appleid.apple.com",
+          "appleId": "Apple ID",
+          "appPassword": "App-specific password",
+          "appPasswordHint": "We keep it encrypted and never show it again.",
+          "rejected": "Apple did not accept these details. Check your Apple ID and create a new app-specific password."
+        },
+        "ics": {
+          "title": "Add a calendar link",
+          "lead": "Paste the secret ICS link of a calendar, for example from Google Calendar settings or a sports club. Framily only reads it.",
+          "url": "Calendar link",
+          "name": "Name",
+          "readOnly": "Read-only: Framily never writes to a calendar link. It refreshes about every 30 minutes.",
+          "rejected": "We could not use that link. Check that it is a public https link to an iCalendar file."
+        },
+        "issues": {
+          "appleId": {
+            "required": "Enter your Apple ID.",
+            "invalid": "Enter your Apple ID as an email address."
+          },
+          "appPassword": {
+            "required": "Enter the app-specific password."
+          },
+          "url": {
+            "required": "Enter the link.",
+            "notHttps": "The link must start with https:// or webcal://.",
+            "invalid": "This is not a valid link.",
+            "tooLong": "This link is too long."
+          },
+          "name": {
+            "required": "Give the calendar a name.",
+            "tooLong": "Use at most 80 characters."
+          }
+        }
+      },
+      "chooser": {
+        "title": "Calendars",
+        "setupTitle": "Choose your calendars",
+        "targetLegend": "Put Framily events in:",
+        "dedicated": "A separate “Framily” calendar",
+        "recommended": "Recommended",
+        "dedicatedHint": "Safest: everything we add stays in one place you can hide or delete.",
+        "primary": "Main",
+        "noWritable": "None of your calendars can receive events, so Framily uses its own calendar.",
+        "warning": "Framily will add and update its own events there. Your own events are never changed.",
+        "importLegend": "Show events from:",
+        "importHint": "These show up in your Framily calendar as Private. Only you can see them.",
+        "empty": "No calendars found in this account.",
+        "loadFailed": "Could not load the calendars of this account.",
+        "invalid": "That choice is not allowed. Pick another calendar.",
+        "save": "Save",
+        "later": "Later",
+        "savedMoved": "Saved. Your Framily events are being moved to the new calendar."
+      }
+    },
+    "external": {
+      "private": "Private",
+      "from": "From {calendar}",
+      "onlyYou": "Only you can see this."
     }
   }
 }
