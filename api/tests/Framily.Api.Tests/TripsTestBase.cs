@@ -71,9 +71,9 @@ public abstract class TripsTestBase : ListsTestBase
     protected async Task<List<Framily.Api.Shared.Notifications.Notification>> TripRows(Guid userId, Guid spaceId, string type) =>
         (await NotificationRows(userId, spaceId)).Where(row => row.Type == type).ToList();
 
-    protected Task<List<string>> AuditDetails(string action, Guid spaceId) =>
-        WithDb(db => db.AuditEntries.AsNoTracking()
+    protected async Task<List<string>> AuditDetails(string action, Guid spaceId) =>
+        (await WithDb(db => db.AuditEntries.AsNoTracking()
             .Where(entry => entry.Action == action && entry.SpaceId == spaceId)
-            .Select(entry => entry.DetailsJson ?? "")
-            .ToListAsync());
+            .Select(entry => entry.DetailsJson)
+            .ToListAsync())).Select(details => details ?? "").ToList();
 }
