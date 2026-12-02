@@ -14,7 +14,7 @@ public enum Access
 
 public sealed record RouteRule(string Method, string Pattern, Access Access, string Note = "")
 {
-    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId"];
+    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId"];
 
     public SpaceRole MinRole { get; init; } = SpaceRole.Member;
 
@@ -135,6 +135,8 @@ public static class RouteRegistry
         Anonymous("POST", "/api/accounts/password/reset", "Link from the reset mail; secured by an unguessable token.", rateLimited: true, body: () => new { email = "a@b.test", token = "x", newPassword = "x" }),
         Anonymous("GET", "/api/spaces/invites/{code}", "Invite preview shown before sign-in; the 18-byte random code is the capability; only space name, type, member count and inviter name are returned.", rateLimited: true),
 
+        Anonymous("GET", "/api/calendar/feed/{token}.ics", "Calendar subscription feed for Apple, Google and Outlook, which cannot send cookies; the 32-byte random token is the credential, only its SHA-256 hash is stored, unknown or revoked tokens answer a bare 404.", rateLimited: true),
+
         SignedIn("POST", "/api/accounts/logout"),
         SignedIn("GET", "/api/accounts/me"),
         SignedIn("PUT", "/api/accounts/me", () => new { displayName = "Name" }),
@@ -150,6 +152,10 @@ public static class RouteRegistry
         new RouteRule("POST", "/api/spaces/invites/{code}/join", Access.SignedIn) { RateLimited = true },
         SignedIn("GET", "/api/feed/updates"),
         SignedIn("GET", "/api/events/upcoming"),
+        SignedIn("GET", "/api/me/calendar"),
+        SignedIn("GET", "/api/me/calendar-feed"),
+        SignedIn("POST", "/api/me/calendar-feed"),
+        SignedIn("DELETE", "/api/me/calendar-feed"),
         SignedIn("GET", "/api/notifications"),
         SignedIn("GET", "/api/notifications/unread-count"),
         SignedIn("POST", "/api/notifications/read-all"),
@@ -231,6 +237,12 @@ public static class RouteRegistry
         InSpace("POST", "/polls/{pollId}/close", module: "polls"),
         InSpace("POST", "/polls/{pollId}/reopen", module: "polls"),
 
+        InSpace("GET", "/calendar", module: "calendar"),
+        InSpace("POST", "/important-dates", module: "calendar", body: DateBody),
+        InSpace("GET", "/important-dates", module: "calendar"),
+        InSpace("PUT", "/important-dates/{dateId}", module: "calendar", body: DateBody),
+        InSpace("DELETE", "/important-dates/{dateId}", module: "calendar"),
+
         InSpace("POST", "/quotes", module: "quotes", body: QuoteBody),
         InSpace("GET", "/quotes", module: "quotes"),
         InSpace("GET", "/quotes/random", module: "quotes"),
@@ -243,6 +255,8 @@ public static class RouteRegistry
 
     private static object? PollBody() =>
         new { question = "Dummy?", kind = "Single", optionType = "Text", options = new[] { new { text = "One" }, new { text = "Two" } } };
+
+    private static object? DateBody() => new { title = "Dummy date", date = "2020-05-17", kind = "Custom", repeatsYearly = true, remindDaysBefore = 1 };
 
     private static object? QuoteBody() => new { text = "Dummy quote", attributedToName = "Someone" };
 

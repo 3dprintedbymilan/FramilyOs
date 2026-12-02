@@ -152,7 +152,7 @@ public sealed partial class AccountsModule : FramilyModule
 
     private static ProfileResponse ToProfile(FramilyUser user) => new(
         user.Id, user.Email ?? "", user.EmailConfirmed, user.DisplayName, user.Birthday,
-        user.Locale, user.Theme, user.AvatarKey is not null, user.EmailNotifications, user.CreatedAt);
+        user.Locale, user.Theme, user.AvatarKey is not null, user.EmailNotifications, user.CreatedAt, user.ShareBirthday);
 
     private static async Task SendConfirmationAsync(
         FramilyUser user, UserManager<FramilyUser> users, IAccountEmailSender email, AccountsOptions settings, CancellationToken cancellationToken)
@@ -395,6 +395,7 @@ public sealed partial class AccountsModule : FramilyModule
         user.Locale = request.Locale ?? user.Locale;
         user.Theme = request.Theme ?? user.Theme;
         user.EmailNotifications = request.EmailNotifications ?? user.EmailNotifications;
+        user.ShareBirthday = request.ShareBirthday ?? user.ShareBirthday;
         await users.UpdateAsync(user);
         return Results.Ok(ToProfile(user));
     }

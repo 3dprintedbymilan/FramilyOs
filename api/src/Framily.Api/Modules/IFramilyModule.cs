@@ -43,5 +43,6 @@ public static class FramilyModules
         new Polls.PollsModule(),
         new Quotes.QuotesModule(),
         new Notifications.NotificationsModule(),
+        new Calendar.CalendarModule(),
     ];
 }

@@ -35,7 +35,7 @@ builder.Services.AddFramilyPersistence(builder.Configuration);
 builder.Services.AddFramilyAudit();
 builder.Services.AddFramilyNotifications();
 builder.Services.AddFramilyStorage(builder.Configuration);
-builder.Services.AddFramilyJobs();
+builder.Services.AddFramilyJobs(builder.Configuration);
 
 var modules = FramilyModules.All;
 foreach (var module in modules)

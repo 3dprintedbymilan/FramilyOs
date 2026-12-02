@@ -50,6 +50,8 @@ public static class NotificationTypes
         "event.updated",
         "event.cancelled",
         "event.reminder",
+        "birthday.upcoming",
+        "date.upcoming",
         "memory.removal_requested",
         SpaceMemberJoined,
     ];

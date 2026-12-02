@@ -1,4 +1,5 @@
 using Framily.Api.Modules.Accounts;
+using Framily.Api.Modules.Calendar;
 using Framily.Api.Modules.Events;
 using Framily.Api.Modules.Expenses;
 using Framily.Api.Modules.Feed;
@@ -67,6 +68,12 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<QuoteFavorite> QuoteFavorites => Set<QuoteFavorite>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<ImportantDate> ImportantDates => Set<ImportantDate>();
+
+    public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
+
+    public DbSet<CalendarReminderLog> CalendarReminderLogs => Set<CalendarReminderLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
