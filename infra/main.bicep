@@ -32,6 +32,12 @@ param microsoftCalendarClientId string = ''
 @secure()
 param microsoftCalendarClientSecret string = ''
 
+param pushVapidPublicKey string = ''
+param pushVapidSubject string = ''
+
+@secure()
+param pushVapidPrivateKey string = ''
+
 @allowed(['true', 'false'])
 param requireConfirmedEmail string = 'false'
 
@@ -242,6 +248,11 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
           name: 'microsoft-calendar-secret'
           value: microsoftCalendarClientSecret
         }
+      ], empty(pushVapidPrivateKey) ? [] : [
+        {
+          name: 'push-vapid-private-key'
+          value: pushVapidPrivateKey
+        }
       ])
     }
     template: {
@@ -277,6 +288,10 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
           ], empty(microsoftCalendarClientId) || empty(microsoftCalendarClientSecret) ? [] : [
             { name: 'CalendarSync__Microsoft__ClientId', value: microsoftCalendarClientId }
             { name: 'CalendarSync__Microsoft__ClientSecret', secretRef: 'microsoft-calendar-secret' }
+          ], empty(pushVapidPublicKey) || empty(pushVapidPrivateKey) || empty(pushVapidSubject) ? [] : [
+            { name: 'Push__Vapid__PublicKey', value: pushVapidPublicKey }
+            { name: 'Push__Vapid__PrivateKey', secretRef: 'push-vapid-private-key' }
+            { name: 'Push__Vapid__Subject', value: pushVapidSubject }
           ])
           probes: [
             { type: 'Liveness', httpGet: { path: '/health', port: 8080 } }

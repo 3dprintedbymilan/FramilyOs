@@ -172,6 +172,13 @@ public static class RouteRegistry
         SignedIn("POST", "/api/notifications/read-all"),
         Own("POST", "/api/notifications/{id}/read"),
         Own("DELETE", "/api/notifications/{id}"),
+        SignedIn("GET", "/api/me/notification-preferences"),
+        SignedIn("PUT", "/api/me/notification-preferences", () => new { quietHours = new { enabled = false, start = "22:00", end = "07:00", timeZone = "UTC" } }),
+        SignedIn("GET", "/api/push/public-key"),
+        SignedIn("GET", "/api/me/push-subscriptions"),
+        SignedIn("POST", "/api/me/push-subscriptions", () => new { endpoint = "https://push.example.test/a", keys = new { p256dh = "x", auth = "x" } }),
+        Own("DELETE", "/api/me/push-subscriptions/{id}"),
+        Own("POST", "/api/me/push-subscriptions/{id}/test"),
 
         InSpace("GET", ""),
         InSpace("GET", "/modules"),

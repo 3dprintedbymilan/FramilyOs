@@ -82,6 +82,10 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
 
     public DbSet<Notification> Notifications => Set<Notification>();
 
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
+
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+
     public DbSet<ImportantDate> ImportantDates => Set<ImportantDate>();
 
     public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();

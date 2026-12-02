@@ -39,6 +39,11 @@ public static class JobRegistration
                 .ForJob(NotificationEmailJob.Key)
                 .WithIdentity("notification-emails-trigger")
                 .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromMinutes(1)).RepeatForever()));
+            quartz.AddJob<PushDeliveryJob>(job => job.WithIdentity(PushDeliveryJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(PushDeliveryJob.Key)
+                .WithIdentity("push-delivery-trigger")
+                .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromSeconds(15)).RepeatForever()));
             quartz.AddJob<CalendarReminderJob>(job => job.WithIdentity(CalendarReminderJob.Key));
             quartz.AddTrigger(trigger => trigger
                 .ForJob(CalendarReminderJob.Key)
