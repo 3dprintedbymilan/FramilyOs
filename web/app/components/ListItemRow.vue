@@ -148,5 +148,5 @@ function confirmRemove() {
 .reserved { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); }
 .reserved--mine { color: var(--accent); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-1); padding-left: calc(44px + var(--space-3)); }
-.actions :deep(.btn) { padding: 0 var(--space-3); }
+.actions :deep(.btn) { padding: 0 var(--space-3); min-width: 44px; }
 </style>
