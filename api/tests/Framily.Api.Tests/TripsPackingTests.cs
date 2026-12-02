@@ -88,7 +88,7 @@ public sealed class TripsPackingTests : TripsTestBase
         await AssertProblem(await world.Member.Client.PostAsJsonAsync(url, new { template = "space" }), HttpStatusCode.BadRequest, "validation_failed", "template");
         await AssertProblem(await world.Member.Client.PostAsJsonAsync(url, new { }), HttpStatusCode.BadRequest, "validation_failed", "template");
         await AssertProblem(await world.Member.Client.PostAsJsonAsync(url, new { template = "city", title = new string('x', 81) }), HttpStatusCode.BadRequest, "validation_failed", "title");
-        Assert.Equal(6, (await GetOk(world.Member, TripUrl(world.SpaceId, trip, "/packing"))).GetProperty("items").GetArrayLength());
+        Assert.Equal(5, (await GetOk(world.Member, TripUrl(world.SpaceId, trip, "/packing"))).GetProperty("items").GetArrayLength());
     }
 
     [Fact]

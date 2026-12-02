@@ -40,7 +40,7 @@ public sealed class FestivalClashUnitTests
         var mine = Act(18, 22);
         var late = Act(21, 23);
         var early = Act(17, 19);
-        var elsewhere = Act(23, 24);
+        var elsewhere = Act(23, null);
 
         Assert.Equal([early.Id, late.Id], FestivalClashes.For(mine, [mine, late, early, elsewhere]));
     }
@@ -160,15 +160,16 @@ public sealed class FestivalsTests : TripsTestBase
         var other = IdOf(await AddAct(world.Member, world.SpaceId, festival, "Headliner", At(1, 21)));
         var actUrl = $"{url}/acts/{act}";
 
-        await AssertProblem(await world.Member.Client.PutAsJsonAsync(actUrl, new { name = "Hijack", startsAt = At(1, 15) }), HttpStatusCode.Forbidden, "forbidden");
-        await AssertProblem(await world.Member.Client.DeleteAsync(actUrl), HttpStatusCode.Forbidden, "forbidden");
+        var otherActUrl = $"{url}/acts/{other}";
+        await AssertProblem(await world.Other.Client.PutAsJsonAsync(otherActUrl, new { name = "Hijack", startsAt = At(1, 21) }), HttpStatusCode.Forbidden, "forbidden");
+        await AssertProblem(await world.Other.Client.DeleteAsync(otherActUrl), HttpStatusCode.Forbidden, "forbidden");
         var byAdmin = await world.Admin.Client.PutAsJsonAsync($"{url}/acts/{other}", new { name = "Edited by admin", startsAt = At(1, 21) });
         Assert.Equal("Edited by admin", (await Body(byAdmin)).GetProperty("name").GetString());
         var byCreator = await world.Other.Client.PutAsJsonAsync(actUrl, new { name = "Opener 2", stage = "Side", startsAt = At(1, 16), endsAt = At(1, 17) });
         Assert.Equal("Side", (await Body(byCreator)).GetProperty("stage").GetString());
 
         Assert.Equal(HttpStatusCode.NoContent, (await world.Other.Client.DeleteAsync(actUrl)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await world.Admin.Client.DeleteAsync($"{url}/acts/{other}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await world.Member.Client.DeleteAsync(otherActUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await world.Admin.Client.DeleteAsync(url)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await world.Member.Client.GetAsync(url)).StatusCode);
         Assert.True(await AuditContains("festival.act_created", world.SpaceId));
