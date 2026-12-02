@@ -34,7 +34,10 @@ public sealed class NotificationsModule : FramilyModule
                 : ActivatorUtilities.CreateInstance<LoggingNotificationEmailSender>(provider));
         services.AddScoped<NotificationEmailService>();
         services.AddScoped<NotificationRetentionService>();
+        NotificationPreferenceEndpoints.AddServices(services, configuration);
     }
+
+    public override void MapRootEndpoints(IEndpointRouteBuilder app) => NotificationPreferenceEndpoints.Map(app);
 
     public override void MapEndpoints(RouteGroupBuilder routes)
     {
@@ -50,6 +53,7 @@ public sealed class NotificationsModule : FramilyModule
 
     private static IQueryable<Notification> Visible(FramilyDbContext db, Guid userId) =>
         db.Notifications.Where(notification => notification.UserId == userId
+            && !notification.InAppHidden
             && (notification.SpaceId == null || db.SpaceMembers.Any(member => member.SpaceId == notification.SpaceId && member.UserId == userId)));
 
     private static IResult NotFound() =>

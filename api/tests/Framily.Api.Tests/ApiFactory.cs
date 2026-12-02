@@ -49,6 +49,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public FakeMediaStorage Storage { get; } = new();
 
+    public FakeWebPushSender Pushes { get; } = new();
+
     public FakeCalendarProviders Calendars { get; } = new(
         new FakeCalendarProvider("google"),
         new FakeCalendarProvider("microsoft", busyScope: true),
@@ -75,6 +77,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 ["CalendarSync:SyncNowPerMinute"] = "1000",
                 ["CalendarSync:LinkRequestsPerMinute"] = "1000",
                 ["Notifications:EmailEnabled"] = "false",
+                ["Push:Enabled"] = "false",
+                ["Push:TestsPerMinute"] = "1000",
             };
             foreach (var (key, value) in Settings)
             {
@@ -87,6 +91,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.AddSingleton<IAccountEmailSender>(Emails);
             services.AddSingleton<IMediaStorage>(Storage);
+            services.AddSingleton<Framily.Api.Modules.Notifications.IWebPushSender>(Pushes);
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<ICalendarProviders>(Calendars);
         });

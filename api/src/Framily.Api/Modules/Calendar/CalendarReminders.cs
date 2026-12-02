@@ -177,9 +177,9 @@ public sealed class CalendarReminderService(FramilyDbContext db, TimeProvider cl
             RecipientId = recipient,
             SentAt = now,
         }));
-        db.Notifications.AddRange(Notification.CreateMany(pending, target.Type, target.Payload, target.SpaceId, now));
         try
         {
+            db.Notifications.AddRange(await NotificationPlanner.BuildAsync(db, pending, target.Type, target.Payload, target.SpaceId, now, cancellationToken));
             await db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException exception)

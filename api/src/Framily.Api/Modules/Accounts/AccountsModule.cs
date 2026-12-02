@@ -360,7 +360,7 @@ public sealed partial class AccountsModule : FramilyModule
         return user is null ? Results.Unauthorized() : Results.Ok(ToProfile(user));
     }
 
-    private static async Task<IResult> UpdateProfileAsync(UpdateProfileRequest request, HttpContext http, UserManager<FramilyUser> users, TimeProvider clock)
+    private static async Task<IResult> UpdateProfileAsync(UpdateProfileRequest request, HttpContext http, UserManager<FramilyUser> users, FramilyDbContext db, TimeProvider clock)
     {
         var user = await users.GetUserAsync(http.User);
         if (user is null)
@@ -397,6 +397,11 @@ public sealed partial class AccountsModule : FramilyModule
         user.EmailNotifications = request.EmailNotifications ?? user.EmailNotifications;
         user.ShareBirthday = request.ShareBirthday ?? user.ShareBirthday;
         await users.UpdateAsync(user);
+        if (request.EmailNotifications is { } emailNotifications)
+        {
+            await Framily.Api.Shared.Notifications.NotificationPreferenceStore.ApplyEmailFlagAsync(db, user.Id, emailNotifications, clock.GetUtcNow(), http.RequestAborted);
+        }
+
         return Results.Ok(ToProfile(user));
     }
 
