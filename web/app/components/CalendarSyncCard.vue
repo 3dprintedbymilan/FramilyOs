@@ -106,7 +106,7 @@ function added(connection: CalendarConnection) {
 }
 
 function openChooser(connection: CalendarConnection, setup = false) {
-  reset()
+  if (!setup) reset()
   adding.value = null
   choosingSetup.value = setup
   choosingId.value = connection.id

@@ -222,12 +222,12 @@ test.describe('choose calendars', () => {
   })
 
   test('shows an error with retry when the calendars cannot be loaded', async ({ page }) => {
-    const sync = await openProfile(page, { seed: (mock) => { mock.connections.push(makeConnection('microsoft')); mock.failCalendars = 1 } })
+    const sync = await openProfile(page, { seed: (mock) => { mock.connections.push(makeConnection('microsoft')); mock.failCalendars = 2 } })
     await card(page).getByTestId('sync-choose').click()
     await expect(chooser(page).getByRole('alert')).toContainText('Could not load the calendars')
     await chooser(page).getByRole('button', { name: /retry|try again/i }).click()
     await expect(chooser(page).getByTestId('target-cal-main')).toBeVisible()
-    expect(sync.calls.filter((call) => call.path.endsWith('/calendars'))).toHaveLength(2)
+    expect(sync.calls.filter((call) => call.path.endsWith('/calendars'))).toHaveLength(3)
   })
 
   test('handles an account without calendars and a failing save', async ({ page }) => {
