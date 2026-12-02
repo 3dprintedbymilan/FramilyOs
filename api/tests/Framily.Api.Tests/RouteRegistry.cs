@@ -14,7 +14,7 @@ public enum Access
 
 public sealed record RouteRule(string Method, string Pattern, Access Access, string Note = "")
 {
-    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId", "listId", "itemId"];
+    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId", "listId", "itemId", "entryId", "noteId", "ideaId"];
 
     public SpaceRole MinRole { get; init; } = SpaceRole.Member;
 
@@ -25,6 +25,8 @@ public sealed record RouteRule(string Method, string Pattern, Access Access, str
     public bool RateLimited { get; init; }
 
     public bool Optional { get; init; }
+
+    public bool CoupleOnly { get; init; }
 
     public string Key => $"{Method} {Pattern}";
 
@@ -284,7 +286,39 @@ public static class RouteRegistry
         InSpace("DELETE", "/quotes/{quoteId}", module: "quotes"),
         InSpace("PUT", "/quotes/{quoteId}/favorite", module: "quotes"),
         InSpace("DELETE", "/quotes/{quoteId}/favorite", module: "quotes"),
+
+        CoupleRule("GET", ""),
+        CoupleRule("PUT", "", () => new { startDate = "2020-05-17", nickname = "Us" }),
+        CoupleRule("POST", "/end"),
+        CoupleRule("GET", "/overview"),
+        CoupleRule("POST", "/timeline", TimelineBody),
+        CoupleRule("GET", "/timeline"),
+        CoupleRule("GET", "/timeline/{entryId}"),
+        CoupleRule("PUT", "/timeline/{entryId}", TimelineBody),
+        CoupleRule("DELETE", "/timeline/{entryId}"),
+        CoupleRule("POST", "/notes", NoteBody),
+        CoupleRule("GET", "/notes"),
+        CoupleRule("GET", "/notes/{noteId}"),
+        CoupleRule("PUT", "/notes/{noteId}", NoteBody),
+        CoupleRule("DELETE", "/notes/{noteId}"),
+        CoupleRule("POST", "/date-nights", DateNightBody),
+        CoupleRule("GET", "/date-nights"),
+        CoupleRule("GET", "/date-nights/random"),
+        CoupleRule("GET", "/date-nights/{ideaId}"),
+        CoupleRule("PUT", "/date-nights/{ideaId}", DateNightBody),
+        CoupleRule("DELETE", "/date-nights/{ideaId}"),
+        CoupleRule("POST", "/date-nights/{ideaId}/plan", () => new { startsAt = DateTimeOffset.UtcNow.AddDays(3), timeZone = "Europe/Brussels", durationMinutes = 90 }),
+        CoupleRule("POST", "/date-nights/{ideaId}/done", () => new { rating = 4 }),
     ];
+
+    private static RouteRule CoupleRule(string method, string suffix, Func<object?>? body = null) =>
+        new(method, SpacePrefix + "/couple" + suffix, Access.Space) { Module = "couple", Body = body, CoupleOnly = true };
+
+    private static object? TimelineBody() => new { title = "First trip", date = "2020-05-17", kind = "Trip" };
+
+    private static object? NoteBody() => new { title = "Dummy", body = "Dummy note", visibility = "Mine" };
+
+    private static object? DateNightBody() => new { title = "Dummy night", notes = "n", location = "l", estimatedCostCents = 2000 };
 
     private static object? PollBody() =>
         new { question = "Dummy?", kind = "Single", optionType = "Text", options = new[] { new { text = "One" }, new { text = "Two" } } };

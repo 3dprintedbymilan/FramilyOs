@@ -35,7 +35,7 @@ public sealed class SpacesModule : FramilyModule
         asMember.MapGet("/", GetSpaceAsync);
         asMember.MapGet("/modules", ListModulesAsync);
         asMember.MapGet("/members", ListMembersAsync);
-        asMember.MapPost("/leave", LeaveAsync);
+        asMember.MapPost("/leave", LeaveAsync).AllowWhenArchived();
 
         var asAdmin = signedIn.MapGroup("/{id:guid}").RequireSpaceRole(SpaceRole.Admin);
         asAdmin.MapPut("/", UpdateSpaceAsync);
@@ -80,7 +80,7 @@ public sealed class SpacesModule : FramilyModule
         var space = await db.Spaces.AsNoTracking().FirstAsync(candidate => candidate.Id == spaceId, cancellationToken);
         var count = await db.SpaceMembers.CountAsync(member => member.SpaceId == spaceId, cancellationToken);
         var modules = await ModuleStatesAsync(db, spaceId, space.Type, cancellationToken);
-        return new SpaceDetail(space.Id, space.Name, space.Description, space.Type.ToString(), space.CreatedAt, myRole.ToString(), count, modules);
+        return new SpaceDetail(space.Id, space.Name, space.Description, space.Type.ToString(), space.CreatedAt, myRole.ToString(), count, modules, space.ArchivedAt);
     }
 
     private static async Task<List<SpaceSummary>> SummariesAsync(FramilyDbContext db, Guid userId, Guid? onlySpaceId, CancellationToken cancellationToken)
@@ -88,7 +88,7 @@ public sealed class SpacesModule : FramilyModule
         var mine = await db.SpaceMembers
             .AsNoTracking()
             .Where(member => member.UserId == userId && (onlySpaceId == null || member.SpaceId == onlySpaceId))
-            .Join(db.Spaces, member => member.SpaceId, space => space.Id, (member, space) => new { space.Id, space.Name, space.Type, member.Role, space.CreatedAt })
+            .Join(db.Spaces, member => member.SpaceId, space => space.Id, (member, space) => new { space.Id, space.Name, space.Type, member.Role, space.CreatedAt, space.ArchivedAt })
             .OrderByDescending(row => row.CreatedAt)
             .ToListAsync(cancellationToken);
         var ids = mine.Select(row => row.Id).ToList();
@@ -108,7 +108,7 @@ public sealed class SpacesModule : FramilyModule
                 .Join(db.Users, member => member.UserId, user => user.Id, (member, user) => new MemberPreview(user.Id, user.DisplayName, user.AvatarKey != null))
                 .Take(3)
                 .ToListAsync(cancellationToken);
-            result.Add(new SpaceSummary(row.Id, row.Name, row.Type.ToString(), counts.GetValueOrDefault(row.Id), row.Role.ToString(), preview));
+            result.Add(new SpaceSummary(row.Id, row.Name, row.Type.ToString(), counts.GetValueOrDefault(row.Id), row.Role.ToString(), preview, row.ArchivedAt));
         }
 
         return result;
@@ -141,6 +141,11 @@ public sealed class SpacesModule : FramilyModule
         }
 
         var userId = CurrentUserId(http);
+        if (type == SpaceType.Couple && await SpaceRules.IsInActiveCoupleAsync(db, userId, cancellationToken))
+        {
+            return SpaceProblems.Problem(StatusCodes.Status409Conflict, "already_in_couple", "You are already part of a couple space.");
+        }
+
         var now = clock.GetUtcNow();
         var space = new Space { Id = Guid.NewGuid(), Name = name, Description = description, Type = type, CreatedByUserId = userId, CreatedAt = now };
         db.Spaces.Add(space);
@@ -324,7 +329,7 @@ public sealed class SpacesModule : FramilyModule
     {
         var membership = http.GetSpaceMembership();
         var memberCount = await db.SpaceMembers.CountAsync(member => member.SpaceId == membership.SpaceId, cancellationToken);
-        if (membership.Role == SpaceRole.Owner && memberCount > 1)
+        if (membership.Role == SpaceRole.Owner && memberCount > 1 && !membership.Archived)
         {
             return SpaceProblems.Problem(StatusCodes.Status409Conflict, "last_owner", "Transfer ownership before leaving this space.");
         }
@@ -508,7 +513,12 @@ public sealed class SpacesModule : FramilyModule
             case JoinOutcome.Invalid:
                 return InviteInvalid();
             case JoinOutcome.Full:
-                return SpaceProblems.Problem(StatusCodes.Status409Conflict, "space_full", "This space is full.");
+                var isCouple = await db.Spaces.AsNoTracking().AnyAsync(space => space.Id == result.SpaceId && space.Type == SpaceType.Couple, cancellationToken);
+                return isCouple
+                    ? SpaceProblems.Problem(StatusCodes.Status409Conflict, "couple_full", "A couple space has exactly two members.")
+                    : SpaceProblems.Problem(StatusCodes.Status409Conflict, "space_full", "This space is full.");
+            case JoinOutcome.AlreadyInCouple:
+                return SpaceProblems.Problem(StatusCodes.Status409Conflict, "already_in_couple", "You are already part of a couple space.");
             default:
                 var summary = (await SummariesAsync(db, userId, result.SpaceId, cancellationToken)).Single();
                 return Results.Ok(summary);

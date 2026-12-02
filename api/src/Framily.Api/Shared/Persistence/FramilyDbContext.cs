@@ -1,6 +1,7 @@
 using Framily.Api.Modules.Accounts;
 using Framily.Api.Modules.Calendar;
 using Framily.Api.Modules.Calendar.Sync;
+using Framily.Api.Modules.Couple;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Framily.Api.Modules.Events;
@@ -98,6 +99,14 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
 
     public DbSet<CalendarReminderLog> CalendarReminderLogs => Set<CalendarReminderLog>();
+
+    public DbSet<CoupleInfo> CoupleInfos => Set<CoupleInfo>();
+
+    public DbSet<CoupleTimelineEntry> CoupleTimelineEntries => Set<CoupleTimelineEntry>();
+
+    public DbSet<CoupleNote> CoupleNotes => Set<CoupleNote>();
+
+    public DbSet<CoupleDateNight> CoupleDateNights => Set<CoupleDateNight>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

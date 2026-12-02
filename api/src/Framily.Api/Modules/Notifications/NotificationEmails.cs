@@ -118,6 +118,16 @@ public static class NotificationEmailTemplates
             "feed.comment" => nl
                 ? ($"{Text("commenterName")} reageerde op je bericht", $"{Text("commenterName")} reageerde in {space}: {Text("excerpt")}", $"{spaceLink}/feed")
                 : ($"{Text("commenterName")} commented on your post", $"{Text("commenterName")} commented in {space}: {Text("excerpt")}", $"{spaceLink}/feed"),
+            "couple.info_updated" => nl
+                ? ($"Jullie gegevens zijn bijgewerkt in {space}", $"De gegevens van jullie relatie in {space} zijn bijgewerkt.", $"{spaceLink}/couple")
+                : ($"Your details were updated in {space}", $"The details of your relationship in {space} were updated.", $"{spaceLink}/couple"),
+            "couple.milestone_upcoming" => CoupleMilestone(nl, Text("label"), space, payload, $"{spaceLink}/couple"),
+            "couple.ended" => nl
+                ? ($"{space} is gearchiveerd", $"De ruimte {space} is gearchiveerd en kan alleen nog gelezen worden.", $"{spaceLink}/couple")
+                : ($"{space} was archived", $"The space {space} was archived and is now read-only.", $"{spaceLink}/couple"),
+            "couple.timeline_added" => nl
+                ? ($"Nieuw moment in {space}", title.Length > 0 ? $"Er is een nieuw moment toegevoegd in {space}: {title}" : $"Er is een nieuw moment toegevoegd in {space}.", $"{spaceLink}/couple/timeline")
+                : ($"New moment in {space}", title.Length > 0 ? $"A new moment was added in {space}: {title}" : $"A new moment was added in {space}.", $"{spaceLink}/couple/timeline"),
             "calendar.reauth_needed" => nl
                 ? ("Je agenda moet opnieuw gekoppeld worden", "De koppeling met je agenda werkt niet meer. Koppel hem opnieuw in je profiel.", $"{baseUrl}/profile")
                 : ("Your calendar needs to be reconnected", "The link with your calendar stopped working. Reconnect it in your profile.", $"{baseUrl}/profile"),
@@ -147,6 +157,17 @@ public static class NotificationEmailTemplates
         return nl
             ? ($"Herinnering: {name} {when}", $"{name} is {when} in {space}.", link)
             : ($"Reminder: {name} {when}", $"{name} is {when} in {space}.", link);
+    }
+
+    private static (string Subject, string Line, string Link) CoupleMilestone(bool nl, string label, string space, JsonElement payload, string link)
+    {
+        var daysBefore = payload.TryGetProperty("daysBefore", out var value) && value.TryGetInt32(out var parsed) ? parsed : 1;
+        var when = nl
+            ? daysBefore switch { 0 => "vandaag", 1 => "morgen", _ => $"over {daysBefore} dagen" }
+            : daysBefore switch { 0 => "today", 1 => "tomorrow", _ => $"in {daysBefore} days" };
+        return nl
+            ? ($"Jullie mijlpaal {label} is {when}", $"Jullie mijlpaal {label} in {space} is {when}.", link)
+            : ($"Your milestone {label} is {when}", $"Your milestone {label} in {space} is {when}.", link);
     }
 
     private static (string Subject, string Line, string Link) Reminder(bool nl, string title, string space, string when, JsonElement payload, string link)
