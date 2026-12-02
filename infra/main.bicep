@@ -22,6 +22,16 @@ param smtpFrom string = 'no-reply@framily.app'
 @secure()
 param smtpPassword string = ''
 
+param googleCalendarClientId string = ''
+
+@secure()
+param googleCalendarClientSecret string = ''
+
+param microsoftCalendarClientId string = ''
+
+@secure()
+param microsoftCalendarClientSecret string = ''
+
 @allowed(['true', 'false'])
 param requireConfirmedEmail string = 'false'
 
@@ -222,6 +232,16 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
           name: 'smtp-password'
           value: smtpPassword
         }
+      ], empty(googleCalendarClientSecret) ? [] : [
+        {
+          name: 'google-calendar-secret'
+          value: googleCalendarClientSecret
+        }
+      ], empty(microsoftCalendarClientSecret) ? [] : [
+        {
+          name: 'microsoft-calendar-secret'
+          value: microsoftCalendarClientSecret
+        }
       ])
     }
     template: {
@@ -251,6 +271,12 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = if (deployApps) {
             { name: 'Email__Smtp__Username', value: smtpUsername }
           ], empty(smtpHost) || empty(smtpPassword) ? [] : [
             { name: 'Email__Smtp__Password', secretRef: 'smtp-password' }
+          ], empty(googleCalendarClientId) || empty(googleCalendarClientSecret) ? [] : [
+            { name: 'CalendarSync__Google__ClientId', value: googleCalendarClientId }
+            { name: 'CalendarSync__Google__ClientSecret', secretRef: 'google-calendar-secret' }
+          ], empty(microsoftCalendarClientId) || empty(microsoftCalendarClientSecret) ? [] : [
+            { name: 'CalendarSync__Microsoft__ClientId', value: microsoftCalendarClientId }
+            { name: 'CalendarSync__Microsoft__ClientSecret', secretRef: 'microsoft-calendar-secret' }
           ])
           probes: [
             { type: 'Liveness', httpGet: { path: '/health', port: 8080 } }

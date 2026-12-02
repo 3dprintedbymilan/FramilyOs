@@ -40,6 +40,10 @@ jobs:
       SMTP_USERNAME: ${{ vars.SMTP_USERNAME }}
       SMTP_FROM: ${{ vars.SMTP_FROM }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      GOOGLE_CALENDAR_CLIENT_ID: ${{ vars.GOOGLE_CALENDAR_CLIENT_ID }}
+      GOOGLE_CALENDAR_CLIENT_SECRET: ${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}
+      MICROSOFT_CALENDAR_CLIENT_ID: ${{ vars.MICROSOFT_CALENDAR_CLIENT_ID }}
+      MICROSOFT_CALENDAR_CLIENT_SECRET: ${{ secrets.MICROSOFT_CALENDAR_CLIENT_SECRET }}
       REQUIRE_CONFIRMED_EMAIL: ${{ vars.REQUIRE_CONFIRMED_EMAIL }}
       ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
       MONTHLY_BUDGET: ${{ vars.MONTHLY_BUDGET }}
@@ -87,6 +91,8 @@ jobs:
             -p location="$AZURE_LOCATION" deployApps=true postgresAdminPassword="$POSTGRES_ADMIN_PASSWORD" bootstrapInviteCode="$BOOTSTRAP_INVITE_CODE" \
                smtpHost="$SMTP_HOST" smtpPort="${SMTP_PORT:-587}" smtpUsername="$SMTP_USERNAME" \
                smtpFrom="${SMTP_FROM:-no-reply@framily.app}" smtpPassword="$SMTP_PASSWORD" \
+               googleCalendarClientId="$GOOGLE_CALENDAR_CLIENT_ID" googleCalendarClientSecret="$GOOGLE_CALENDAR_CLIENT_SECRET" \
+               microsoftCalendarClientId="$MICROSOFT_CALENDAR_CLIENT_ID" microsoftCalendarClientSecret="$MICROSOFT_CALENDAR_CLIENT_SECRET" \
                requireConfirmedEmail="${REQUIRE_CONFIRMED_EMAIL:-false}" \
                alertEmail="$ALERT_EMAIL" monthlyBudget="${MONTHLY_BUDGET:-30}" \
                apiImage="${{ steps.infra.outputs.acrServer }}/framily-api:$TAG" \
