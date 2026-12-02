@@ -1,7 +1,7 @@
 import type { CalendarFeed, CalendarItem, CalendarResponse, ImportantDate, ImportantDateBody } from '~/utils/calendar'
 import { normalizeCalendar, normalizeDates } from '~/utils/calendar'
-import type { BusyInterval, CalendarConnection, CalendarConnectionSettings, CalendarConnectionsResponse, CalendarProvider } from '~/utils/calendarSync'
-import { normalizeConnections } from '~/utils/calendarSync'
+import type { AccountCalendar, BusyInterval, CalendarConnection, CalendarConnectionSettings, CalendarConnectionsResponse, CalendarProvider } from '~/utils/calendarSync'
+import { normalizeAccountCalendars, normalizeConnections, connectionWithDefaults } from '~/utils/calendarSync'
 
 export function useCalendarApi(spaceId?: string) {
   const api = useApi()
@@ -49,6 +49,9 @@ export function useCalendarSyncApi() {
     start: (provider: CalendarProvider) => api.post<{ authorizeUrl: string }>(`${base}/${encodeURIComponent(provider)}/start`),
     update: (id: string, settings: CalendarConnectionSettings) => api.put<CalendarConnection>(one(id), { ...settings }),
     remove: (id: string) => api.del<void>(one(id)),
+    calendars: async (id: string): Promise<AccountCalendar[]> => normalizeAccountCalendars(await api.get<AccountCalendar[] | { items: AccountCalendar[] }>(`${one(id)}/calendars`)),
+    connectIcloud: async (appleId: string, appPassword: string): Promise<CalendarConnection> => connectionWithDefaults(await api.post<CalendarConnection>(`${base}/icloud`, { appleId, appPassword })),
+    connectIcs: async (url: string, name: string): Promise<CalendarConnection> => connectionWithDefaults(await api.post<CalendarConnection>(`${base}/ics`, { url, name })),
     syncNow: (id: string) => api.post<void>(`${one(id)}/sync`),
   }
 }

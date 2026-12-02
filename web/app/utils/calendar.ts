@@ -2,7 +2,7 @@ import type { FeedAuthor } from './feed'
 import type { RsvpStatus } from './events'
 import { addDays, compareKeys, eventDayKeys, localTimeZone } from './events'
 
-export const calendarItemTypes = ['event', 'birthday', 'important_date'] as const
+export const calendarItemTypes = ['event', 'birthday', 'important_date', 'external'] as const
 export type CalendarItemType = (typeof calendarItemTypes)[number]
 
 export const dateKinds = ['Anniversary', 'Milestone', 'Custom'] as const
@@ -20,6 +20,9 @@ export interface CalendarItem {
   id: string
   spaceId: string
   spaceName?: string | null
+  connectionId?: string | null
+  calendarName?: string | null
+  location?: string | null
   title: string
   start: string
   end: string | null
@@ -69,7 +72,7 @@ export interface CalendarFilters {
 }
 
 export function defaultFilters(): CalendarFilters {
-  return { types: { event: true, birthday: true, important_date: true }, spaceId: '' }
+  return { types: { event: true, birthday: true, important_date: true, external: true }, spaceId: '' }
 }
 
 export function hasActiveCalendarFilters(filters: CalendarFilters): boolean {
@@ -77,12 +80,13 @@ export function hasActiveCalendarFilters(filters: CalendarFilters): boolean {
 }
 
 export function applyFilters(items: readonly CalendarItem[], filters: CalendarFilters): CalendarItem[] {
-  return items.filter((item) => filters.types[item.type] && (!filters.spaceId || item.spaceId === filters.spaceId))
+  return items.filter((item) => filters.types[item.type] && (!filters.spaceId || (item.type !== 'external' && item.spaceId === filters.spaceId)))
 }
 
 export const calendarIconPaths: Record<CalendarItemType, string> = {
   event: 'M5 5h14v15H5zM5 9h14M9 3v4M15 3v4',
   birthday: 'M4 20h16M5 20v-6h14v6M5 14c2 0 2-2 3.5-2s1.5 2 3.5 2 2-2 3.5-2 1.5 2 3.5 2M12 11V8M12 6.5V6',
+  external: 'M6 11V8a6 6 0 0112 0v3M5 11h14v9H5zM12 14.5v2.5',
   important_date: 'M12 20s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.6-7 10-7 10z',
 }
 
@@ -90,13 +94,19 @@ export function calendarRangeKeys(firstKey: string, lastKey: string): { from: st
   return { from: addDays(firstKey, -1), to: addDays(lastKey, 1) }
 }
 
+/** All-day external items are calendar dates (end exclusive), read as UTC dates; timed ones are instants shown in the viewer's zone. */
+export function externalWhen(item: Pick<CalendarItem, 'start' | 'end' | 'allDay'>): { startsAt: string, endsAt: string | null, timeZone: string, allDay: boolean } {
+  return { startsAt: item.start, endsAt: item.end, timeZone: item.allDay ? 'UTC' : localTimeZone(), allDay: item.allDay }
+}
+
 export function itemDayKeys(item: Pick<CalendarItem, 'type' | 'start' | 'end' | 'timeZone' | 'allDay'>): string[] {
+  if (item.type === 'external') return eventDayKeys(externalWhen(item))
   if (item.type !== 'event') return [item.start.slice(0, 10)]
   return eventDayKeys({ startsAt: item.start, endsAt: item.end, timeZone: item.timeZone ?? localTimeZone(), allDay: item.allDay })
 }
 
 function sortWeight(item: CalendarItem): number {
-  return item.type === 'event' ? 1 : 0
+  return item.type === 'event' || item.type === 'external' ? 1 : 0
 }
 
 export function groupItemsByDay(items: readonly CalendarItem[]): Map<string, CalendarItem[]> {
@@ -119,6 +129,7 @@ export function sortedDayKeys(grouped: Map<string, CalendarItem[]>): string[] {
 }
 
 export function calendarItemLink(item: Pick<CalendarItem, 'type' | 'id' | 'spaceId'>): string {
+  if (item.type === 'external') return '/calendar'
   const base = `/spaces/${encodeURIComponent(item.spaceId)}`
   if (item.type === 'event') return `${base}/events/${encodeURIComponent(item.id)}`
   if (item.type === 'birthday') return `${base}/members`

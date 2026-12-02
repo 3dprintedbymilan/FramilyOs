@@ -5,7 +5,7 @@ import { alex, jamie } from './mockFeed'
 export const calendarNow = Date.parse('2026-07-15T10:00:00Z')
 
 export interface StoredCalendarItem {
-  type: 'event' | 'birthday' | 'important_date'
+  type: 'event' | 'birthday' | 'important_date' | 'external'
   id: string
   spaceId: string
   spaceName?: string
@@ -18,6 +18,9 @@ export interface StoredCalendarItem {
   turning?: number | null
   kind?: string | null
   userId?: string | null
+  connectionId?: string
+  calendarName?: string
+  location?: string | null
 }
 
 export interface StoredDate {
@@ -98,6 +101,19 @@ function dateView(mock: CalendarMock, stored: StoredDate) {
 }
 
 function itemView(item: StoredCalendarItem) {
+  if (item.type === 'external') {
+    return {
+      type: item.type,
+      id: item.id,
+      connectionId: item.connectionId ?? 'c-google',
+      calendarName: item.calendarName ?? 'Personal',
+      title: item.title,
+      start: item.start,
+      end: item.end ?? null,
+      allDay: item.allDay ?? false,
+      location: item.location ?? null,
+    }
+  }
   return {
     type: item.type,
     id: item.id,
@@ -162,9 +178,11 @@ export async function mockCalendarApi(page: Page, mock: CalendarMock) {
       const fromMs = Date.parse(`${from}T00:00:00Z`)
       const toMs = Date.parse(`${to}T00:00:00Z`) + 86_400_000
       const inRange = mock.items
-        .filter((item) => isGlobal || item.spaceId === parts[1])
+        .filter((item) => (isGlobal ? true : item.type !== 'external' && item.spaceId === parts[1]))
+        .filter((item) => item.type !== 'external' || url.searchParams.get('external') !== 'false')
         .filter((item) => {
-          const ms = item.type === 'event' ? Date.parse(item.start) : Date.parse(`${item.start}T00:00:00Z`)
+          const timed = item.type === 'event' || (item.type === 'external' && !item.allDay)
+          const ms = timed ? Date.parse(item.start) : Date.parse(`${item.start}T00:00:00Z`)
           return ms >= fromMs && ms < toMs
         })
         .sort((a, b) => a.start.localeCompare(b.start))

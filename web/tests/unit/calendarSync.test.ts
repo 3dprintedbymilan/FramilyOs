@@ -26,7 +26,7 @@ describe('connections', () => {
     expect(normalizeConnections(null)).toEqual({ providers: [], connections: [] })
     const result = normalizeConnections({
       providers: [{ provider: 'google', available: true }, { provider: 'yahoo' as never, available: true }],
-      connections: [connection('google'), { ...connection('google'), provider: 'icloud' as never }],
+      connections: [connection('google'), { ...connection('google'), provider: 'yahoo' as never }],
     })
     expect(result.providers).toHaveLength(1)
     expect(result.connections).toHaveLength(1)
@@ -34,15 +34,15 @@ describe('connections', () => {
 
   it('offers only available providers that are not connected yet, in a stable order', () => {
     const providers = [{ provider: 'microsoft' as const, available: true }, { provider: 'google' as const, available: true }]
-    expect(connectableProviders({ providers, connections: [] })).toEqual(['google', 'microsoft'])
-    expect(connectableProviders({ providers, connections: [connection('google')] })).toEqual(['microsoft'])
-    expect(connectableProviders({ providers: [{ provider: 'google', available: false }], connections: [] })).toEqual([])
+    expect(connectableProviders({ providers, connections: [] })).toEqual(['google', 'microsoft', 'icloud', 'ics'])
+    expect(connectableProviders({ providers, connections: [connection('google')] })).toEqual(['microsoft', 'icloud', 'ics'])
+    expect(connectableProviders({ providers: [{ provider: 'google', available: false }], connections: [] })).toEqual(['icloud', 'ics'])
   })
 
   it('detects re-auth and picks only the editable settings', () => {
     expect(needsReauth(connection('google', 'needs_reauth'))).toBe(true)
     expect(needsReauth(connection('google', 'error'))).toBe(false)
-    expect(pickSettings(connection('google'))).toEqual({ syncEvents: true, syncDates: false, showBusy: true })
+    expect(pickSettings(connection('google'))).toEqual({ syncEvents: true, syncDates: false, showBusy: true, targetCalendarId: null, importCalendarIds: [], importEvents: false })
   })
 
   it('parses the return query', () => {
