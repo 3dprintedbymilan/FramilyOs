@@ -14,6 +14,10 @@ export const knownNotificationTypes = [
   'birthday.upcoming',
   'date.upcoming',
   'calendar.reauth_needed',
+  'couple.info_updated',
+  'couple.milestone_upcoming',
+  'couple.ended',
+  'couple.timeline_added',
 ] as const
 
 export type KnownNotificationType = (typeof knownNotificationTypes)[number]
@@ -133,6 +137,16 @@ export function describeNotification(type: string, payload: Record<string, unkno
       if (provider === 'microsoft') return { key: 'notifications.messages.calendarReauthMicrosoft', params: {} }
       return { key: 'notifications.messages.calendarReauthNeeded', params: {} }
     }
+    case 'couple.info_updated':
+      return { key: 'notifications.messages.coupleInfoUpdated', params: { spaceName } }
+    case 'couple.milestone_upcoming':
+      return { key: 'notifications.messages.coupleMilestoneUpcoming', params: { label: text(data.label) || text(data.title), when: relativeDay(data.daysBefore, locale), spaceName } }
+    case 'couple.ended':
+      return { key: 'notifications.messages.coupleEnded', params: { spaceName } }
+    case 'couple.timeline_added':
+      return title
+        ? { key: 'notifications.messages.coupleTimelineAdded', params: { title, spaceName } }
+        : { key: 'notifications.messages.coupleTimelineAddedNoTitle', params: { spaceName } }
     default:
       return { key: 'notifications.messages.unknown', params: { spaceName } }
   }
@@ -164,6 +178,10 @@ export function notificationIcon(type: string): NotificationIconKind {
     case 'birthday.upcoming':
       return 'cake'
     case 'date.upcoming':
+    case 'couple.info_updated':
+    case 'couple.milestone_upcoming':
+    case 'couple.timeline_added':
+    case 'couple.ended':
       return 'heart'
     default:
       return 'generic'
@@ -216,6 +234,12 @@ export function notificationTarget(item: Pick<NotificationView, 'type' | 'spaceI
       return `${base}/members`
     case 'date.upcoming':
       return `${base}/dates`
+    case 'couple.info_updated':
+    case 'couple.milestone_upcoming':
+    case 'couple.ended':
+      return `${base}/couple`
+    case 'couple.timeline_added':
+      return `${base}/couple/timeline`
     default:
       return null
   }
