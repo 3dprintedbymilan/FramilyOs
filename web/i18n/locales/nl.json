@@ -1625,6 +1625,190 @@
       }
     }
   },
+  "restaurants": {
+    "addNew": "Restaurant toevoegen",
+    "add": "Restaurant toevoegen",
+    "full": "Je hebt het maximum van {max} restaurants bereikt.",
+    "tabsLabel": "Status van restaurants",
+    "status": {
+      "Wishlist": "Verlanglijst",
+      "Visited": "Bezocht"
+    },
+    "search": "Restaurants zoeken",
+    "searchHint": "Typ minstens 2 tekens om te zoeken.",
+    "cityFilter": "Stad",
+    "favoritesOnly": "Alleen favorieten",
+    "clearFilters": "Filters wissen",
+    "surprise": "Verras me",
+    "pickTitle": "Vanavond: {name}",
+    "pickNone": "Geen restaurant op de verlanglijst past.",
+    "pickAnnounce": "{name} gekozen.",
+    "priceLabel": "Prijsniveau {level} van 4",
+    "favoriteLabel": "{name} als favoriet",
+    "ratingLabel": "Beoordeeld met {rating} van 5",
+    "visitedOn": "Bezocht op {date}",
+    "visitLabel": "{name} als bezocht markeren",
+    "editVisitLabel": "Bezoek aan {name} bewerken",
+    "markVisited": "Markeer als bezocht",
+    "editVisit": "Bezoek bewerken",
+    "visited": {
+      "title": "{name} bezocht",
+      "date": "Datum",
+      "rating": "Beoordeling (optioneel)",
+      "ratingHint": "Tik nogmaals op een beoordeling om die te wissen.",
+      "validation": {
+        "dateInvalid": "Vul een geldige datum in.",
+        "future": "De datum van het bezoek mag niet in de toekomst liggen."
+      }
+    },
+    "announceAdded": "{name} toegevoegd.",
+    "announceSaved": "{name} opgeslagen.",
+    "announceDeleted": "{name} verwijderd.",
+    "announceFavorited": "{name} als favoriet gemarkeerd.",
+    "announceUnfavorited": "{name} is geen favoriet meer.",
+    "announceVisited": "{name} als bezocht gemarkeerd.",
+    "empty": {
+      "title": "Geen restaurants op de verlanglijst",
+      "hint": "Voeg plekken toe die je wilt proberen.",
+      "visitedTitle": "Nog geen bezochte restaurants",
+      "visitedHint": "Markeer een restaurant als bezocht om het hier te zien.",
+      "filteredTitle": "Geen restaurants gevonden",
+      "filteredHint": "Probeer andere filters of wis ze."
+    },
+    "loadFailed": "De restaurants konden niet worden geladen.",
+    "loadMoreFailed": "Meer restaurants konden niet worden geladen.",
+    "form": {
+      "name": "Naam",
+      "cuisine": "Keuken (optioneel)",
+      "city": "Stad (optioneel)",
+      "price": "Prijsniveau (optioneel)",
+      "priceUnknown": "Onbekend",
+      "url": "Website (optioneel)",
+      "notes": "Notities (optioneel)",
+      "validation": {
+        "nameRequired": "Vul een naam in.",
+        "nameTooLong": "De naam mag maximaal 100 tekens zijn.",
+        "cuisineTooLong": "De keuken mag maximaal 60 tekens zijn.",
+        "cityTooLong": "De stad mag maximaal 60 tekens zijn.",
+        "notesTooLong": "De notities mogen maximaal 1000 tekens zijn.",
+        "urlInvalid": "Vul een webadres in dat met https:// begint."
+      }
+    },
+    "errors": {
+      "generic": "Er ging iets mis. Probeer het opnieuw.",
+      "limitReached": "Je hebt het maximale aantal restaurants bereikt.",
+      "saveFailed": "Het restaurant kon niet worden opgeslagen.",
+      "deleteFailed": "Het restaurant kon niet worden verwijderd.",
+      "favoriteFailed": "De favoriet kon niet worden aangepast.",
+      "pickFailed": "Er kon geen restaurant worden gekozen.",
+      "visitFailed": "Het restaurant kon niet als bezocht worden gemarkeerd."
+    }
+  },
+  "festivals": {
+    "addNew": "Festival toevoegen",
+    "add": "Festival toevoegen",
+    "full": "Je hebt het maximum van {max} festivals bereikt.",
+    "loadFailed": "De festivals konden niet worden geladen.",
+    "backToFestivals": "Terug naar festivals",
+    "notFoundTitle": "Festival niet gevonden",
+    "notFoundHint": "Het is misschien verwijderd.",
+    "empty": {
+      "title": "Nog geen festivals",
+      "hint": "Voeg een festival toe en plan de acts die je wilt zien."
+    },
+    "counts": "{acts} acts, {mine} in jouw schema",
+    "wantCount": "Niemand wil dit | 1 persoon wil dit | {n} personen willen dit",
+    "wantLabel": "Ik wil {name} zien",
+    "wantOn": "Ga ik",
+    "wantOff": "Wil ik",
+    "overlapsWith": "Overlapt met {names}",
+    "viewLabel": "Weergave",
+    "dayLabel": "Dag",
+    "stageLabel": "Podium",
+    "allStages": "Alle podia",
+    "dayActs": "Geen acts | 1 act | {n} acts",
+    "views": {
+      "all": "Alle acts",
+      "mine": "Mijn schema",
+      "group": "Groep"
+    },
+    "mine": {
+      "emptyTitle": "Niets in jouw schema",
+      "emptyHint": "Tik op Wil ik bij een act om die hier te zien."
+    },
+    "group": {
+      "emptyTitle": "Geen acts om te tonen",
+      "emptyHint": "Voeg acts toe om te zien wie er gaat.",
+      "going": "Gaan: {names}",
+      "nobody": "Nog niemand.",
+      "loadFailed": "Het groepsschema kon niet worden geladen."
+    },
+    "deleteTitle": "Festival verwijderen",
+    "deleteConfirm": "{name} en alle acts verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "deleteAction": "Festival verwijderen",
+    "announceSaved": "Festival opgeslagen.",
+    "announceWanted": "{name} aan jouw schema toegevoegd.",
+    "announceWantedClash": "{name} aan jouw schema toegevoegd. Overlapt met {names}.",
+    "announceUnwanted": "{name} uit jouw schema gehaald.",
+    "form": {
+      "name": "Naam",
+      "location": "Locatie (optioneel)",
+      "startDate": "Eerste dag",
+      "endDate": "Laatste dag",
+      "datesHint": "Een festival duurt maximaal {max} dagen.",
+      "url": "Website (optioneel)",
+      "notes": "Notities (optioneel)",
+      "validation": {
+        "nameRequired": "Vul een naam in.",
+        "nameTooLong": "De naam mag maximaal 100 tekens zijn.",
+        "locationTooLong": "De locatie mag maximaal 100 tekens zijn.",
+        "notesTooLong": "De notities mogen maximaal 1000 tekens zijn.",
+        "startRequired": "Kies de eerste dag.",
+        "endRequired": "Kies de laatste dag.",
+        "dateInvalid": "Vul een geldige datum in.",
+        "endBeforeStart": "De laatste dag mag niet voor de eerste dag liggen.",
+        "tooLong": "Een festival duurt maximaal 14 dagen.",
+        "urlInvalid": "Vul een webadres in dat met https:// begint."
+      }
+    },
+    "acts": {
+      "add": "Act toevoegen",
+      "addAct": "Act toevoegen",
+      "full": "Je hebt het maximum van {max} acts bereikt.",
+      "emptyTitle": "Nog geen acts",
+      "emptyHint": "Voeg de eerste act van dit festival toe.",
+      "emptyDayTitle": "Geen acts op deze dag",
+      "emptyDayHint": "Voeg een act toe of kies een andere dag.",
+      "announceAdded": "{name} toegevoegd.",
+      "announceSaved": "{name} opgeslagen.",
+      "announceDeleted": "{name} verwijderd.",
+      "form": {
+        "name": "Act",
+        "stage": "Podium (optioneel)",
+        "startsAt": "Begint",
+        "endsAt": "Eindigt (optioneel)",
+        "notes": "Notities (optioneel)"
+      },
+      "validation": {
+        "nameRequired": "Vul een naam in.",
+        "nameTooLong": "De naam mag maximaal 100 tekens zijn.",
+        "stageTooLong": "Het podium mag maximaal 60 tekens zijn.",
+        "notesTooLong": "De notities mogen maximaal 1000 tekens zijn.",
+        "startRequired": "Kies een starttijd.",
+        "dateInvalid": "Vul een geldige datum en tijd in.",
+        "endBeforeStart": "Het einde mag niet voor het begin liggen."
+      }
+    },
+    "errors": {
+      "generic": "Er ging iets mis. Probeer het opnieuw.",
+      "limitReached": "Je hebt het maximale aantal festivals of acts bereikt.",
+      "saveFailed": "Het festival kon niet worden opgeslagen.",
+      "deleteFailed": "Het festival kon niet worden verwijderd.",
+      "wantFailed": "Je schema kon niet worden bijgewerkt.",
+      "actSaveFailed": "De act kon niet worden opgeslagen.",
+      "actDeleteFailed": "De act kon niet worden verwijderd."
+    }
+  },
   "states": {
     "loading": "Laden...",
     "errorTitle": "Er ging iets mis",

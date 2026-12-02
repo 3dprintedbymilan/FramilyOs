@@ -1625,6 +1625,190 @@
       }
     }
   },
+  "restaurants": {
+    "addNew": "Add restaurant",
+    "add": "Add restaurant",
+    "full": "You reached the maximum of {max} restaurants.",
+    "tabsLabel": "Restaurant status",
+    "status": {
+      "Wishlist": "Wishlist",
+      "Visited": "Visited"
+    },
+    "search": "Search restaurants",
+    "searchHint": "Type at least 2 characters to search.",
+    "cityFilter": "City",
+    "favoritesOnly": "Favorites only",
+    "clearFilters": "Clear filters",
+    "surprise": "Surprise me",
+    "pickTitle": "Tonight: {name}",
+    "pickNone": "No restaurant on the wishlist matches.",
+    "pickAnnounce": "Picked {name}.",
+    "priceLabel": "Price level {level} of 4",
+    "favoriteLabel": "Favorite {name}",
+    "ratingLabel": "Rated {rating} out of 5",
+    "visitedOn": "Visited on {date}",
+    "visitLabel": "Mark {name} as visited",
+    "editVisitLabel": "Edit the visit of {name}",
+    "markVisited": "Mark visited",
+    "editVisit": "Edit visit",
+    "visited": {
+      "title": "Visited {name}",
+      "date": "Date",
+      "rating": "Rating (optional)",
+      "ratingHint": "Tap a rating again to clear it.",
+      "validation": {
+        "dateInvalid": "Enter a valid date.",
+        "future": "The visit date cannot be in the future."
+      }
+    },
+    "announceAdded": "{name} added.",
+    "announceSaved": "{name} saved.",
+    "announceDeleted": "{name} deleted.",
+    "announceFavorited": "{name} marked as favorite.",
+    "announceUnfavorited": "{name} is no longer a favorite.",
+    "announceVisited": "{name} marked as visited.",
+    "empty": {
+      "title": "No restaurants on the wishlist",
+      "hint": "Add places you want to try.",
+      "visitedTitle": "No visited restaurants yet",
+      "visitedHint": "Mark a restaurant as visited to see it here.",
+      "filteredTitle": "No restaurants match",
+      "filteredHint": "Try other filters or clear them."
+    },
+    "loadFailed": "Could not load the restaurants.",
+    "loadMoreFailed": "Could not load more restaurants.",
+    "form": {
+      "name": "Name",
+      "cuisine": "Cuisine (optional)",
+      "city": "City (optional)",
+      "price": "Price level (optional)",
+      "priceUnknown": "Unknown",
+      "url": "Website (optional)",
+      "notes": "Notes (optional)",
+      "validation": {
+        "nameRequired": "Enter a name.",
+        "nameTooLong": "The name can be at most 100 characters.",
+        "cuisineTooLong": "The cuisine can be at most 60 characters.",
+        "cityTooLong": "The city can be at most 60 characters.",
+        "notesTooLong": "The notes can be at most 1000 characters.",
+        "urlInvalid": "Enter a web address starting with https://."
+      }
+    },
+    "errors": {
+      "generic": "Something went wrong. Try again.",
+      "limitReached": "You reached the maximum number of restaurants.",
+      "saveFailed": "Could not save the restaurant.",
+      "deleteFailed": "Could not delete the restaurant.",
+      "favoriteFailed": "Could not change the favorite.",
+      "pickFailed": "Could not pick a restaurant.",
+      "visitFailed": "Could not mark the restaurant as visited."
+    }
+  },
+  "festivals": {
+    "addNew": "Add festival",
+    "add": "Add festival",
+    "full": "You reached the maximum of {max} festivals.",
+    "loadFailed": "Could not load the festivals.",
+    "backToFestivals": "Back to festivals",
+    "notFoundTitle": "Festival not found",
+    "notFoundHint": "It may have been deleted.",
+    "empty": {
+      "title": "No festivals yet",
+      "hint": "Add a festival and plan the acts you want to see."
+    },
+    "counts": "{acts} acts, {mine} on your schedule",
+    "wantCount": "Nobody wants this | 1 person wants this | {n} people want this",
+    "wantLabel": "I want to see {name}",
+    "wantOn": "Going",
+    "wantOff": "Want",
+    "overlapsWith": "Overlaps with {names}",
+    "viewLabel": "View",
+    "dayLabel": "Day",
+    "stageLabel": "Stage",
+    "allStages": "All stages",
+    "dayActs": "No acts | 1 act | {n} acts",
+    "views": {
+      "all": "All acts",
+      "mine": "My schedule",
+      "group": "Group"
+    },
+    "mine": {
+      "emptyTitle": "Nothing on your schedule",
+      "emptyHint": "Tap Want on an act to add it here."
+    },
+    "group": {
+      "emptyTitle": "No acts to show",
+      "emptyHint": "Add acts to see who is going.",
+      "going": "Going: {names}",
+      "nobody": "Nobody yet.",
+      "loadFailed": "Could not load the group schedule."
+    },
+    "deleteTitle": "Delete festival",
+    "deleteConfirm": "Delete {name} and all its acts? This cannot be undone.",
+    "deleteAction": "Delete festival",
+    "announceSaved": "Festival saved.",
+    "announceWanted": "{name} added to your schedule.",
+    "announceWantedClash": "{name} added to your schedule. Overlaps with {names}.",
+    "announceUnwanted": "{name} removed from your schedule.",
+    "form": {
+      "name": "Name",
+      "location": "Location (optional)",
+      "startDate": "First day",
+      "endDate": "Last day",
+      "datesHint": "A festival can last at most {max} days.",
+      "url": "Website (optional)",
+      "notes": "Notes (optional)",
+      "validation": {
+        "nameRequired": "Enter a name.",
+        "nameTooLong": "The name can be at most 100 characters.",
+        "locationTooLong": "The location can be at most 100 characters.",
+        "notesTooLong": "The notes can be at most 1000 characters.",
+        "startRequired": "Choose the first day.",
+        "endRequired": "Choose the last day.",
+        "dateInvalid": "Enter a valid date.",
+        "endBeforeStart": "The last day cannot be before the first day.",
+        "tooLong": "A festival can last at most 14 days.",
+        "urlInvalid": "Enter a web address starting with https://."
+      }
+    },
+    "acts": {
+      "add": "Add act",
+      "addAct": "Add act",
+      "full": "You reached the maximum of {max} acts.",
+      "emptyTitle": "No acts yet",
+      "emptyHint": "Add the first act of this festival.",
+      "emptyDayTitle": "No acts on this day",
+      "emptyDayHint": "Add an act or pick another day.",
+      "announceAdded": "{name} added.",
+      "announceSaved": "{name} saved.",
+      "announceDeleted": "{name} deleted.",
+      "form": {
+        "name": "Act",
+        "stage": "Stage (optional)",
+        "startsAt": "Starts",
+        "endsAt": "Ends (optional)",
+        "notes": "Notes (optional)"
+      },
+      "validation": {
+        "nameRequired": "Enter a name.",
+        "nameTooLong": "The name can be at most 100 characters.",
+        "stageTooLong": "The stage can be at most 60 characters.",
+        "notesTooLong": "The notes can be at most 1000 characters.",
+        "startRequired": "Choose a start time.",
+        "dateInvalid": "Enter a valid date and time.",
+        "endBeforeStart": "The end cannot be before the start."
+      }
+    },
+    "errors": {
+      "generic": "Something went wrong. Try again.",
+      "limitReached": "You reached the maximum number of festivals or acts.",
+      "saveFailed": "Could not save the festival.",
+      "deleteFailed": "Could not delete the festival.",
+      "wantFailed": "Could not update your schedule.",
+      "actSaveFailed": "Could not save the act.",
+      "actDeleteFailed": "Could not delete the act."
+    }
+  },
   "states": {
     "loading": "Loading...",
     "errorTitle": "Something went wrong",
