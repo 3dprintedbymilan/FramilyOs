@@ -31,7 +31,7 @@ public static class CalendarSyncEndpoints
             options.AddPolicy(CalendarSyncRules.SyncRateLimitPolicy, context =>
             {
                 var limit = context.RequestServices.GetRequiredService<IOptions<CalendarSyncOptions>>().Value.SyncNowPerMinute;
-                var key = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var key = context.Request.RouteValues["id"]?.ToString() ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
                 return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = Math.Max(1, limit),

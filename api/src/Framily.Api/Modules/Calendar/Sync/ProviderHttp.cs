@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace Framily.Api.Modules.Calendar.Sync;
 
-internal static class ProviderHttp
+public static class ProviderHttp
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
