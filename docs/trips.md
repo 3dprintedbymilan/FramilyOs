@@ -52,3 +52,11 @@ Clashes are computed per caller: an act clashes with another act the caller want
 An act must start between one day before the festival starts and two days after it ends, since late-night sets run past midnight. An act lasts at most 24 hours and a festival at most 14 days. Limits: 20 festivals per space, 400 acts per festival (409 limit_reached). The group view only lists acts that at least one member wants, so it reads as the shared plan.
 
 Removing a member drops their wants in that space; deleting an account drops their wants and anonymises the festivals and acts they created.
+
+## Calendar, ICS feed and reminders
+
+Trips with dates are multi-day all-day items of type trip (end is exclusive, like the other all-day items) that every member of the space sees, because the dates are planning information for the whole group. Itinerary items with a start time are trip_item entries and only participants get them, since the details of a day are for the people going. Their times are floating wall-clock values without a zone, matching how the itinerary stores them. Festivals show as one all-day festival item per festival. Cancelled and deleted trips are left out, and a space with the trips module off shows none of the three types.
+
+The ICS feed only contains trips the owner of the feed participates in, as all-day events without itinerary details, so a subscription URL that leaks reveals as little as possible.
+
+The daily reminder job sends trip.reminder 7 and 1 days before the start date to participants of non-cancelled trips. It reuses the calendar reminder log keyed by trip, date and recipient, so running the job twice, or after a restart, never sends a reminder twice.
