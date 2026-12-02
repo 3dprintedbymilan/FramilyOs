@@ -1,10 +1,11 @@
 using Framily.Api.Modules.Accounts;
+using Framily.Api.Modules.Calendar.Sync;
 using Framily.Api.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Framily.Api.Modules.Calendar;
 
-public sealed class CalendarPersonalData(FramilyDbContext db) : IPersonalDataSource
+public sealed class CalendarPersonalData(FramilyDbContext db, CalendarConnectionService connections) : IPersonalDataSource
 {
     public string Name => "Calendar";
 
@@ -32,11 +33,18 @@ public sealed class CalendarPersonalData(FramilyDbContext db) : IPersonalDataSou
             .Where(row => row.UserId == userId)
             .Select(row => new { row.CreatedAt, row.RotatedAt })
             .FirstOrDefaultAsync(cancellationToken);
-        return new { ImportantDates = dates, Feed = feed };
+        var synced = await db.CalendarConnections
+            .AsNoTracking()
+            .Where(row => row.UserId == userId)
+            .OrderBy(row => row.CreatedAt)
+            .Select(row => new { row.Provider, row.AccountEmail, row.Status, row.LastSyncAt, row.SyncEvents, row.SyncDates, row.ShowBusy, row.CreatedAt })
+            .ToListAsync(cancellationToken);
+        return new { ImportantDates = dates, Feed = feed, Connections = synced };
     }
 
     public async Task DeleteAsync(Guid userId, CancellationToken cancellationToken)
     {
+        await connections.DisconnectAllAsync(userId, cancellationToken);
         await db.CalendarFeeds.Where(row => row.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.CalendarReminderLogs.Where(row => row.RecipientId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.ImportantDates.Where(item => item.CreatedById == userId)

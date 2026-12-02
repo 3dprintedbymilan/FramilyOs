@@ -1,4 +1,5 @@
 using Framily.Api.Modules.Accounts;
+using Framily.Api.Modules.Calendar.Sync;
 using Framily.Api.Shared.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -48,6 +49,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public FakeMediaStorage Storage { get; } = new();
 
+    public FakeCalendarProviders Calendars { get; } = new(new FakeCalendarProvider("google"), new FakeCalendarProvider("microsoft", busyScope: true));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -64,6 +67,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 ["Accounts:AuthRequestsPerMinute"] = "1000",
                 ["Events:RemindersEnabled"] = "false",
                 ["Calendar:RemindersEnabled"] = "false",
+                ["CalendarSync:Enabled"] = "false",
+                ["CalendarSync:SyncNowPerMinute"] = "1000",
                 ["Notifications:EmailEnabled"] = "false",
             };
             foreach (var (key, value) in Settings)
@@ -78,6 +83,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IAccountEmailSender>(Emails);
             services.AddSingleton<IMediaStorage>(Storage);
             services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton<ICalendarProviders>(Calendars);
         });
     }
 }
