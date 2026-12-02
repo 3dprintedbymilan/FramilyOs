@@ -247,7 +247,7 @@ public sealed class RouteSecurityTests : SecurityTestBase
     {
         var world = await BuildWorld();
         var failures = new List<string>();
-        foreach (var rule in SpaceRules.Where(rule => rule.Method == "GET"))
+        foreach (var rule in SpaceRules.Where(rule => rule.Method == "GET" && !rule.CoupleOnly))
         {
             await Expect(failures, world.Owner.Client, rule, world.Ids(), HttpStatusCode.OK, null);
         }
@@ -287,7 +287,7 @@ public sealed class RouteSecurityTests : SecurityTestBase
     public async Task A_removed_member_gets_404_on_every_space_route_with_the_very_same_session()
     {
         var world = await BuildWorld();
-        foreach (var rule in SpaceRules.Where(rule => rule.Method == "GET" && rule.MinRole == SpaceRole.Member))
+        foreach (var rule in SpaceRules.Where(rule => rule.Method == "GET" && rule.MinRole == SpaceRole.Member && !rule.CoupleOnly))
         {
             var before = await Call(world.Victim.Client, rule, world.Ids());
             Assert.True(before.StatusCode == HttpStatusCode.OK, $"{rule.Key} must work for a member before removal but answered {(int)before.StatusCode}");

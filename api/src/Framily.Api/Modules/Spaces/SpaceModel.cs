@@ -28,17 +28,24 @@ public static class SpaceRules
         SpaceType.Couple => 2,
         _ => null,
     };
+
+    public static Task<bool> IsInActiveCoupleAsync(Shared.Persistence.FramilyDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        db.SpaceMembers
+            .AsNoTracking()
+            .Where(member => member.UserId == userId)
+            .Join(db.Spaces, member => member.SpaceId, space => space.Id, (member, space) => space)
+            .AnyAsync(space => space.Type == SpaceType.Couple && space.ArchivedAt == null, cancellationToken);
 }
 
 public static class SpaceModuleCatalog
 {
     public static readonly IReadOnlyList<string> Keys =
-        ["feed", "events", "memories", "calendar", "expenses", "polls", "lists", "quotes", "trips", "games", "wrapped"];
+        ["feed", "events", "memories", "calendar", "expenses", "polls", "lists", "quotes", "trips", "games", "wrapped", "couple"];
 
     private static readonly Dictionary<SpaceType, string[]> Defaults = new()
     {
         [SpaceType.Personal] = ["memories", "calendar", "lists", "quotes", "trips"],
-        [SpaceType.Couple] = ["feed", "events", "memories", "calendar", "expenses", "lists", "quotes", "trips", "wrapped"],
+        [SpaceType.Couple] = ["feed", "events", "memories", "calendar", "expenses", "lists", "quotes", "trips", "wrapped", "couple"],
         [SpaceType.Friends] = ["feed", "events", "memories", "calendar", "expenses", "polls", "lists", "quotes", "trips", "games", "wrapped"],
         [SpaceType.Family] = ["feed", "events", "memories", "calendar", "expenses", "lists", "quotes", "trips"],
         [SpaceType.Festival] = ["feed", "events", "memories", "calendar", "expenses", "polls", "trips", "games"],
@@ -57,6 +64,7 @@ public sealed class Space
     public SpaceType Type { get; init; }
     public Guid CreatedByUserId { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
+    public DateTimeOffset? ArchivedAt { get; set; }
 }
 
 public sealed class SpaceMember

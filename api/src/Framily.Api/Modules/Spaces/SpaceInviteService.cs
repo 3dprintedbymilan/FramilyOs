@@ -15,6 +15,7 @@ public enum JoinOutcome
     AlreadyMember,
     Invalid,
     Full,
+    AlreadyInCouple,
 }
 
 public sealed record JoinResult(JoinOutcome Outcome, Guid SpaceId = default);
@@ -166,8 +167,8 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, INo
     {
         await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM spaces WHERE "Id" = {spaceId} FOR UPDATE""", cancellationToken);
 
-        var type = await db.Spaces.AsNoTracking().Where(space => space.Id == spaceId).Select(space => (SpaceType?)space.Type).FirstOrDefaultAsync(cancellationToken);
-        if (type is null)
+        var found = await db.Spaces.AsNoTracking().Where(space => space.Id == spaceId).Select(space => new { space.Type, Archived = space.ArchivedAt != null }).FirstOrDefaultAsync(cancellationToken);
+        if (found is null || found.Archived)
         {
             return new JoinResult(JoinOutcome.Invalid);
         }
@@ -177,10 +178,15 @@ public sealed class SpaceInviteService(FramilyDbContext db, IAuditLog audit, INo
             return new JoinResult(JoinOutcome.AlreadyMember, spaceId);
         }
 
-        if (SpaceRules.MemberLimit(type.Value) is { } limit
+        if (SpaceRules.MemberLimit(found.Type) is { } limit
             && await db.SpaceMembers.CountAsync(member => member.SpaceId == spaceId, cancellationToken) >= limit)
         {
             return new JoinResult(JoinOutcome.Full, spaceId);
+        }
+
+        if (found.Type == SpaceType.Couple && await SpaceRules.IsInActiveCoupleAsync(db, userId, cancellationToken))
+        {
+            return new JoinResult(JoinOutcome.AlreadyInCouple, spaceId);
         }
 
         var consumed = await db.SpaceInvites

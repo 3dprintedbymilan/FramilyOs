@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Framily.Api.Modules.Spaces;
 
-public sealed record SpaceMembership(Guid SpaceId, Guid UserId, SpaceRole Role, SpaceType Type);
+public sealed record SpaceMembership(Guid SpaceId, Guid UserId, SpaceRole Role, SpaceType Type, bool Archived = false);
 
 public interface ISpaceAccess
 {
@@ -19,7 +19,7 @@ public sealed class SpaceAccess(FramilyDbContext db) : ISpaceAccess
         await db.SpaceMembers
             .AsNoTracking()
             .Where(member => member.SpaceId == spaceId && member.UserId == userId)
-            .Join(db.Spaces, member => member.SpaceId, space => space.Id, (member, space) => new SpaceMembership(space.Id, member.UserId, member.Role, space.Type))
+            .Join(db.Spaces, member => member.SpaceId, space => space.Id, (member, space) => new SpaceMembership(space.Id, member.UserId, member.Role, space.Type, space.ArchivedAt != null))
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<bool> IsModuleEnabledAsync(SpaceMembership membership, string moduleKey, CancellationToken cancellationToken)
@@ -46,6 +46,8 @@ public static class SpaceProblems
     public static IResult NotFound() => Problem(StatusCodes.Status404NotFound, "not_found", "Not found.");
 
     public static IResult Forbidden() => Problem(StatusCodes.Status403Forbidden, "forbidden", "You do not have permission to do this.");
+
+    public static IResult Archived() => Problem(StatusCodes.Status409Conflict, "space_archived", "This space is archived and read-only.");
 
     public static IResult ModuleDisabled() => Problem(StatusCodes.Status404NotFound, "module_disabled", "This module is not enabled for this space.");
 }
@@ -85,13 +87,35 @@ public sealed class SpaceAccessFilter(SpaceRole minimumRole, string? requiredMod
             return SpaceProblems.ModuleDisabled();
         }
 
+        if (membership.Archived
+            && !HttpMethods.IsGet(http.Request.Method)
+            && !HttpMethods.IsHead(http.Request.Method)
+            && http.GetEndpoint()?.Metadata.GetMetadata<AllowWhenArchivedMetadata>() is null)
+        {
+            return SpaceProblems.Archived();
+        }
+
         http.Items[MembershipItemKey] = membership;
         return await next(context);
     }
 }
 
+public sealed class AllowWhenArchivedMetadata;
+
+public sealed class CoupleSpaceOnlyFilter : IEndpointFilter
+{
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+        context.HttpContext.GetSpaceMembership().Type == SpaceType.Couple
+            ? await next(context)
+            : SpaceProblems.ModuleDisabled();
+}
+
 public static class SpaceAccessExtensions
 {
+    public static TBuilder AllowWhenArchived<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.WithMetadata(new AllowWhenArchivedMetadata());
+
     public static TBuilder RequireSpaceRole<TBuilder>(this TBuilder builder, SpaceRole minimumRole)
         where TBuilder : IEndpointConventionBuilder =>
         builder.AddEndpointFilter(new SpaceAccessFilter(minimumRole, null));

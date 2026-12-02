@@ -219,7 +219,7 @@ public sealed class InputValidationTests : SecurityTestBase
         var bodies = new[] { "", "null", "[]", "\"text\"", "123", "{", "{\"a\":", "not json", "\u0000", "{\"text\":", "[" + new string('[', 5000) };
         var failures = new List<string>();
         var ids = world.Ids();
-        foreach (var rule in RouteRegistry.All.Where(rule => rule.Body is not null && rule.Access != Access.Anonymous && rule.Method != "DELETE"))
+        foreach (var rule in RouteRegistry.All.Where(rule => rule.Body is not null && rule.Access != Access.Anonymous && rule.Method != "DELETE" && !rule.CoupleOnly))
         {
             foreach (var json in bodies)
             {
@@ -620,6 +620,183 @@ public sealed class InputValidationTests : SecurityTestBase
         }
 
         Assert.NotEmpty(await WithDb(db => db.Users.ToListAsync()));
+    }
+
+    private async Task<(TestUser First, TestUser Second, Guid SpaceId)> NewCouple()
+    {
+        var first = await NewUser();
+        var second = await NewUser();
+        var spaceId = await CreateSpace(first, "Couple", "Us");
+        await JoinSpace(first, spaceId, second);
+        return (first, second, spaceId);
+    }
+
+    [Fact]
+    public async Task Every_couple_write_endpoint_survives_mutated_fields_with_a_client_error_that_is_a_problem_details()
+    {
+        var (first, second, spaceId) = await NewCouple();
+        var couple = $"/api/spaces/{spaceId}/couple";
+        var entry = await CreatedBody(first, couple + "/timeline", new { title = "T", date = "2020-05-17", kind = "Trip" });
+        var note = await CreatedBody(first, couple + "/notes", new { title = "T", body = "B", visibility = "Mine" });
+        var idea = await CreatedBody(first, couple + "/date-nights", new { title = "T" });
+        var entryId = entry.GetProperty("id").GetGuid();
+        var noteId = note.GetProperty("id").GetGuid();
+        var ideaId = idea.GetProperty("id").GetGuid();
+        var failures = new List<string>();
+        var timelineBody = new Dictionary<string, object?>
+        {
+            ["title"] = "T", ["body"] = "B", ["date"] = "2020-05-17", ["kind"] = "Trip", ["mediaItemIds"] = new[] { Guid.NewGuid() },
+        };
+        var noteBody = new Dictionary<string, object?> { ["title"] = "T", ["body"] = "B", ["visibility"] = "Shared" };
+        var ideaBody = new Dictionary<string, object?> { ["title"] = "T", ["notes"] = "N", ["location"] = "L", ["estimatedCostCents"] = 1500 };
+        var planBody = new Dictionary<string, object?> { ["startsAt"] = Iso(DateTimeOffset.UtcNow.AddDays(3)), ["timeZone"] = "Europe/Brussels", ["durationMinutes"] = 90 };
+
+        var sweeps = new List<(HttpClient Client, HttpMethod Method, string Url, Dictionary<string, object?> Body)>
+        {
+            (first.Client, HttpMethod.Put, couple, new() { ["startDate"] = "2020-05-17", ["nickname"] = "Us" }),
+            (second.Client, HttpMethod.Post, couple + "/timeline", timelineBody),
+            (second.Client, HttpMethod.Put, $"{couple}/timeline/{entryId}", timelineBody),
+            (first.Client, HttpMethod.Post, couple + "/notes", noteBody),
+            (first.Client, HttpMethod.Put, $"{couple}/notes/{noteId}", noteBody),
+            (second.Client, HttpMethod.Post, couple + "/date-nights", ideaBody),
+            (second.Client, HttpMethod.Put, $"{couple}/date-nights/{ideaId}", ideaBody),
+            (first.Client, HttpMethod.Post, $"{couple}/date-nights/{ideaId}/plan", planBody),
+            (first.Client, HttpMethod.Post, $"{couple}/date-nights/{ideaId}/done", new() { ["rating"] = 4 }),
+        };
+        foreach (var (client, method, url, body) in sweeps)
+        {
+            await SweepFields(failures, client, method, url, body);
+        }
+
+        Assert.True(failures.Count == 0, $"{failures.Count} unexpected responses:{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(40))}");
+    }
+
+    [Fact]
+    public async Task Malformed_bodies_get_400_problem_details_on_every_couple_route_that_takes_a_body()
+    {
+        var (first, _, spaceId) = await NewCouple();
+        var bodies = new[] { "", "null", "[]", "\"text\"", "123", "{", "{\"a\":", "not json", "\u0000", "[" + new string('[', 5000) };
+        var failures = new List<string>();
+        var ids = new RouteIds().With("id", spaceId);
+        foreach (var rule in RouteRegistry.All.Where(rule => rule.CoupleOnly && rule.Body is not null && rule.Method != "DELETE"))
+        {
+            foreach (var json in bodies)
+            {
+                using var response = await SendRaw(first.Client, new HttpMethod(rule.Method), rule.BuildUrl(ids), json);
+                if (await Violation(response) is { } problem)
+                {
+                    failures.Add($"{rule.Key} with body '{Truncate(json)}' {problem}");
+                }
+                else if (response.StatusCode != HttpStatusCode.BadRequest && response.StatusCode != HttpStatusCode.NotFound)
+                {
+                    failures.Add($"{rule.Key} with body '{Truncate(json)}' answered {(int)response.StatusCode}");
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
+    }
+
+    [Fact]
+    public async Task Malformed_cursors_query_values_and_limits_on_the_couple_lists_give_400_never_500()
+    {
+        var (first, _, spaceId) = await NewCouple();
+        var couple = $"/api/spaces/{spaceId}/couple";
+        string Encode(string text) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));
+        var guidN = Guid.NewGuid().ToString("N");
+        var badCursors = new[]
+        {
+            "", "!!!", "abc", "====", Encode("garbage"), Encode("1.zzz"), Encode($"-5.{guidN}"), Encode($"99999999999999999999.{guidN}"),
+            Encode($"{DateTime.MaxValue.Ticks + 1}.{guidN}"), Encode($"1.2.{guidN}"), Encode($"1.{Guid.NewGuid()}"), new string('A', 5000), "%00", "\U0001F600",
+        };
+        var failures = new List<string>();
+        foreach (var url in new[] { couple + "/timeline", couple + "/timeline?include=milestones", couple + "/notes" })
+        {
+            var separator = url.Contains('?') ? "&" : "?";
+            foreach (var cursor in badCursors)
+            {
+                using var response = await first.Client.GetAsync($"{url}{separator}cursor={Uri.EscapeDataString(cursor)}");
+                if (await Violation(response) is { } problem)
+                {
+                    failures.Add($"GET {url} cursor={Describe(cursor)} {problem}");
+                }
+                else if (response.StatusCode != HttpStatusCode.BadRequest)
+                {
+                    failures.Add($"GET {url} cursor={Describe(cursor)} answered {(int)response.StatusCode} instead of 400");
+                }
+            }
+
+            foreach (var limit in new[] { "-1", "0", "1", "50", "51", "999999999999", "2147483648", "abc", "", "1.5", "%00" })
+            {
+                using var response = await first.Client.GetAsync($"{url}{separator}limit={Uri.EscapeDataString(limit)}");
+                if (await Violation(response) is { } problem)
+                {
+                    failures.Add($"GET {url} limit={limit} {problem}");
+                }
+            }
+        }
+
+        foreach (var url in new[] { couple + "/notes?visibility=", couple + "/notes?visibility=Everyone", couple + "/date-nights?status=1", couple + "/timeline?include=%00" })
+        {
+            using var response = await first.Client.GetAsync(url);
+            if (await Violation(response) is { } problem)
+            {
+                failures.Add($"GET {url} {problem}");
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public async Task Hostile_text_in_couple_fields_is_stored_and_returned_as_plain_text()
+    {
+        var (first, second, spaceId) = await NewCouple();
+        var couple = $"/api/spaces/{spaceId}/couple";
+        var failures = new List<string>();
+
+        void Same(string what, string payload, JsonElement element, string property)
+        {
+            var actual = element.GetProperty(property).GetString();
+            if (actual != payload)
+            {
+                failures.Add($"{what} changed '{payload}' into '{actual}'");
+            }
+        }
+
+        foreach (var payload in Payloads.Concat(UnicodeSamples))
+        {
+            var nickname = payload.Length > 40 ? payload[..40] : payload;
+            var info = await first.Client.PutAsJsonAsync(couple, new { startDate = "2020-05-17", nickname });
+            if (info.StatusCode == HttpStatusCode.OK)
+            {
+                Same("nickname", nickname.Trim(), await Body(info), "nickname");
+            }
+            else
+            {
+                failures.Add($"nickname '{payload}' answered {(int)info.StatusCode}");
+            }
+
+            var entry = await first.Client.PostAsJsonAsync(couple + "/timeline", new { title = payload, body = payload, date = "2020-05-17", kind = "Moment" });
+            Assert.Equal(HttpStatusCode.Created, entry.StatusCode);
+            var entryBody = await Body(entry);
+            Same("timeline title", payload.Trim(), entryBody, "title");
+            Same("timeline body", payload.Trim(), entryBody, "body");
+
+            var note = await first.Client.PostAsJsonAsync(couple + "/notes", new { title = payload, body = payload, visibility = "Shared" });
+            Assert.Equal(HttpStatusCode.Created, note.StatusCode);
+            var noteBody = await Body(note);
+            Same("note title", payload.Trim(), noteBody, "title");
+            Same("note body", payload.Trim(), noteBody, "body");
+
+            var idea = await second.Client.PostAsJsonAsync(couple + "/date-nights", new { title = payload, notes = payload, location = payload });
+            Assert.Equal(HttpStatusCode.Created, idea.StatusCode);
+            var ideaBody = await Body(idea);
+            Same("idea title", payload.Trim(), ideaBody, "title");
+            Same("idea location", payload.Trim(), ideaBody, "location");
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
     [Fact]
