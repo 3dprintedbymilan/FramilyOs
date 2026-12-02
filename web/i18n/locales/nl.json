@@ -1688,9 +1688,9 @@
       "validation": {
         "nameRequired": "Vul een naam in.",
         "nameTooLong": "De naam mag maximaal 100 tekens zijn.",
-        "cuisineTooLong": "De keuken mag maximaal 60 tekens zijn.",
+        "cuisineTooLong": "De keuken mag maximaal 40 tekens zijn.",
         "cityTooLong": "De stad mag maximaal 60 tekens zijn.",
-        "notesTooLong": "De notities mogen maximaal 1000 tekens zijn.",
+        "notesTooLong": "De notities mogen maximaal 500 tekens zijn.",
         "urlInvalid": "Vul een webadres in dat met https:// begint."
       }
     },

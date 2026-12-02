@@ -1688,9 +1688,9 @@
       "validation": {
         "nameRequired": "Enter a name.",
         "nameTooLong": "The name can be at most 100 characters.",
-        "cuisineTooLong": "The cuisine can be at most 60 characters.",
+        "cuisineTooLong": "The cuisine can be at most 40 characters.",
         "cityTooLong": "The city can be at most 60 characters.",
-        "notesTooLong": "The notes can be at most 1000 characters.",
+        "notesTooLong": "The notes can be at most 500 characters.",
         "urlInvalid": "Enter a web address starting with https://."
       }
     },
