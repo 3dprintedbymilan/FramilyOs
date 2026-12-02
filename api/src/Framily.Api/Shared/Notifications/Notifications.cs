@@ -20,6 +20,13 @@ public sealed class Notification
     public DateTimeOffset? EmailLastAttemptAt { get; set; }
     public DateTimeOffset? EmailSentAt { get; set; }
     public string? EmailLastError { get; set; }
+    public bool InAppHidden { get; set; }
+    public bool EmailSuppressed { get; set; }
+    public DateTimeOffset? EmailNotBefore { get; set; }
+    public bool PushRequested { get; set; }
+    public int PushAttempts { get; set; }
+    public DateTimeOffset? PushLastAttemptAt { get; set; }
+    public DateTimeOffset? PushSentAt { get; set; }
 
     public static List<Notification> CreateMany(IEnumerable<Guid> userIds, string type, object payload, Guid? spaceId, DateTimeOffset createdAt)
     {
@@ -66,25 +73,25 @@ public sealed class Notifier(FramilyDbContext db, TimeProvider clock, ILogger<No
 {
     public async Task NotifyAsync(IEnumerable<Guid> userIds, string type, object payload, Guid? spaceId, CancellationToken cancellationToken = default)
     {
-        var rows = Notification.CreateMany(userIds, type, payload, spaceId, clock.GetUtcNow());
-        if (rows.Count == 0)
-        {
-            return;
-        }
-
         try
         {
+            var rows = await NotificationPlanner.BuildAsync(db, userIds, type, payload, spaceId, clock.GetUtcNow(), cancellationToken);
+            if (rows.Count == 0)
+            {
+                return;
+            }
+
             db.Notifications.AddRange(rows);
             await db.SaveChangesAsync(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            foreach (var row in rows)
+            foreach (var entry in db.ChangeTracker.Entries<Notification>().Where(entry => entry.State == EntityState.Added).ToList())
             {
-                db.Entry(row).State = EntityState.Detached;
+                entry.State = EntityState.Detached;
             }
 
-            logger.LogError(exception, "Could not write {Count} notifications of type {Type}", rows.Count, type);
+            logger.LogError(exception, "Could not write the notifications of type {Type}", type);
         }
     }
 }
@@ -101,7 +108,8 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
         builder.HasOne<Space>().WithMany().HasForeignKey(notification => notification.SpaceId).OnDelete(DeleteBehavior.Cascade);
         builder.Property(notification => notification.EmailLastError).HasMaxLength(500);
         builder.HasIndex(notification => new { notification.UserId, notification.CreatedAt });
-        builder.HasIndex(notification => notification.CreatedAt).HasDatabaseName("IX_notifications_EmailPending").HasFilter("\"EmailSentAt\" IS NULL");
+        builder.HasIndex(notification => notification.CreatedAt).HasDatabaseName("IX_notifications_EmailPending").HasFilter("\"EmailSentAt\" IS NULL AND NOT \"EmailSuppressed\"");
+        builder.HasIndex(notification => notification.CreatedAt).HasDatabaseName("IX_notifications_PushPending").HasFilter("\"PushRequested\" AND \"PushSentAt\" IS NULL");
     }
 }
 
@@ -127,6 +135,7 @@ public static class NotificationRegistration
     {
         services.AddScoped<INotifier, Notifier>();
         services.AddScoped<IPersonalDataSource, NotificationsPersonalData>();
+        services.AddScoped<IPersonalDataSource, NotificationPreferencesPersonalData>();
         return services;
     }
 }

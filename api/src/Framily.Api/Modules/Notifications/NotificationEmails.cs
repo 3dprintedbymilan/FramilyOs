@@ -60,6 +60,21 @@ public static class NotificationEmailTemplates
     {
         var nl = locale == "nl";
         var baseUrl = webBaseUrl.TrimEnd('/');
+        var (subject, line, link) = BuildText(locale, type, spaceId, payloadJson, webBaseUrl);
+        var footer = nl
+            ? $"Je kunt deze e-mails uitzetten in je profiel: {baseUrl}/profile"
+            : $"You can turn these emails off in your profile: {baseUrl}/profile";
+        var open = nl ? "Bekijk het in Framily" : "Open it in Framily";
+        var footerLabel = nl ? "Instellingen" : "Settings";
+        var footerText = nl ? "Je ontvangt deze e-mail omdat je lid bent van een Framily-ruimte. Je kunt deze e-mails uitzetten in je profiel:" : "You receive this email because you are a member of a Framily space. You can turn these emails off in your profile:";
+        var html = EmailLayout.Render(new EmailContent(nl ? "nl" : "en", subject, line.Split('\n', StringSplitOptions.RemoveEmptyEntries), open, link, null, footerText, footerLabel, $"{baseUrl}/profile"));
+        return new NotificationEmail(to, subject, $"{line}\n\n{open}: {link}\n\n--\n{footer}\n", html, $"{baseUrl}/profile");
+    }
+
+    public static (string Subject, string Line, string Link) BuildText(string locale, string type, Guid? spaceId, string payloadJson, string webBaseUrl)
+    {
+        var nl = locale == "nl";
+        var baseUrl = webBaseUrl.TrimEnd('/');
         using var document = JsonDocument.Parse(payloadJson);
         var payload = document.RootElement;
         string Text(string name) => payload.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
@@ -91,19 +106,27 @@ public static class NotificationEmailTemplates
                 : ($"{Text("memberName")} joined {space}", $"{Text("memberName")} joined {space}.", $"{spaceLink}/members"),
             "birthday.upcoming" => Upcoming(nl, true, Text("name"), space, payload, $"{baseUrl}/calendar"),
             "date.upcoming" => Upcoming(nl, false, title, space, payload, $"{spaceLink}/dates"),
+            "expense.added" => nl
+                ? ($"Nieuwe uitgave in {space}", $"{Text("addedBy")} voegde {Text("description")} toe in {space}.", $"{spaceLink}/expenses")
+                : ($"New expense in {space}", $"{Text("addedBy")} added {Text("description")} in {space}.", $"{spaceLink}/expenses"),
+            "settlement.recorded" => nl
+                ? ($"Betaling geregistreerd in {space}", $"{Text("fromName")} betaalde {Text("toName")} in {space}.", $"{spaceLink}/expenses")
+                : ($"Payment recorded in {space}", $"{Text("fromName")} paid {Text("toName")} in {space}.", $"{spaceLink}/expenses"),
+            "poll.created" => nl
+                ? ($"Nieuwe poll in {space}", $"{Text("createdBy")} stelde een vraag in {space}: {Text("question")}", $"{spaceLink}/polls")
+                : ($"New poll in {space}", $"{Text("createdBy")} asked a question in {space}: {Text("question")}", $"{spaceLink}/polls"),
+            "feed.comment" => nl
+                ? ($"{Text("commenterName")} reageerde op je bericht", $"{Text("commenterName")} reageerde in {space}: {Text("excerpt")}", $"{spaceLink}/feed")
+                : ($"{Text("commenterName")} commented on your post", $"{Text("commenterName")} commented in {space}: {Text("excerpt")}", $"{spaceLink}/feed"),
+            "calendar.reauth_needed" => nl
+                ? ("Je agenda moet opnieuw gekoppeld worden", "De koppeling met je agenda werkt niet meer. Koppel hem opnieuw in je profiel.", $"{baseUrl}/profile")
+                : ("Your calendar needs to be reconnected", "The link with your calendar stopped working. Reconnect it in your profile.", $"{baseUrl}/profile"),
             _ => nl
                 ? ("Nieuwe melding op Framily", "Je hebt een nieuwe melding op Framily.", $"{baseUrl}/notifications")
                 : ("New notification on Framily", "You have a new notification on Framily.", $"{baseUrl}/notifications"),
         };
 
-        var footer = nl
-            ? $"Je kunt deze e-mails uitzetten in je profiel: {baseUrl}/profile"
-            : $"You can turn these emails off in your profile: {baseUrl}/profile";
-        var open = nl ? "Bekijk het in Framily" : "Open it in Framily";
-        var footerLabel = nl ? "Instellingen" : "Settings";
-        var footerText = nl ? "Je ontvangt deze e-mail omdat je lid bent van een Framily-ruimte. Je kunt deze e-mails uitzetten in je profiel:" : "You receive this email because you are a member of a Framily space. You can turn these emails off in your profile:";
-        var html = EmailLayout.Render(new EmailContent(nl ? "nl" : "en", subject, line.Split('\n', StringSplitOptions.RemoveEmptyEntries), open, link, null, footerText, footerLabel, $"{baseUrl}/profile"));
-        return new NotificationEmail(to, subject, $"{line}\n\n{open}: {link}\n\n--\n{footer}\n", html, $"{baseUrl}/profile");
+        return (subject, line, link);
     }
 
     private static (string Subject, string Line, string Link) Upcoming(bool nl, bool birthday, string name, string space, JsonElement payload, string link)
@@ -186,7 +209,9 @@ public sealed class NotificationEmailService(
                 join user in db.Users.AsNoTracking() on notification.UserId equals user.Id
                 where notification.EmailSentAt == null
                     && notification.EmailAttempts < MaxAttempts
-                    && notification.CreatedAt >= since
+                    && !notification.EmailSuppressed
+                    && (notification.EmailNotBefore == null || notification.EmailNotBefore <= now)
+                    && (notification.EmailNotBefore ?? notification.CreatedAt) >= since
                     && eligible.Contains(notification.Type)
                     && user.EmailNotifications
                     && user.Email != null
@@ -298,14 +323,18 @@ public sealed class NotificationRetentionService(FramilyDbContext db, TimeProvid
 {
     public static readonly TimeSpan ReadRetention = TimeSpan.FromDays(90);
     public static readonly TimeSpan MaxRetention = TimeSpan.FromDays(180);
+    public static readonly TimeSpan HiddenRetention = TimeSpan.FromDays(2);
 
     public async Task<int> PurgeAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var readCutoff = now - ReadRetention;
         var maxCutoff = now - MaxRetention;
+        var hiddenCutoff = now - HiddenRetention;
         return await db.Notifications
-            .Where(notification => notification.CreatedAt < maxCutoff || (notification.ReadAt != null && notification.CreatedAt < readCutoff))
+            .Where(notification => notification.CreatedAt < maxCutoff
+                || (notification.ReadAt != null && notification.CreatedAt < readCutoff)
+                || (notification.InAppHidden && notification.CreatedAt < hiddenCutoff))
             .ExecuteDeleteAsync(cancellationToken);
     }
 }

@@ -75,8 +75,8 @@ public sealed class EventReminderService(FramilyDbContext db, TimeProvider clock
         if (recipients.Count > 0)
         {
             var spaceName = await db.Spaces.Where(space => space.Id == spaceId).Select(space => space.Name).FirstAsync(cancellationToken);
-            db.Notifications.AddRange(Notification.CreateMany(
-                recipients, EventRules.Types.Reminder, new EventNotificationPayload(eventId, title, startsAt, timeZone, spaceName, hoursBefore), spaceId, now));
+            db.Notifications.AddRange(await NotificationPlanner.BuildAsync(
+                db, recipients, EventRules.Types.Reminder, new EventNotificationPayload(eventId, title, startsAt, timeZone, spaceName, hoursBefore), spaceId, now, cancellationToken));
             await db.SaveChangesAsync(cancellationToken);
         }
 
