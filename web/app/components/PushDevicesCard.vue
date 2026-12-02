@@ -74,10 +74,11 @@ async function loadDevices() {
 }
 
 async function load() {
-  state.value = 'loading'
+  state.value = 'loading' as PushState
   thisDeviceId.value = readStoredId()
   await detect()
-  if (state.value !== 'unsupported' && state.value !== 'unavailable') await loadDevices()
+  const current = state.value as PushState
+  if (current !== 'unsupported' && current !== 'unavailable') await loadDevices()
 }
 
 function reset() {

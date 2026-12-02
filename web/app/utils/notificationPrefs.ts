@@ -25,16 +25,9 @@ export interface QuietHoursErrors {
   timeZone?: 'invalid'
 }
 
-const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+import { isValidTimeZone, localTimeZone } from './events'
 
-export function browserTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  }
-  catch {
-    return 'UTC'
-  }
-}
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
 
 export function defaultPreferences(timeZone = 'UTC'): NotificationPreferences {
   const categories = {} as Record<PrefCategory, ChannelFlags>
@@ -47,7 +40,7 @@ export function defaultPreferences(timeZone = 'UTC'): NotificationPreferences {
   }
 }
 
-export function normalizePreferences(raw: Partial<NotificationPreferences> | null | undefined, timeZone = browserTimeZone()): NotificationPreferences {
+export function normalizePreferences(raw: Partial<NotificationPreferences> | null | undefined, timeZone = localTimeZone()): NotificationPreferences {
   const base = defaultPreferences(timeZone)
   for (const category of prefCategories) {
     const source = raw?.categories?.[category]
@@ -83,16 +76,6 @@ export function samePreferences(a: NotificationPreferences, b: NotificationPrefe
   return JSON.stringify(left) === JSON.stringify(right)
 }
 
-export function isValidTimeZone(zone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: zone })
-    return zone.length > 0
-  }
-  catch {
-    return false
-  }
-}
-
 export function validateQuietHours(quiet: QuietHours): QuietHoursErrors {
   const errors: QuietHoursErrors = {}
   if (!quiet.enabled) return errors
@@ -114,18 +97,4 @@ export function toPreferencesBody(prefs: NotificationPreferences): Record<string
 export function toggleMuted(ids: string[], spaceId: string, muted: boolean): string[] {
   const rest = ids.filter((id) => id !== spaceId)
   return muted ? [...rest, spaceId] : rest
-}
-
-const fallbackZones = ['UTC', 'Europe/Brussels', 'Europe/Amsterdam', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles']
-
-export function timeZoneOptions(current: string): string[] {
-  let zones: string[] = fallbackZones
-  try {
-    const supported = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.('timeZone')
-    if (supported?.length) zones = supported.includes('UTC') ? supported : ['UTC', ...supported]
-  }
-  catch {
-    zones = fallbackZones
-  }
-  return current && !zones.includes(current) ? [current, ...zones] : zones
 }

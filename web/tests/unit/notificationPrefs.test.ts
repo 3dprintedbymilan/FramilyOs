@@ -9,7 +9,6 @@ import {
   prefCategories,
   prefChannels,
   samePreferences,
-  timeZoneOptions,
   toggleMuted,
   toPreferencesBody,
   validateQuietHours,
@@ -72,11 +71,6 @@ describe('notification preferences', () => {
     expect(validateQuietHours({ enabled: true, start: '22:00', end: '22:00', timeZone: 'UTC' })).toEqual({ end: 'same' })
     expect(validateQuietHours({ enabled: true, start: '22:00', end: '07:30', timeZone: 'Europe/Brussels' })).toEqual({})
     expect(validateQuietHours({ enabled: true, start: '24:00', end: '07:30', timeZone: 'UTC' })).toEqual({ start: 'invalid' })
-  })
-
-  it('always offers the current time zone', () => {
-    expect(timeZoneOptions('Mars/Olympus')[0]).toBe('Mars/Olympus')
-    expect(timeZoneOptions('UTC')).toContain('UTC')
   })
 
   it('has identical English and Dutch keys, covering every category and channel', () => {

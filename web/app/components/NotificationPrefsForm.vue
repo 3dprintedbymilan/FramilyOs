@@ -6,10 +6,10 @@ import {
   prefCategories,
   prefChannels,
   samePreferences,
-  timeZoneOptions,
   toggleMuted,
   validateQuietHours,
 } from '~/utils/notificationPrefs'
+import { timeZoneOptions } from '~/utils/events'
 import type { SpaceSummary } from '~/utils/spaces'
 
 const { t } = useI18n()
@@ -31,7 +31,7 @@ const channels = computed(() => prefChannels.filter((channel) => channel !== 'pu
 const quietErrors = computed(() => (draft.value ? validateQuietHours(draft.value.quietHours) : {}))
 const hasErrors = computed(() => Object.keys(quietErrors.value).length > 0)
 const dirty = computed(() => !!draft.value && !!saved.value && !samePreferences(draft.value, saved.value))
-const zones = computed(() => timeZoneOptions(draft.value?.quietHours.timeZone ?? ''))
+const zones = computed(() => timeZoneOptions([draft.value?.quietHours.timeZone ?? '']))
 
 const timeErrorText = (kind: 'invalid' | 'same' | undefined) => kind ? t(`notificationSettings.quiet.errors.${kind}`) : ''
 
