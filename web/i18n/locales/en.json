@@ -460,11 +460,13 @@
       "received": "Received",
       "markReceived": "Mark as received",
       "markNotReceived": "Mark as not received",
+      "ownerOf": "{name}'s wishlist",
       "announceReserved": "{item} reserved.",
       "announceReleased": "Reservation of {item} cancelled."
     },
     "errors": {
       "limitReached": "You reached the maximum number of lists or items.",
+      "listArchived": "This list was archived, so it cannot be changed. The list was refreshed.",
       "alreadyReserved": "Someone else already reserved this gift. The list was refreshed.",
       "forbidden": "You are not allowed to do that.",
       "notFound": "This list or item no longer exists.",

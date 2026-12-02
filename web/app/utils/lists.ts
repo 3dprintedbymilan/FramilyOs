@@ -23,6 +23,8 @@ export interface ListSummary {
   doneCount: number
   /** true when the viewer is the owner of this wishlist: reservations are hidden from them */
   ownerOnlyView: boolean
+  wishlistOwner?: ListAuthor | null
+  currency?: string | null
   createdBy: ListAuthor
   createdAt: string
   updatedAt: string
@@ -309,6 +311,7 @@ export function hasErrors(errors: object): boolean {
 const errorKeys: Record<string, string> = {
   limit_reached: 'lists.errors.limitReached',
   already_reserved: 'lists.errors.alreadyReserved',
+  list_archived: 'lists.errors.listArchived',
 }
 
 export function listErrorKey(error: { status: number, code?: string }, fallback = 'lists.errors.generic'): string {

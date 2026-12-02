@@ -460,11 +460,13 @@
       "received": "Ontvangen",
       "markReceived": "Markeren als ontvangen",
       "markNotReceived": "Markeren als niet ontvangen",
+      "ownerOf": "Verlanglijst van {name}",
       "announceReserved": "{item} gereserveerd.",
       "announceReleased": "Reservering van {item} geannuleerd."
     },
     "errors": {
       "limitReached": "Je hebt het maximum aantal lijsten of items bereikt.",
+      "listArchived": "Deze lijst is gearchiveerd en kan niet worden gewijzigd. De lijst is vernieuwd.",
       "alreadyReserved": "Iemand anders heeft dit cadeau al gereserveerd. De lijst is vernieuwd.",
       "forbidden": "Je mag dat niet doen.",
       "notFound": "Deze lijst of dit item bestaat niet meer.",

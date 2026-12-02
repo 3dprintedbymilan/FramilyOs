@@ -59,6 +59,8 @@ export interface ListsMock {
   failNextReorder: number
   /** milliseconds to hold back done responses (to look at the optimistic state) */
   toggleDelay: number
+  currency: string
+  legacy: boolean
   forceError: { match: RegExp, status: number, code?: string, errors?: Record<string, string[]> } | null
 }
 
@@ -76,6 +78,8 @@ export function newListsMock(myRole: ListsMock['myRole'] = 'Member', spaceId = '
     failNextToggle: 0,
     failNextReorder: 0,
     toggleDelay: 0,
+    currency: 'EUR',
+    legacy: false,
     forceError: null,
   }
 }
@@ -130,7 +134,7 @@ export function seedList(mock: ListsMock, input: SeedList = {}): StoredList {
       note: given.note ?? null,
       url: given.url ?? null,
       priceCents: given.priceCents ?? null,
-      currency: given.priceCents === undefined || given.priceCents === null ? null : 'EUR',
+      currency: given.priceCents === undefined || given.priceCents === null ? null : mock.currency,
       done: given.done ?? false,
       doneAt: given.done ? (given.doneAt ?? new Date(mock.now - 3_600_000).toISOString()) : null,
       doneBy: given.done ? jamie.userId : null,
@@ -167,6 +171,8 @@ export function listView(mock: ListsMock, list: StoredList) {
     itemCount: list.items.length,
     doneCount: list.items.filter((item) => item.done).length,
     ownerOnlyView: isOwnerView(list),
+    ...(mock.legacy ? {} : { wishlistOwner: list.wishlistOwner ? author(mock, list.wishlistOwner) : null }),
+    ...(mock.legacy ? {} : { currency: mock.currency }),
     createdBy: author(mock, list.createdBy),
     createdAt: list.createdAt,
     updatedAt: list.createdAt,
@@ -315,6 +321,7 @@ export async function mockListsApi(page: Page, mock: ListsMock): Promise<ListsMo
     }
 
     if (sub !== 'items') return problem(route, 404, 'not_found')
+    if (list.archivedAt && method !== 'GET') return problem(route, 409, 'list_archived')
 
     if (!itemId) {
       const errors = validateItem(body!)

@@ -9,10 +9,11 @@ import type { SpaceMember, SpaceRole } from '~/utils/spaces'
 const props = defineProps<{ spaceId: string, listId: string, myRole: SpaceRole }>()
 
 const { t, localeProperties } = useI18n()
+const { who } = useAuthorText()
 const router = useRouter()
 const listsApi = useListsApi(props.spaceId)
 const locale = computed(() => localeProperties.value.language ?? 'en')
-const currency = 'EUR'
+const currency = computed(() => list.value?.currency || 'EUR')
 
 const list = ref<ListDetail | null>(null)
 const loading = ref(true)
@@ -59,7 +60,9 @@ function say(text: string) {
 }
 
 function fail(caught: unknown, fallback = 'lists.errors.generic') {
-  actionError.value = t(listErrorKey(toApiError(caught), fallback))
+  const error = toApiError(caught)
+  actionError.value = t(listErrorKey(error, fallback))
+  if (error.code === 'list_archived') void silentReload()
 }
 
 async function load() {
@@ -141,14 +144,14 @@ async function addItem() {
   if (adding.value || !list.value) return
   actionError.value = ''
   formServerErrors.value = {}
-  formErrors.value = validateItemForm(form, locale.value, currency, wishlist.value)
+  formErrors.value = validateItemForm(form, locale.value, currency.value, wishlist.value)
   if (hasErrors(formErrors.value)) {
     if (formErrors.value.text) document.getElementById('new-item-text')?.focus()
     return
   }
   adding.value = true
   try {
-    const created = await listsApi.addItem(props.listId, buildItemBody(form, locale.value, currency, wishlist.value))
+    const created = await listsApi.addItem(props.listId, buildItemBody(form, locale.value, currency.value, wishlist.value))
     setItems([...items.value, created])
     Object.assign(form, emptyItemForm())
     detailsOpen.value = false
@@ -225,7 +228,8 @@ async function applyNewOrder(order: string[] | null, moved?: string) {
   const position = moved ? order.indexOf(moved) + 1 : 0
   if (moved) say(t('lists.item.announceMoved', { item: before.find((item) => item.id === moved)?.text ?? '', position, total: order.length }))
   try {
-    await listsApi.reorder(props.listId, order)
+    const result = await listsApi.reorder(props.listId, order)
+    if (list.value && Array.isArray(result?.items)) list.value = { ...list.value, ...result, items: result.items }
   }
   catch (caught) {
     setItems(before)
@@ -334,6 +338,7 @@ async function deleteList() {
         <header class="head">
           <div class="head__text">
             <h2 class="head__title" data-testid="list-title">{{ list.title }}</h2>
+            <p v-if="list.wishlistOwner" class="head__owner" data-testid="wishlist-owner-name">{{ t('lists.wishlist.ownerOf', { name: who(list.wishlistOwner) }) }}</p>
             <p v-if="list.description" class="head__description">{{ list.description }}</p>
             <p class="head__badges">
               <StatusBadge>{{ t(`lists.kinds.${list.kind}`) }}</StatusBadge>
@@ -512,6 +517,7 @@ async function deleteList() {
 .detail { display: grid; gap: var(--space-4); }
 .head { display: grid; gap: var(--space-3); }
 .head__title { margin: 0; overflow-wrap: anywhere; }
+.head__owner { margin: var(--space-1) 0 0; font-weight: 600; }
 .head__description { margin: var(--space-1) 0 0; color: var(--text-muted); overflow-wrap: anywhere; }
 .head__badges { margin: var(--space-2) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .head__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

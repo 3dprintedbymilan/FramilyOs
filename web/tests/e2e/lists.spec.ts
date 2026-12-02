@@ -440,3 +440,35 @@ test.describe('calendar', () => {
     expect(listPath).not.toBe(eventPath)
   })
 })
+
+test.describe('backend additions', () => {
+  const wish: SeedList = { id: 'w1', title: 'Gifts', kind: 'Wishlist', createdBy: alex.userId, wishlistOwner: alex.userId, items: [{ id: 'g1', text: 'Lamp', priceCents: 2500, createdBy: me }] }
+
+  test('names the wishlist owner and prices in the list currency', async ({ page }) => {
+    await open(page, { path: '/spaces/s1/lists/w1', seed: (seed) => { seed.currency = 'USD'; seedList(seed, wish) } })
+    await expect(page.getByTestId('wishlist-owner-name')).toHaveText("Alex's wishlist")
+    await expect(item(page, 'Lamp').getByTestId('item-price-text')).toContainText('$25.00')
+    await page.getByTestId('new-item-text').fill('Book')
+    await page.getByTestId('more-details').click()
+    await page.getByTestId('item-price').fill('9.5')
+    await page.getByTestId('add-item').click()
+    await expect(item(page, 'Book').getByTestId('item-price-text')).toContainText('$9.50')
+  })
+
+  test('still works without wishlistOwner and currency', async ({ page }) => {
+    await open(page, { path: '/spaces/s1/lists/w1', seed: (seed) => { seed.legacy = true; seedList(seed, wish) } })
+    await expect(page.getByTestId('list-title')).toHaveText('Gifts')
+    await expect(page.getByTestId('wishlist-owner-name')).toHaveCount(0)
+    await expect(item(page, 'Lamp').getByTestId('item-price-text')).toContainText('25.00')
+  })
+
+  test('explains list_archived and refetches', async ({ page }) => {
+    const mock = await open(page, { path: '/spaces/s1/lists/l1', seed: (seed) => { seedList(seed, { ...trip, createdBy: me }) } })
+    mock.lists[0]!.archivedAt = '2026-07-15T09:00:00Z'
+    await page.getByTestId('new-item-text').fill('Too late')
+    await page.getByTestId('add-item').click()
+    await expect(page.getByTestId('list-error')).toContainText('was archived')
+    await expect(page.getByTestId('archived-badge')).toBeVisible()
+    await expect(page.getByTestId('add-item-form')).toHaveCount(0)
+  })
+})

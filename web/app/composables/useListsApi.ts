@@ -26,7 +26,7 @@ export function useListsApi(spaceId: string) {
     updateItem: (id: string, itemId: string, body: ItemBody) => api.put<ListItem>(item(id, itemId), { ...body }),
     removeItem: (id: string, itemId: string) => api.del<void>(item(id, itemId)),
     setDone: (id: string, itemId: string, done: boolean) => api.put<ListItem>(`${item(id, itemId)}/done`, { done }),
-    reorder: (id: string, itemIds: string[]) => api.post<unknown>(`${list(id)}/items/reorder`, { itemIds }),
+    reorder: (id: string, itemIds: string[]) => api.post<Partial<ListDetail> | null>(`${list(id)}/items/reorder`, { itemIds }),
     reserve: (id: string, itemId: string) => api.put<ListItem>(`${item(id, itemId)}/reserve`),
     release: (id: string, itemId: string) => api.del<ListItem>(`${item(id, itemId)}/reserve`),
     members: () => api.get<SpaceMember[]>(`/api/spaces/${encodeURIComponent(spaceId)}/members`),
