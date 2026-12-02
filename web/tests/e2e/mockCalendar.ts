@@ -5,7 +5,7 @@ import { alex, jamie } from './mockFeed'
 export const calendarNow = Date.parse('2026-07-15T10:00:00Z')
 
 export interface StoredCalendarItem {
-  type: 'event' | 'birthday' | 'important_date' | 'list_item' | 'external'
+  type: 'event' | 'birthday' | 'important_date' | 'list_item' | 'trip' | 'trip_item' | 'festival' | 'external'
   id: string
   spaceId: string
   spaceName?: string
@@ -19,6 +19,7 @@ export interface StoredCalendarItem {
   kind?: string | null
   userId?: string | null
   listId?: string | null
+  tripId?: string | null
   connectionId?: string
   calendarName?: string
   location?: string | null
@@ -123,13 +124,14 @@ function itemView(item: StoredCalendarItem) {
     title: item.title,
     start: item.start,
     end: item.end ?? null,
-    allDay: item.allDay ?? item.type !== 'event',
+    allDay: item.allDay ?? (item.type !== 'event' && item.type !== 'trip_item'),
     timeZone: item.timeZone ?? (item.type === 'event' ? 'Europe/Brussels' : null),
     myRsvp: item.myRsvp ?? null,
     turning: item.turning ?? null,
     kind: item.kind ?? null,
     userId: item.userId ?? null,
     listId: item.listId ?? null,
+    tripId: item.tripId ?? null,
   }
 }
 
@@ -183,7 +185,7 @@ export async function mockCalendarApi(page: Page, mock: CalendarMock) {
         .filter((item) => (isGlobal ? true : item.type !== 'external' && item.spaceId === parts[1]))
         .filter((item) => item.type !== 'external' || url.searchParams.get('external') !== 'false')
         .filter((item) => {
-          const timed = item.type === 'event' || (item.type === 'external' && !item.allDay)
+          const timed = item.type === 'event' || item.type === 'trip_item' || (item.type === 'external' && !item.allDay)
           const ms = timed ? Date.parse(item.start) : Date.parse(`${item.start}T00:00:00Z`)
           return ms >= fromMs && ms < toMs
         })
