@@ -72,9 +72,18 @@ Mails are plain text, localized from the recipient's `Locale` (`nl`, otherwise `
 event time shown in the event's own time zone, a link (`Accounts:WebBaseUrl` plus the event, events list, memories,
 members page, or `/notifications`) and the hint that the mails can be turned off in the profile (`/profile`).
 
+## Preferences and push
+Per-category, per-channel preferences, muted spaces, quiet hours and web push are in `push-notifications.md`. In short:
+every sender goes through `NotificationPlanner`, which decides per recipient whether the in-app row exists
+(`InAppHidden` rows exist only to feed email or push and are invisible in every list, count and read endpoint),
+whether an email may be queued (`EmailSuppressed`, `EmailNotBefore` for quiet hours) and whether a push is requested
+(`PushRequested`). The email job additionally skips rows with `EmailSuppressed` and rows whose `EmailNotBefore` has not
+passed.
+
 ## Account setting
 `emailNotifications` (bool, default true, also for existing users) is part of `GET/PUT /api/accounts/me`; `PUT` is
-partial, an omitted field keeps its value. The profile section of the personal data export contains it, and the export
+partial, an omitted field keeps its value. It stays in sync with the email switches of the preferences (see
+`push-notifications.md`). The profile section of the personal data export contains it, and the export
 lists the user's notifications (including `EmailSentAt`). Deleting the account deletes its notifications.
 
 ## Personal data notes
