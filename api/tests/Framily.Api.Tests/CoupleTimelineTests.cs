@@ -163,6 +163,9 @@ public sealed class CoupleTimelineTests : CoupleTestBase
         var ok = await AddEntry(world.First, world.SpaceId, extra: new { title = "Photos", date = Day(Today), kind = "Photo", mediaItemIds = new[] { mediaId, mediaId } });
         Assert.Equal([mediaId], ok.GetProperty("mediaItemIds").EnumerateArray().Select(item => item.GetGuid()));
 
+        var thumb = Assert.Single(ok.GetProperty("media").EnumerateArray());
+        Assert.Equal(mediaId, thumb.GetProperty("id").GetGuid());
+        Assert.StartsWith("http", thumb.GetProperty("thumbnailUrl").GetString());
         var unknown = await world.First.Client.PostAsJsonAsync(CoupleUrl(world.SpaceId, "/timeline"), new { title = "x", date = Day(Today), kind = "Photo", mediaItemIds = new[] { Guid.NewGuid() } });
         await AssertProblem(unknown, HttpStatusCode.BadRequest, "validation_failed", "mediaItemIds");
 

@@ -14,7 +14,7 @@ public sealed record CreateSpaceInviteRequest(int? MaxUses, int? ExpiresInDays);
 
 public sealed record MemberPreview(Guid UserId, string DisplayName, bool HasAvatar);
 
-public sealed record SpaceSummary(Guid Id, string Name, string Type, int MemberCount, string MyRole, IReadOnlyList<MemberPreview> MemberPreview, DateTimeOffset? ArchivedAt = null);
+public sealed record SpaceSummary(Guid Id, string Name, string Type, int MemberCount, string MyRole, IReadOnlyList<MemberPreview> MemberPreview, DateTimeOffset? ArchivedAt = null, string Status = "Active");
 
 public sealed record SpaceModuleState(string Key, bool Enabled);
 
@@ -27,7 +27,8 @@ public sealed record SpaceDetail(
     string MyRole,
     int MemberCount,
     IReadOnlyList<SpaceModuleState> Modules,
-    DateTimeOffset? ArchivedAt = null);
+    DateTimeOffset? ArchivedAt = null,
+    string Status = "Active");
 
 public sealed record SpaceMemberResponse(Guid UserId, string DisplayName, bool HasAvatar, string Role, DateTimeOffset JoinedAt);
 

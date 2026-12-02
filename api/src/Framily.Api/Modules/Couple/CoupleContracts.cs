@@ -25,6 +25,8 @@ public sealed record RelationshipInfo(
     int? DaysTogether,
     MemberAuthor? Partner);
 
+public sealed record MediaThumbnail(Guid Id, string? ThumbnailUrl);
+
 public sealed record TimelineEntryView(
     Guid Id,
     Guid SpaceId,
@@ -33,6 +35,7 @@ public sealed record TimelineEntryView(
     DateOnly Date,
     string Kind,
     IReadOnlyList<Guid> MediaItemIds,
+    IReadOnlyList<MediaThumbnail> Media,
     MemberAuthor CreatedBy,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
@@ -49,6 +52,7 @@ public sealed record TimelineEntryItem(
     DateOnly Date,
     string Kind,
     IReadOnlyList<Guid> MediaItemIds,
+    IReadOnlyList<MediaThumbnail> Media,
     MemberAuthor CreatedBy,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
@@ -71,6 +75,7 @@ public sealed record DateNightIdeaView(
     string? Notes,
     string? Location,
     long? EstimatedCostCents,
+    string Currency,
     string Status,
     DateTimeOffset? PlannedFor,
     Guid? EventId,

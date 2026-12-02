@@ -1,11 +1,14 @@
 using Framily.Api.Modules.Calendar;
 using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Persistence;
+using Framily.Api.Modules.Memories;
+using Framily.Api.Shared.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Framily.Api.Modules.Couple;
 
-public sealed class CoupleViews(FramilyDbContext db, MemberAuthors authors, CoupleNoteVault vault, TimeProvider clock)
+public sealed class CoupleViews(FramilyDbContext db, MemberAuthors authors, CoupleNoteVault vault, IMediaStorage storage, IOptions<StorageOptions> storageOptions, TimeProvider clock)
 {
     public async Task<RelationshipInfo> InfoAsync(Guid spaceId, Guid viewerId, CancellationToken cancellationToken)
     {
@@ -42,8 +45,23 @@ public sealed class CoupleViews(FramilyDbContext db, MemberAuthors authors, Coup
         }
 
         var author = await authors.ResolveAsync(spaceId, rows.Select(row => row.CreatedById), cancellationToken);
+        var mediaIds = rows.SelectMany(row => row.MediaItemIds).Distinct().ToList();
+        var thumbs = mediaIds.Count == 0
+            ? []
+            : (await db.MediaItems
+                .AsNoTracking()
+                .Where(item => item.SpaceId == spaceId && item.DeletedAt == null && mediaIds.Contains(item.Id))
+                .Select(item => new { item.Id, item.Kind, item.Key, item.ThumbnailKey })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(
+                item => item.Id,
+                item =>
+                {
+                    var key = item.ThumbnailKey ?? (item.Kind == MediaKind.Image ? item.Key : null);
+                    return new MediaThumbnail(item.Id, key is null ? null : storage.CreateDownloadUrl(key, storageOptions.Value.DownloadUrlLifetime).ToString());
+                });
         return rows.Select(row => new TimelineEntryView(
-                row.Id, row.SpaceId, row.Title, row.Body, row.Date, row.Kind.ToString(), row.MediaItemIds,
+                row.Id, row.SpaceId, row.Title, row.Body, row.Date, row.Kind.ToString(), row.MediaItemIds, row.MediaItemIds.Select(id => thumbs.GetValueOrDefault(id, new MediaThumbnail(id, null))).ToList(),
                 author(row.CreatedById), row.CreatedAt, row.UpdatedAt, true))
             .ToList();
     }
@@ -91,6 +109,7 @@ public sealed class CoupleViews(FramilyDbContext db, MemberAuthors authors, Coup
             row.Notes,
             row.Location,
             row.EstimatedCostCents,
+            "EUR",
             status.ToString(),
             reverted ? null : row.PlannedFor,
             reverted ? null : row.EventId,
@@ -119,6 +138,6 @@ public sealed class CoupleViews(FramilyDbContext db, MemberAuthors authors, Coup
         }
 
         var author = await authors.ResolveAsync(spaceId, rows.Select(row => row.AuthorId), cancellationToken);
-        return rows.Select(row => Note(row, viewerId, row.Visibility == NoteVisibility.Shared ? author(row.AuthorId) : null)).ToList();
+        return rows.Select(row => Note(row, viewerId, author(row.AuthorId))).ToList();
     }
 }

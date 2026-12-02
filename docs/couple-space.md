@@ -13,14 +13,14 @@ The `couple` module adds a relationship hub to spaces of type `Couple`: together
 
 - `PUT /couple` replaces `startDate` (`YYYY-MM-DD`, from 1900-01-01 up to today) and `nickname` (max 40). A missing or null field clears it. The partner gets `couple.info_updated` only when a value changed.
 - Setting the start date creates exactly one Calendar `ImportantDate` (title `Anniversary`, kind `Anniversary`, yearly, reminder 7 days before). Its id is kept on `couple_infos.AnniversaryDateId`. Changing the date updates that row, clearing the date soft deletes it. That is how the anniversary reaches the calendar, the personal calendar, the ICS feed and the Calendar reminder job without duplicating anything.
-- Milestones are computed, never stored: 100, 200, 365, 500, 1000 and 2000 days after the start date plus every yearly anniversary (1 to 100 years). A day mark that falls on the same date as a yearly anniversary is shown once, as the anniversary. In practice `days-365` therefore only appears when a leap day lies between start and the first anniversary. A start on 29 February has its anniversary on 28 February in common years.
+- Milestones are computed, never stored: 100, 200, 365, 500, 1000 and 2000 days after the start date plus every yearly anniversary (1 to 100 years). Keys are `days-N` and `years-N`; `label` is an English fallback, clients localise from the key. A day mark that falls on the same date as a yearly anniversary is shown once, as the anniversary. In practice `days-365` therefore only appears when a leap day lies between start and the first anniversary. A start on 29 February has its anniversary on 28 February in common years.
 - `milestones` in the response lists every reached milestone followed by the next three upcoming ones. A milestone dated today counts as reached with `daysUntil: 0`.
 - `couple.milestone_upcoming` is sent to both partners 7 days, 1 day and 0 days before each day-based milestone (yearly anniversaries are covered by the calendar reminder of the Anniversary date). The `CoupleReminderJob` runs on the same schedule as the calendar reminders (`Calendar:RemindersCron`, `Calendar:RemindersEnabled`). It is idempotent through `calendar_reminder_logs` (kind `milestone`, target = the space id, `OccursOn` = the milestone date). Archived spaces and spaces with the module switched off are skipped.
 
 ## Timeline (#98)
 
 - Entries have title (1 to 100), body (max 2000), a date, a kind (`Moment`, `Trip`, `Milestone`, `Photo`, `Note`) and up to 10 Memories `MediaItem` ids that must exist in the same space and not be deleted.
-- Either partner can edit or delete any entry. Delete is a soft delete.
+- Entries return `mediaItemIds` and `media: [{id, thumbnailUrl}]` (signed thumbnail URL like Memories, the image itself when no thumbnail exists, null for videos without one). Either partner can edit or delete any entry. Delete is a soft delete.
 - The list is keyset paged (newest date first, ties by id). `?include=milestones` returns a merged feed: items carry `type: "entry"` or `type: "milestone"`. Reached milestones are placed by date and each milestone appears on exactly one page.
 - `couple.timeline_added` goes to the partner. For entries of kind `Note` the payload carries no title.
 
@@ -42,7 +42,7 @@ The partner can never learn that a `Mine` note exists. This is enforced in one p
 
 ## Date nights and the shared calendar (#100)
 
-- Ideas have status `Idea`, `Planned` or `Done`. `POST .../plan` creates a normal Events module event in the space (end = start + `durationMinutes`, default 120, 15 to 1440), marks both members as Going, links `eventId` and notifies the partner with the usual `event.invited`. `POST .../done` records an optional rating of 1 to 5.
+- Ideas carry `currency` (always `EUR`) next to `estimatedCostCents`. Ideas have status `Idea`, `Planned` or `Done`. `POST .../plan` creates a normal Events module event in the space (end = start + `durationMinutes`, default 120, 15 to 1440), marks both members as Going, links `eventId` and notifies the partner with the usual `event.invited`. `POST .../done` records an optional rating of 1 to 5.
 - The linked event is the source of truth. When it is deleted the idea is reported as `Idea` again with `eventId` and `plannedFor` null (computed when reading, no write needed), and it can be planned again.
 - `GET .../date-nights/random` returns a random idea or 204. Date night events appear in the existing space calendar as events.
 
@@ -54,7 +54,7 @@ The partner can never learn that a `Mine` note exists. This is enforced in one p
 
 - A Couple space has exactly two members. A third person joining gets 409 `couple_full`.
 - A person can be an active partner in one Couple space only. Creating or joining a second one answers 409 `already_in_couple`. A space that is archived does not count.
-- Archive: `spaces.ArchivedAt`. An archived space is read-only for every module. The `SpaceAccessFilter` answers 409 `space_archived` to every non-GET/HEAD request, except endpoints marked `AllowWhenArchived` (leaving a space and deleting your own note). Archived spaces also refuse new members (the invite is reported as invalid). `archivedAt` is part of the space detail and summaries.
+- Archive: `spaces.ArchivedAt`. An archived space is read-only for every module. The `SpaceAccessFilter` answers 409 `space_archived` to every non-GET/HEAD request, except endpoints marked `AllowWhenArchived` (leaving a space and deleting your own note). Archived spaces also refuse new members (the invite is reported as invalid). `archivedAt` and `status` (`Active` or `Archived`) are part of the space detail and summaries.
 - The space is archived when a partner leaves, is removed, deletes the account, or ends the relationship (`POST /couple/end`, either partner, no body). The other partner gets `couple.ended` (neutral text, no name). The shared Anniversary date is soft deleted so it disappears from calendars and feeds.
 - What the remaining partner can do: read everything, export their own data through the account export, and leave. Leaving as the last member deletes the space and its content. An Owner may leave an archived space without transferring ownership first. There is no separate "delete space" route on purpose: deleting would also destroy the other partner's private notes before they could export them.
 - After the space is archived both people can start or join a new Couple space.

@@ -30,6 +30,7 @@ public sealed class CoupleDateNightTests : CoupleTestBase
         Assert.Equal("Park", idea.GetProperty("location").GetString());
         Assert.Equal(2500, idea.GetProperty("estimatedCostCents").GetInt64());
         Assert.Equal("Idea", idea.GetProperty("status").GetString());
+        Assert.Equal("EUR", idea.GetProperty("currency").GetString());
         Assert.Equal(JsonValueKind.Null, idea.GetProperty("plannedFor").ValueKind);
         Assert.Equal(JsonValueKind.Null, idea.GetProperty("eventId").ValueKind);
         Assert.Equal(JsonValueKind.Null, idea.GetProperty("rating").ValueKind);

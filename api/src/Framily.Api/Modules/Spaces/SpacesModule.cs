@@ -80,7 +80,7 @@ public sealed class SpacesModule : FramilyModule
         var space = await db.Spaces.AsNoTracking().FirstAsync(candidate => candidate.Id == spaceId, cancellationToken);
         var count = await db.SpaceMembers.CountAsync(member => member.SpaceId == spaceId, cancellationToken);
         var modules = await ModuleStatesAsync(db, spaceId, space.Type, cancellationToken);
-        return new SpaceDetail(space.Id, space.Name, space.Description, space.Type.ToString(), space.CreatedAt, myRole.ToString(), count, modules, space.ArchivedAt);
+        return new SpaceDetail(space.Id, space.Name, space.Description, space.Type.ToString(), space.CreatedAt, myRole.ToString(), count, modules, space.ArchivedAt, space.ArchivedAt is null ? "Active" : "Archived");
     }
 
     private static async Task<List<SpaceSummary>> SummariesAsync(FramilyDbContext db, Guid userId, Guid? onlySpaceId, CancellationToken cancellationToken)
@@ -108,7 +108,7 @@ public sealed class SpacesModule : FramilyModule
                 .Join(db.Users, member => member.UserId, user => user.Id, (member, user) => new MemberPreview(user.Id, user.DisplayName, user.AvatarKey != null))
                 .Take(3)
                 .ToListAsync(cancellationToken);
-            result.Add(new SpaceSummary(row.Id, row.Name, row.Type.ToString(), counts.GetValueOrDefault(row.Id), row.Role.ToString(), preview, row.ArchivedAt));
+            result.Add(new SpaceSummary(row.Id, row.Name, row.Type.ToString(), counts.GetValueOrDefault(row.Id), row.Role.ToString(), preview, row.ArchivedAt, row.ArchivedAt is null ? "Active" : "Archived"));
         }
 
         return result;

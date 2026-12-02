@@ -15,9 +15,9 @@ public sealed class CoupleMilestoneRulesTests
 
         Assert.Equal(new DateOnly(2020, 4, 19), all.Single(item => item.Key == "days-100").Date);
         Assert.Equal(new DateOnly(2022, 10, 6), all.Single(item => item.Key == "days-1000").Date);
-        Assert.Equal(new DateOnly(2021, 1, 10), all.Single(item => item.Key == "year-1").Date);
-        Assert.Equal("1 year", all.Single(item => item.Key == "year-1").Label);
-        Assert.Equal("2 years", all.Single(item => item.Key == "year-2").Label);
+        Assert.Equal(new DateOnly(2021, 1, 10), all.Single(item => item.Key == "years-1").Date);
+        Assert.Equal("1 year", all.Single(item => item.Key == "years-1").Label);
+        Assert.Equal("2 years", all.Single(item => item.Key == "years-2").Label);
         Assert.Equal("100 days", all.Single(item => item.Key == "days-100").Label);
     }
 
@@ -28,7 +28,7 @@ public sealed class CoupleMilestoneRulesTests
         var all = CoupleMilestones.All(start, start);
 
         Assert.DoesNotContain(all, item => item.Key == "days-365");
-        Assert.Equal(new DateOnly(2022, 3, 1), all.Single(item => item.Key == "year-1").Date);
+        Assert.Equal(new DateOnly(2022, 3, 1), all.Single(item => item.Key == "years-1").Date);
         Assert.Equal(all.Count, all.Select(item => item.Date).Distinct().Count());
     }
 
@@ -37,8 +37,8 @@ public sealed class CoupleMilestoneRulesTests
     {
         var all = CoupleMilestones.All(new DateOnly(2020, 2, 29), new DateOnly(2020, 3, 1));
 
-        Assert.Equal(new DateOnly(2021, 2, 28), all.Single(item => item.Key == "year-1").Date);
-        Assert.Equal(new DateOnly(2024, 2, 29), all.Single(item => item.Key == "year-4").Date);
+        Assert.Equal(new DateOnly(2021, 2, 28), all.Single(item => item.Key == "years-1").Date);
+        Assert.Equal(new DateOnly(2024, 2, 29), all.Single(item => item.Key == "years-4").Date);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class CoupleMilestoneRulesTests
         Assert.Equal(["days-100", "days-200"], shown.Where(item => item.Reached).Select(item => item.Key));
         var upcoming = shown.Where(item => !item.Reached).ToList();
         Assert.Equal(3, upcoming.Count);
-        Assert.Equal(["days-365", "year-1", "days-500"], upcoming.Select(item => item.Key));
+        Assert.Equal(["days-365", "years-1", "days-500"], upcoming.Select(item => item.Key));
         Assert.Equal(upcoming[0].Date.DayNumber - today.DayNumber, upcoming[0].DaysUntil);
         Assert.Equal(100, shown[0].DaysFromStart);
         Assert.Null(shown[0].DaysUntil);

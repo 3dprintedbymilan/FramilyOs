@@ -166,7 +166,7 @@ public sealed partial class CoupleModule
 
         var items = new List<(DateOnly Date, int Order, object Item)>();
         items.AddRange(entries.Select(entry => (entry.Date, 1, (object)new TimelineEntryItem(
-            "entry", entry.Id, entry.SpaceId, entry.Title, entry.Body, entry.Date, entry.Kind, entry.MediaItemIds, entry.CreatedBy, entry.CreatedAt, entry.UpdatedAt, entry.CanManage))));
+            "entry", entry.Id, entry.SpaceId, entry.Title, entry.Body, entry.Date, entry.Kind, entry.MediaItemIds, entry.Media, entry.CreatedBy, entry.CreatedAt, entry.UpdatedAt, entry.CanManage))));
         var start = await db.CoupleInfos.AsNoTracking().Where(candidate => candidate.SpaceId == id).Select(candidate => candidate.StartDate).FirstOrDefaultAsync(cancellationToken);
         if (start is { } together)
         {

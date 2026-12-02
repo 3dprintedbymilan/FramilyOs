@@ -9,7 +9,7 @@ public sealed record NextAnniversaryView(DateOnly Date, int Years, int DaysUntil
 public static class CoupleMilestones
 {
     public const string DayKeyPrefix = "days-";
-    public const string YearKeyPrefix = "year-";
+    public const string YearKeyPrefix = "years-";
     public const int MaxYears = 100;
     public const int UpcomingShown = 3;
 
