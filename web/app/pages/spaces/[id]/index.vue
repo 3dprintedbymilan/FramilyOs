@@ -22,6 +22,9 @@ const modules = computed(() => (space.value ? enabledModuleKeys(space.value.modu
           <li v-for="key in modules" :key="key">
             <NuxtLink :to="`/spaces/${id}/${key}`" class="tile" data-testid="module-tile">{{ t(`nav.${key}`) }}</NuxtLink>
           </li>
+          <li v-if="modules.includes('calendar')">
+            <NuxtLink :to="`/spaces/${id}/dates`" class="tile" data-testid="dates-tile">{{ t('calendar.dates.title') }}</NuxtLink>
+          </li>
         </ul>
       </BaseCard>
 
@@ -33,6 +36,7 @@ const modules = computed(() => (space.value ? enabledModuleKeys(space.value.modu
         </BaseCard>
         <SpaceHighlights :space-id="id" :enabled="modules.includes('memories')" class="highlights" />
         <SpaceUpcomingEvents :space-id="id" :enabled="modules.includes('events')" class="upcoming" />
+        <SpaceBirthdayStrip :space-id="id" :enabled="modules.includes('calendar')" class="upcoming" />
       </div>
       <p><NuxtLink :to="`/spaces/${id}/settings`" class="tap-link">{{ t('spaces.settings.title') }}</NuxtLink></p>
     </template>
