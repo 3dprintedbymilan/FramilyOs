@@ -19,6 +19,7 @@ const form = reactive({
   locale: user.value?.locale ?? 'en',
   theme: user.value?.theme ?? 'system',
   emailNotifications: user.value?.emailNotifications ?? true,
+  shareBirthday: user.value?.shareBirthday ?? true,
 })
 const saving = ref(false)
 const saved = ref(false)
@@ -42,6 +43,7 @@ async function save() {
       const before = current ? (current as unknown as Record<string, unknown>)[key] ?? null : undefined
       if (before === undefined || before !== value) changes[key] = value
     }
+    if (form.shareBirthday !== (current?.shareBirthday ?? true)) changes.shareBirthday = form.shareBirthday
     const profile = await api.put<Profile>('/api/accounts/me', changes)
     apply(profile)
     saved.value = true
@@ -117,6 +119,25 @@ async function deleteAccount() {
       <form class="form" @submit.prevent="save">
         <BaseInput v-model="form.displayName" :label="t('auth.displayName')" :error="fields.displayName" />
         <BaseInput v-model="form.birthday" :label="t('profile.birthday')" type="date" :error="fields.birthday" />
+        <div class="switch-field">
+          <label class="switch" for="profile-share-birthday">
+            <span class="switch__text">
+              <span id="profile-share-birthday-label" class="switch__label">{{ t('profile.shareBirthday.label') }}</span>
+              <span id="profile-share-birthday-hint" class="muted">{{ t('profile.shareBirthday.hint') }}</span>
+            </span>
+            <input
+              id="profile-share-birthday"
+              v-model="form.shareBirthday"
+              type="checkbox"
+              role="switch"
+              class="switch__input"
+              data-testid="share-birthday"
+              aria-labelledby="profile-share-birthday-label"
+              aria-describedby="profile-share-birthday-hint"
+            >
+            <span class="switch__track" aria-hidden="true" />
+          </label>
+        </div>
         <div class="field">
           <label for="profile-locale">{{ t('common.language') }}</label>
           <select id="profile-locale" v-model="form.locale" class="select">
@@ -157,6 +178,8 @@ async function deleteAccount() {
         </div>
       </form>
     </BaseCard>
+
+    <CalendarFeedCard />
 
     <BaseCard>
       <h2>{{ t('profile.invites.title') }}</h2>

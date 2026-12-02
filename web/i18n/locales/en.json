@@ -75,6 +75,9 @@
       "settlementRecorded": "{fromName} paid {toName} {amount} in {spaceName}.",
       "settlementRecordedNoAmount": "{fromName} paid {toName} in {spaceName}.",
       "pollCreated": "{createdBy} started a poll in {spaceName}: “{question}”",
+      "birthdayUpcoming": "{name} has a birthday {when} in {spaceName}.",
+      "birthdayUpcomingTurning": "{name} turns {turning} {when} in {spaceName}.",
+      "dateUpcoming": "“{title}” is {when} in {spaceName}.",
       "unknown": "You have a new notification."
     }
   },
@@ -927,6 +930,10 @@
     "birthday": "Birthday",
     "save": "Save",
     "saved": "Saved",
+    "shareBirthday": {
+      "label": "Share my birthday",
+      "hint": "Members of your spaces see your birthday on the calendar and get a reminder. They never see your birth year."
+    },
     "emailNotifications": {
       "label": "Email notifications",
       "hint": "Get an email about invitations, changes and reminders."
@@ -955,6 +962,157 @@
       "action": "Delete my account",
       "confirm": "Enter your password to permanently delete your account.",
       "wrongPassword": "Password is incorrect."
+    }
+  },
+  "calendar": {
+    "turning": "turns {age}",
+    "previous": "Previous month",
+    "next": "Next month",
+    "today": "Today",
+    "loadFailed": "Could not load the calendar.",
+    "noItems": "Nothing planned on this day.",
+    "noItemsFiltered": "Nothing on this day matches your filters.",
+    "emptyTitle": "Nothing this month",
+    "emptyHint": "Events, birthdays and important dates will show up here.",
+    "monthSummary": "Nothing this month | {n} item this month | {n} items this month",
+    "dayLabel": "{date}, nothing planned | {date}, {n} item | {date}, {n} items",
+    "types": {
+      "event": "Event",
+      "birthday": "Birthday",
+      "important_date": "Important date"
+    },
+    "kinds": {
+      "Anniversary": "Anniversary",
+      "Milestone": "Milestone",
+      "Custom": "Other"
+    },
+    "filters": {
+      "label": "Show on the calendar",
+      "events": "Events",
+      "birthdays": "Birthdays",
+      "dates": "Dates",
+      "space": "Space",
+      "allSpaces": "All spaces",
+      "clear": "Clear filters"
+    },
+    "view": {
+      "label": "Calendar view",
+      "month": "Month",
+      "agenda": "Agenda"
+    },
+    "strip": {
+      "title": "Birthdays and dates",
+      "empty": "No birthdays or important dates in the next 30 days.",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "seeDates": "Important dates"
+    },
+    "dates": {
+      "title": "Important dates",
+      "intro": "Anniversaries and other dates your space wants to remember. Everyone gets a reminder.",
+      "introCouple": "Your anniversary, first date and other days that matter to the two of you.",
+      "add": "Add a date",
+      "edit": "Edit",
+      "delete": "Delete",
+      "editLabel": "Edit {title}",
+      "deleteLabel": "Delete {title}",
+      "yearly": "Repeats every year",
+      "originalDate": "Original date: {date}",
+      "addedBy": "Added by {name}",
+      "next": "Next: {date}, today | Next: {date}, in {n} day | Next: {date}, in {n} days",
+      "nextToday": "Today: {date}",
+      "created": "Date added.",
+      "updated": "Date saved.",
+      "deleted": "Date deleted.",
+      "loadFailed": "Could not load the important dates.",
+      "emptyTitle": "No important dates yet",
+      "emptyHint": "Add birthdays that are not on a profile, anniversaries and other dates to remember.",
+      "emptyTitleCouple": "No dates yet",
+      "emptyHintCouple": "Add your anniversary, your first date or any other day you want to celebrate.",
+      "deleteTitle": "Delete this date?",
+      "deleteHint": "The date and its reminders will be removed for everyone in this space.",
+      "coupleKinds": {
+        "Anniversary": "Our anniversary",
+        "Milestone": "Our milestone",
+        "Custom": "Another special day"
+      },
+      "remind": {
+        "0": "Remind on the day",
+        "1": "Remind 1 day before",
+        "7": "Remind 1 week before"
+      },
+      "form": {
+        "createTitle": "Add an important date",
+        "editTitle": "Edit important date",
+        "title": "Title",
+        "titlePlaceholder": "For example: Grandma’s 80th",
+        "titlePlaceholderCouple": "For example: Our first date",
+        "date": "Date",
+        "dateHint": "Use the original date, including the year.",
+        "kind": "Type",
+        "repeats": "Repeat every year",
+        "remind": "Reminder",
+        "notes": "Notes (optional)",
+        "save": "Save",
+        "saving": "Saving..."
+      },
+      "errors": {
+        "forbidden": "You are not allowed to change this date.",
+        "notFound": "This date no longer exists.",
+        "generic": "Something went wrong. Please try again.",
+        "title": {
+          "required": "Enter a title.",
+          "tooLong": "Use at most 80 characters.",
+          "invalid": "This title is not valid."
+        },
+        "date": {
+          "required": "Pick a date.",
+          "tooLong": "This date is not valid.",
+          "invalid": "Pick a valid date."
+        },
+        "kind": {
+          "required": "Pick a type.",
+          "tooLong": "This type is not valid.",
+          "invalid": "Pick a valid type."
+        },
+        "remindDaysBefore": {
+          "required": "Pick a reminder.",
+          "tooLong": "This reminder is not valid.",
+          "invalid": "Pick a valid reminder."
+        },
+        "notes": {
+          "required": "Enter a note.",
+          "tooLong": "Use at most 300 characters.",
+          "invalid": "These notes are not valid."
+        }
+      }
+    },
+    "feed": {
+      "title": "Calendar feed",
+      "hint": "Subscribe to your Framily events, birthdays and important dates in Apple Calendar, Google Calendar or Outlook.",
+      "loadFailed": "Could not load your calendar feed.",
+      "linkLabel": "Your private feed link",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyManual": "Press Ctrl+C or long-press to copy the selected link.",
+      "webcal": "Open in your calendar app",
+      "rotate": "Rotate link",
+      "rotateTitle": "Rotate your feed link?",
+      "rotateHint": "You get a new link and the old one stops working. Calendars that use the old link need the new one.",
+      "rotated": "You have a new link. The old one no longer works.",
+      "turnOff": "Turn off",
+      "turnOn": "Turn on calendar feed",
+      "off": "The calendar feed is off.",
+      "enabledNotice": "Calendar feed is on.",
+      "revoked": "Calendar feed turned off. The link no longer works.",
+      "actionFailed": "That did not work. Please try again.",
+      "secretWarning": "Anyone with this link can see your calendar. Keep it private.",
+      "helpTitle": "How to subscribe",
+      "helpApple": "Apple Calendar: choose File, New Calendar Subscription and paste the link, or open the calendar app link above.",
+      "helpGoogle": "Google Calendar: choose Other calendars, From URL and paste the link. Updates can take several hours.",
+      "helpOutlook": "Outlook: choose Add calendar, Subscribe from web and paste the link.",
+      "addGoogle": "Add to Google Calendar",
+      "addOutlook": "Add to Outlook"
     }
   }
 }

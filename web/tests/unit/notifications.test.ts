@@ -66,6 +66,27 @@ describe('describeNotification', () => {
     expect(describeNotification('poll.created', null, 'en').params).toEqual({ createdBy: '', question: '', spaceName: '' })
   })
 
+  it('describes birthday and date reminders with a relative day', () => {
+    const turning = describeNotification('birthday.upcoming', { name: 'Alex', daysBefore: 1, turning: 30, spaceName: 'Family' }, 'en')
+    expect(turning.key).toBe('notifications.messages.birthdayUpcomingTurning')
+    expect(render(lookup(en as Record<string, unknown>, turning.key), turning.params)).toBe('Alex turns 30 tomorrow in Family.')
+    const dutch = describeNotification('birthday.upcoming', { name: 'Alex', daysBefore: 1, turning: 30, spaceName: 'Family' }, 'nl')
+    expect(render(lookup(nl as Record<string, unknown>, dutch.key), dutch.params)).toBe('Alex wordt morgen 30 in Family.')
+    const plain = describeNotification('birthday.upcoming', { name: 'Alex', daysBefore: 7, spaceName: 'Family' }, 'en')
+    expect(plain.key).toBe('notifications.messages.birthdayUpcoming')
+    expect(render(lookup(en as Record<string, unknown>, plain.key), plain.params)).toBe('Alex has a birthday in 7 days in Family.')
+    const date = describeNotification('date.upcoming', { title: 'Anniversary', daysBefore: 0, spaceName: 'Family' }, 'en')
+    expect(render(lookup(en as Record<string, unknown>, date.key), date.params)).toBe('“Anniversary” is today in Family.')
+    expect(describeNotification('date.upcoming', { title: 'X' }, 'en').params.when).toBe('today')
+  })
+
+  it('links calendar reminders to the members and the dates', () => {
+    expect(notificationTarget({ spaceId: 's1', type: 'birthday.upcoming', payload: {} })).toBe('/spaces/s1/members')
+    expect(notificationTarget({ spaceId: 's1', type: 'date.upcoming', payload: {} })).toBe('/spaces/s1/dates')
+    expect(notificationIcon('birthday.upcoming')).toBe('cake')
+    expect(notificationIcon('date.upcoming')).toBe('heart')
+  })
+
   it('falls back to the viewer zone for an invalid time zone', () => {
     const result = describeNotification('event.invited', { ...event, timeZone: 'Not/AZone' }, 'en')
     expect(String(result.params.when)).not.toBe('')
@@ -134,6 +155,9 @@ describe('describeNotification', () => {
       'expense.added': { addedBy: 'Alex', description: 'Dinner', amountMinor: 1000, currency: 'EUR' },
       'settlement.recorded': { fromName: 'Sam', toName: 'Alex', amountMinor: 1000, currency: 'EUR' },
       'poll.created': { pollId: 'p1', question: 'Pizza?', createdBy: 'Alex' },
+      'birthday.upcoming': { name: 'Alex', daysBefore: 1, turning: 30, spaceName: 'Family' },
+      'birthday.upcoming.partial': { name: 'Alex', daysBefore: 7, spaceName: 'Family' },
+      'date.upcoming': { title: 'Anniversary', daysBefore: 0, spaceName: 'Family' },
       'poll.created.partial': {},
       'expense.added.partial': {},
       'something.else': {},
