@@ -68,7 +68,8 @@ public sealed class CalendarFeedTests : CalendarTestBase
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/calendar", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("utf-8", response.Content.Headers.ContentType?.CharSet);
-        Assert.Equal("private, max-age=300", response.Headers.CacheControl?.ToString());
+        Assert.True(response.Headers.CacheControl?.Private);
+        Assert.Equal(TimeSpan.FromSeconds(300), response.Headers.CacheControl?.MaxAge);
         Assert.StartsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n", text);
         Assert.EndsWith("END:VCALENDAR\r\n", text);
         Assert.Contains("X-WR-CALNAME:Framily\r\n", text);
