@@ -207,7 +207,14 @@ test.describe('calendar page', () => {
 
   test('is reachable from the main navigation', async ({ page }) => {
     await open(page, { path: '/' })
-    await page.getByRole('navigation', { name: 'Main navigation' }).first().getByRole('link', { name: 'Calendar' }).click()
+    const mobile = (page.viewportSize()?.width ?? 1280) < 768
+    if (mobile) {
+      await page.getByTestId('more-button').click()
+      await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Calendar' }).click()
+    }
+    else {
+      await page.getByRole('navigation', { name: 'Main navigation' }).first().getByRole('link', { name: 'Calendar' }).click()
+    }
     await expect(page).toHaveURL(/\/calendar$/)
   })
 
@@ -272,7 +279,7 @@ test.describe('important dates', () => {
   const theirs = { id: 'theirs', spaceId: 's1', title: 'Alex moved in', date: '2019-09-01', kind: 'Custom', repeatsYearly: false, remindDaysBefore: 0, notes: null, createdBy: alex.userId }
 
   test('lists dates with next occurrence and only lets the owner manage their own', async ({ page }) => {
-    await open(page, { path: '/spaces/s1/dates', seed: (m) => m.dates.push(mine, theirs) })
+    await open(page, { path: '/spaces/s1/dates', seed: (m) => m.dates.push({ ...mine }, { ...theirs }) })
     await expect(page.getByTestId('date-card')).toHaveCount(2)
     const first = page.getByTestId('date-card').first()
     await expect(first).toContainText('Our trip')
@@ -287,7 +294,7 @@ test.describe('important dates', () => {
   })
 
   test('admins can manage dates of others', async ({ page }) => {
-    await open(page, { path: '/spaces/s1/dates', role: 'Admin', seed: (m) => m.dates.push(theirs) })
+    await open(page, { path: '/spaces/s1/dates', role: 'Admin', seed: (m) => m.dates.push({ ...theirs }) })
     await expect(page.getByTestId('edit-date')).toBeVisible()
     await expect(page.getByTestId('delete-date')).toBeVisible()
   })
@@ -342,7 +349,7 @@ test.describe('important dates', () => {
   })
 
   test('edits a date with the form prefilled', async ({ page }) => {
-    const mock = await open(page, { path: '/spaces/s1/dates', seed: (m) => m.dates.push(mine) })
+    const mock = await open(page, { path: '/spaces/s1/dates', seed: (m) => m.dates.push({ ...mine }) })
     await page.getByTestId('edit-date').click()
     await expect(page.locator('#date-title')).toHaveValue('Our trip')
     await expect(page.locator('#date-date')).toHaveValue('2020-02-29')
@@ -356,7 +363,7 @@ test.describe('important dates', () => {
   })
 
   test('asks before deleting', async ({ page }) => {
-    const mock = await open(page, { path: '/spaces/s1/dates', seed: (m) => m.dates.push(mine) })
+    const mock = await open(page, { path: '/spaces/s1/dates', seed: (m) => m.dates.push({ ...mine }) })
     await page.getByTestId('delete-date').click()
     await expect(page.getByRole('dialog')).toContainText('Delete this date?')
     await page.getByTestId('cancel-delete').click()
@@ -378,7 +385,7 @@ test.describe('important dates', () => {
 
   test('fits a 375px screen with large tap targets', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
-    await open(page, { path: '/spaces/s1/dates', seed: (m) => m.dates.push(mine, theirs) })
+    await open(page, { path: '/spaces/s1/dates', seed: (m) => m.dates.push({ ...mine }, { ...theirs }) })
     await noOverflow(page)
     await tapTargetsOk(page)
     await page.getByTestId('add-date').click()
@@ -389,7 +396,7 @@ test.describe('important dates', () => {
   })
 
   test('renders in Dutch', async ({ page }) => {
-    await open(page, { path: '/spaces/s1/dates', locale: 'nl', seed: (m) => m.dates.push(mine) })
+    await open(page, { path: '/spaces/s1/dates', locale: 'nl', seed: (m) => m.dates.push({ ...mine }) })
     await expect(page.getByRole('heading', { level: 2, name: 'Belangrijke data' })).toBeVisible()
     await expect(page.getByTestId('date-next')).toHaveText(/Volgende: 28 februari 2027, over 228 dagen/)
     await page.getByTestId('add-date').click()
