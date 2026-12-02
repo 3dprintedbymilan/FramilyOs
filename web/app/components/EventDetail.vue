@@ -275,6 +275,7 @@ onMounted(() => {
             <dd data-testid="event-location">{{ event.location }}</dd>
           </div>
         </dl>
+        <CalendarBusyHint v-if="!isPast(event)" :starts-at="event.startsAt" :ends-at="event.endsAt" />
         <p class="organizer">{{ t('events.detail.organizer', { name: event.createdBy.displayName }) }}</p>
         <p v-if="event.description" class="description" data-testid="event-description">{{ event.description }}</p>
       </BaseCard>
