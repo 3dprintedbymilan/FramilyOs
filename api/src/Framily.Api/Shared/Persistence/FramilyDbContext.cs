@@ -7,6 +7,7 @@ using Framily.Api.Modules.Events;
 using Framily.Api.Modules.Expenses;
 using Framily.Api.Modules.Feed;
 using Framily.Api.Modules.Memories;
+using Framily.Api.Modules.Lists;
 using Framily.Api.Modules.Polls;
 using Framily.Api.Modules.Quotes;
 using Framily.Api.Modules.Spaces;
@@ -75,6 +76,12 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<PollOption> PollOptions => Set<PollOption>();
 
     public DbSet<PollVote> PollVotes => Set<PollVote>();
+
+    public DbSet<SharedList> Lists => Set<SharedList>();
+
+    public DbSet<SharedListItem> ListItems => Set<SharedListItem>();
+
+    public DbSet<ItemReservation> ListReservations => Set<ItemReservation>();
 
     public DbSet<Quote> Quotes => Set<Quote>();
 
