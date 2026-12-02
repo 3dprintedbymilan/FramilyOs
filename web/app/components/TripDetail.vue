@@ -2,7 +2,9 @@
 import type { Trip } from '~/utils/trips'
 import { formatDateRange, tripStatusTone } from '~/utils/trips'
 
-const props = defineProps<{ spaceId: string, tripId: string }>()
+import type { SpaceRole } from '~/utils/spaces'
+
+const props = defineProps<{ spaceId: string, tripId: string, myRole: SpaceRole }>()
 
 const route = useRoute()
 const router = useRouter()
@@ -15,7 +17,7 @@ const loading = ref(true)
 const failed = ref(false)
 const notFound = ref(false)
 
-const tabs = ['overview', 'itinerary'] as const
+const tabs = ['overview', 'itinerary', 'bookings', 'budget', 'packing'] as const
 type TabKey = (typeof tabs)[number]
 const tab = computed<TabKey>(() => (tabs as readonly string[]).includes(String(route.query.tab)) ? (route.query.tab as TabKey) : 'overview')
 
@@ -92,7 +94,10 @@ onMounted(() => {
       </nav>
 
       <TripOverview v-if="tab === 'overview'" :space-id="spaceId" :trip="trip" @updated="onUpdated" @deleted="onDeleted" />
-      <TripItinerary v-else :space-id="spaceId" :trip="trip" @changed="refresh" />
+      <TripItinerary v-else-if="tab === 'itinerary'" :space-id="spaceId" :trip="trip" @changed="refresh" />
+      <TripBookings v-else-if="tab === 'bookings'" :space-id="spaceId" :trip="trip" @changed="refresh" />
+      <TripBudget v-else-if="tab === 'budget'" :space-id="spaceId" :trip="trip" />
+      <TripPacking v-else :space-id="spaceId" :trip="trip" :my-role="myRole" @changed="refresh" />
     </template>
   </div>
 </template>

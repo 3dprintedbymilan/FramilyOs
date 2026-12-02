@@ -1,6 +1,8 @@
 import type { Page, Route } from '@playwright/test'
 import { profile } from './mockApi'
 import { alex, jamie, sam } from './mockFeed'
+import { seedList } from './mockLists'
+import type { ListsMock } from './mockLists'
 
 /*
  * Stateful fake of the Trips API (see the Trips contract): trips, participants, itinerary, bookings, budget and packing.
@@ -83,6 +85,7 @@ export interface TripsMock {
   failNextList: number
   failNextItinerary: number
   failNextReorder: number
+  failNextBudget: number
   forceError: { match: RegExp, status: number, code?: string, errors?: Record<string, string[]> } | null
   packing: PackingStore | null
 }
@@ -100,6 +103,7 @@ export function newTripsMock(myRole: TripsMock['myRole'] = 'Member', spaceId = '
     failNextList: 0,
     failNextItinerary: 0,
     failNextReorder: 0,
+    failNextBudget: 0,
     forceError: null,
     packing: null,
   }
@@ -311,6 +315,50 @@ function validateItinerary(trip: StoredTrip, body: Body): Record<string, string[
   return Object.keys(errors).length ? errors : null
 }
 
+function validateBooking(body: Body): Record<string, string[]> | null {
+  const errors: Record<string, string[]> = {}
+  const title = String(body.title ?? '').trim()
+  if (!title || title.length > 100) errors.title = ['The title must be 1 to 100 characters.']
+  if (!['Flight', 'Train', 'Hotel', 'Car', 'Activity', 'Other'].includes(body.kind)) errors.kind = ['Unknown kind.']
+  if (body.status && !['Idea', 'Booked', 'Cancelled'].includes(body.status)) errors.status = ['Unknown status.']
+  if (body.confirmationCode && String(body.confirmationCode).length > 40) errors.confirmationCode = ['The code is too long.']
+  if (body.url && !/^https:\/\//i.test(String(body.url))) errors.url = ['Only https links are allowed.']
+  if (body.costCents !== undefined && body.costCents !== null && !(Number.isInteger(body.costCents) && body.costCents >= 0)) errors.costCents = ['Enter a valid amount.']
+  if (body.startsAt && body.endsAt && body.endsAt < body.startsAt) errors.endsAt = ['The end cannot be before the start.']
+  return Object.keys(errors).length ? errors : null
+}
+
+export const packingTemplateItems: Record<string, string[]> = {
+  beach: ['Sunscreen', 'Swimsuit', 'Beach towel'],
+  city: ['Walking shoes', 'Power bank'],
+  camping: ['Tent', 'Sleeping bag'],
+  winter: ['Warm coat', 'Gloves'],
+  festival: ['Ear plugs', 'Poncho'],
+}
+
+/** Backs the packing endpoints with the lists mock, so ticking items off goes through the Lists endpoints like in the real API. */
+export function linkPacking(mock: TripsMock, listsMock: ListsMock) {
+  const owner = new Map<string, string>()
+  mock.packing = {
+    create(tripId, title, items) {
+      const list = seedList(listsMock, { title, kind: 'Packing', createdBy: jamie.userId, items })
+      owner.set(list.id, tripId)
+      const trip = mock.trips.find((entry) => entry.id === tripId)
+      trip?.packingListIds.push(list.id)
+      return { id: list.id, title: list.title }
+    },
+    lists(tripId) {
+      return listsMock.lists
+        .filter((list) => owner.get(list.id) === tripId)
+        .map((list) => ({
+          id: list.id, title: list.title, itemCount: list.items.length, doneCount: list.items.filter((item) => item.done).length, tripId,
+          items: list.items.map((item) => ({ id: item.id, done: item.done })),
+        }))
+    },
+  }
+  return { attach: (tripId: string, listId: string) => owner.set(listId, tripId) }
+}
+
 function paginate<T>(items: T[], cursor: string | null, limit: number) {
   const start = cursor ? Number(cursor) : 0
   return { items: items.slice(start, start + limit), nextCursor: start + limit < items.length ? String(start + limit) : null }
@@ -466,7 +514,86 @@ export async function mockTripsApi(page: Page, mock: TripsMock): Promise<TripsMo
       return route.fulfill({ json: itineraryView(mock, trip, item) })
     }
 
-    void action
+    if (sub === 'bookings') {
+      if (method === 'GET' && !subId) return route.fulfill({ json: trip.bookings.map((booking) => bookingView(mock, trip, booking)) })
+      if (!isParticipant(trip)) return problem(route, 403, 'forbidden')
+      if (action === 'share-expense') {
+        const target = trip.bookings.find((entry) => entry.id === subId)
+        if (!target) return problem(route, 404, 'not_found')
+        if (target.sharedExpenseId) return problem(route, 409, 'already_shared')
+        counter += 1
+        target.sharedExpenseId = `expense-${counter}`
+        return route.fulfill({ json: bookingView(mock, trip, target) })
+      }
+      if (!subId) {
+        const errors = validateBooking(body!)
+        if (errors) return problem(route, 400, 'validation_failed', errors)
+        counter += 1
+        const created: StoredBooking = {
+          id: `${trip.id}-nb${counter}`, kind: body!.kind, title: String(body!.title).trim(), provider: body!.provider ?? null, confirmationCode: body!.confirmationCode ?? null,
+          startsAt: body!.startsAt ?? null, endsAt: body!.endsAt ?? null, location: body!.location ?? null, url: body!.url ?? null, costCents: body!.costCents ?? null,
+          currency: body!.currency ?? trip.currency, paidBy: body!.paidByUserId ?? null, sharedExpenseId: null, notes: body!.notes ?? null, status: body!.status ?? 'Idea', createdBy: profile.id,
+        }
+        trip.bookings.push(created)
+        return route.fulfill({ status: 201, json: bookingView(mock, trip, created) })
+      }
+      const booking = trip.bookings.find((entry) => entry.id === subId)
+      if (!booking) return problem(route, 404, 'not_found')
+      if (method === 'DELETE') {
+        trip.bookings = trip.bookings.filter((entry) => entry !== booking)
+        return route.fulfill({ status: 204 })
+      }
+      const errors = validateBooking(body!)
+      if (errors) return problem(route, 400, 'validation_failed', errors)
+      Object.assign(booking, {
+        kind: body!.kind, title: String(body!.title).trim(), provider: body!.provider ?? null, confirmationCode: body!.confirmationCode ?? null, startsAt: body!.startsAt ?? null,
+        endsAt: body!.endsAt ?? null, location: body!.location ?? null, url: body!.url ?? null, costCents: body!.costCents ?? null, paidBy: body!.paidByUserId ?? null,
+        notes: body!.notes ?? null, status: body!.status ?? booking.status,
+      })
+      return route.fulfill({ json: bookingView(mock, trip, booking) })
+    }
+
+    if (sub === 'budget') {
+      if (mock.failNextBudget > 0) {
+        mock.failNextBudget -= 1
+        return problem(route, 500)
+      }
+      const active = trip.bookings.filter((booking) => booking.status !== 'Cancelled' && booking.costCents)
+      const kinds = new Map<string, number>()
+      const people = new Map<string, number>()
+      for (const booking of active) {
+        kinds.set(booking.kind, (kinds.get(booking.kind) ?? 0) + booking.costCents!)
+        if (booking.paidBy) people.set(booking.paidBy, (people.get(booking.paidBy) ?? 0) + booking.costCents!)
+      }
+      const total = spent(trip)
+      return route.fulfill({
+        json: {
+          budgetCents: trip.budgetCents,
+          spentCents: total,
+          byKind: [...kinds.entries()].map(([kind, cents]) => ({ kind, cents })),
+          byPerson: [...people.entries()].map(([userId, paidCents]) => ({ user: author(mock, userId), paidCents })),
+          remainingCents: trip.budgetCents === null ? null : trip.budgetCents - total,
+        },
+      })
+    }
+
+    if (sub === 'packing') {
+      const store = mock.packing
+      if (!store) return problem(route, 404, 'not_found')
+      if (method === 'GET') return route.fulfill({ json: store.lists(trip.id) })
+      if (!isParticipant(trip)) return problem(route, 403, 'forbidden')
+      if (subId === 'from-template') {
+        const items = packingTemplateItems[String(body!.template)]
+        if (!items) return problem(route, 400, 'validation_failed', { template: ['Unknown template.'] })
+        const created = store.create(trip.id, `${String(body!.template)[0]!.toUpperCase()}${String(body!.template).slice(1)} packing list`, items)
+        return route.fulfill({ status: 201, json: store.lists(trip.id).find((list) => list.id === created.id) })
+      }
+      const title = String(body!.title ?? '').trim()
+      if (!title || title.length > 80) return problem(route, 400, 'validation_failed', { title: ['The title must be 1 to 80 characters.'] })
+      const created = store.create(trip.id, title, [])
+      return route.fulfill({ status: 201, json: store.lists(trip.id).find((list) => list.id === created.id) })
+    }
+
     return problem(route, 404, 'not_found')
   })
   return mock

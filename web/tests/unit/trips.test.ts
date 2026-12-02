@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import en from '../../i18n/locales/en.json'
 import nl from '../../i18n/locales/nl.json'
 import {
+  bookingToForm, budgetProgress, buildBookingBody, emptyBookingForm, formatBookingWhen, mapBookingServerFields, maskCode, normalizeBudget, normalizePacking, shareOfMax, validateBookingForm,
   buildItineraryBody, buildTripBody, defaultTripForm, emptyItineraryForm, formatDateRange, isParticipant, mergeDays, normalizeTime, sortDayItems,
   splitTrips, tripCountdown, tripDayKeys, tripErrorKey, tripLength, validateItineraryForm, validateTripForm,
 } from '../../app/utils/trips'
@@ -127,6 +128,68 @@ describe('itinerary', () => {
     expect(sortDayItems(items).map((entry) => entry.id)).toEqual(['a', 'b', 'd', 'c'])
     const days = mergeDays(['2026-08-01', '2026-08-02'], [{ day: '2026-08-02', items: [item('x', { day: '2026-08-02' })] }, { day: '2026-07-31', items: [item('y', { day: '2026-07-31' })] }])
     expect(days.map((entry) => [entry.day, entry.items.length])).toEqual([['2026-07-31', 1], ['2026-08-01', 0], ['2026-08-02', 1]])
+  })
+})
+
+describe('bookings', () => {
+  const form = (extra = {}) => ({ ...emptyBookingForm(), title: 'Hotel', ...extra })
+
+  it('validates title, code, link, dates and cost', () => {
+    expect(validateBookingForm(form(), 'en', 'Europe/Brussels')).toEqual({})
+    expect(validateBookingForm(form({ title: '' }), 'en').title).toBe('trips.bookings.validation.titleRequired')
+    expect(validateBookingForm(form({ confirmationCode: 'x'.repeat(41) }), 'en').confirmationCode).toBe('trips.bookings.validation.codeTooLong')
+    expect(validateBookingForm(form({ url: 'http://x.test' }), 'en').url).toBe('trips.bookings.validation.urlInvalid')
+    expect(validateBookingForm(form({ cost: 'abc' }), 'en').cost).toBe('trips.bookings.validation.costInvalid')
+    expect(validateBookingForm(form({ startsAt: '2026-08-02T10:00', endsAt: '2026-08-02T09:00' }), 'en', 'Europe/Brussels').endsAt).toBe('trips.bookings.validation.endBeforeStart')
+    expect(validateBookingForm(form({ startsAt: 'nope' }), 'en').startsAt).toBe('trips.bookings.validation.dateInvalid')
+  })
+
+  it('converts local times to UTC and the cost to cents, and back for editing', () => {
+    const body = buildBookingBody(form({ startsAt: '2026-08-02T09:00', cost: '45,50', paidByUserId: 'u1', confirmationCode: ' AB1 ' }), 'nl-NL', 'Europe/Brussels')
+    expect(body).toMatchObject({ startsAt: '2026-08-02T07:00:00.000Z', endsAt: null, costCents: 4550, paidByUserId: 'u1', confirmationCode: 'AB1', currency: 'EUR', status: 'Idea' })
+    const again = bookingToForm({
+      id: 'b', tripId: 't', kind: 'Hotel', title: 'Hotel', provider: null, confirmationCode: 'AB1', startsAt: '2026-08-02T07:00:00.000Z', endsAt: null, location: null, url: null,
+      costCents: 4550, currency: 'EUR', paidBy: author, sharedExpenseId: null, notes: null, status: 'Booked', createdBy: author, createdAt: '',
+    }, 'en', 'Europe/Brussels')
+    expect(again).toMatchObject({ startsAt: '2026-08-02T09:00', cost: '45.50', paidByUserId: 'u1', status: 'Booked' })
+  })
+
+  it('maps server fields and masks codes', () => {
+    expect(mapBookingServerFields({ costCents: 'bad', title: 'short' })).toEqual({ cost: 'bad', title: 'short' })
+    expect(maskCode('ABC123XY')).toBe('••••XY')
+    expect(maskCode('A')).toBe('••••A')
+  })
+
+  it('formats when a booking happens', () => {
+    expect(formatBookingWhen({ startsAt: null, endsAt: null }, 'en-GB')).toBe('')
+    expect(formatBookingWhen({ startsAt: '2026-08-02T07:00:00Z', endsAt: null }, 'en-GB', 'Europe/Brussels')).toMatch(/2 Aug 2026.*09:00/)
+  })
+})
+
+describe('budget', () => {
+  it('computes progress, remaining and overspending', () => {
+    expect(budgetProgress(42_000, 100_000)).toEqual({ percent: 42, over: false, remainingCents: 58_000, overCents: 0 })
+    expect(budgetProgress(120_000, 100_000)).toEqual({ percent: 100, over: true, remainingCents: -20_000, overCents: 20_000 })
+    expect(budgetProgress(500, null)).toEqual({ percent: 0, over: false, remainingCents: null, overCents: 0 })
+    expect(budgetProgress(0, 0).over).toBe(false)
+  })
+
+  it('normalizes the budget response, biggest first, and scales share bars', () => {
+    const budget = normalizeBudget({ budgetCents: 1000, spentCents: 400, byKind: [{ kind: 'Car', cents: 100 }, { kind: 'Hotel', cents: 300 }], byPerson: [] })
+    expect(budget.byKind.map((row) => row.kind)).toEqual(['Hotel', 'Car'])
+    expect(budget.remainingCents).toBe(600)
+    expect(normalizeBudget(null)).toMatchObject({ budgetCents: null, spentCents: 0, remainingCents: null })
+    expect(shareOfMax(300, [300, 100])).toBe(100)
+    expect(shareOfMax(100, [300, 100])).toBe(33)
+    expect(shareOfMax(0, [])).toBe(0)
+  })
+})
+
+describe('packing', () => {
+  it('accepts a plain array or a page and counts items when counts are missing', () => {
+    expect(normalizePacking([{ id: 'l1', title: 'Clothes', itemCount: 3, doneCount: 1 }])).toEqual([{ id: 'l1', title: 'Clothes', itemCount: 3, doneCount: 1, tripId: null }])
+    expect(normalizePacking({ items: [{ id: 'l2', title: 'Bag', items: [{ done: true }, { done: false }] }] })).toEqual([{ id: 'l2', title: 'Bag', itemCount: 2, doneCount: 1, tripId: null }])
+    expect(normalizePacking(null)).toEqual([])
   })
 })
 

@@ -6,7 +6,7 @@ const tripId = String(route.params.tripId)
 </script>
 
 <template>
-  <ModuleShell v-slot="{ spaceId }" module="trips">
-    <TripDetail :space-id="spaceId" :trip-id="tripId" />
+  <ModuleShell v-slot="{ space, spaceId }" module="trips">
+    <TripDetail :space-id="spaceId" :trip-id="tripId" :my-role="space.myRole" />
   </ModuleShell>
 </template>

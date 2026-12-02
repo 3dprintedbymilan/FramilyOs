@@ -1453,7 +1453,11 @@
       "deleteFailed": "De reis kon niet worden verwijderd.",
       "itemSaveFailed": "Het item kon niet worden opgeslagen.",
       "itemDeleteFailed": "Het item kon niet worden verwijderd.",
-      "reorderFailed": "Het item kon niet worden verplaatst."
+      "reorderFailed": "Het item kon niet worden verplaatst.",
+    "bookingSaveFailed": "De boeking kon niet worden opgeslagen.",
+    "bookingDeleteFailed": "De boeking kon niet worden verwijderd.",
+    "shareFailed": "De boeking kon niet als uitgave worden gedeeld.",
+    "packingFailed": "De paklijst kon niet worden aangemaakt."
     },
     "itinerary": {
       "loadFailed": "Het programma kon niet worden geladen.",
@@ -1511,6 +1515,113 @@
         "locationTooLong": "De locatie mag maximaal 150 tekens zijn.",
         "notesTooLong": "De notities mogen maximaal 1000 tekens zijn.",
         "urlInvalid": "Alleen https-links zijn toegestaan."
+      }
+    },
+    "bookings": {
+      "title": "Boekingen",
+      "addBooking": "Boeking toevoegen",
+      "add": "Boeking toevoegen",
+      "readOnly": "Doe mee met de reis om boekingen toe te voegen of te wijzigen.",
+      "loadFailed": "De boekingen konden niet worden geladen.",
+      "emptyTitle": "Nog geen boekingen",
+      "emptyHint": "Bewaar vluchten, hotels en tickets bij elkaar, ook ideeën.",
+      "kinds": {
+        "Flight": "Vlucht",
+        "Train": "Trein",
+        "Hotel": "Hotel",
+        "Car": "Auto",
+        "Activity": "Activiteit",
+        "Other": "Overig"
+      },
+      "status": {
+        "Idea": "Idee",
+        "Booked": "Geboekt",
+        "Cancelled": "Geannuleerd"
+      },
+      "sharedBadge": "Gedeeld als uitgave",
+      "paidBy": "betaald door {name}",
+      "codeLabel": "Bevestigingscode",
+      "revealCode": "Code tonen",
+      "hideCode": "Code verbergen",
+      "revealCodeLabel": "De bevestigingscode van {item} tonen",
+      "hideCodeLabel": "De bevestigingscode van {item} verbergen",
+      "codeParticipantsOnly": "Bevestigingscodes zijn alleen zichtbaar voor mensen die meegaan.",
+      "share": "Delen als uitgave",
+      "shareLabel": "{item} delen als uitgave",
+      "shareConfirm": "{amount} als uitgave toevoegen, gelijk verdeeld over {n} deelnemers?",
+      "shareAction": "Uitgave delen",
+      "openExpense": "Uitgaven openen",
+      "announceAdded": "{item} toegevoegd.",
+      "announceSaved": "{item} opgeslagen.",
+      "announceDeleted": "{item} verwijderd.",
+      "announceShared": "{item} gedeeld als uitgave.",
+      "form": {
+        "kind": "Soort",
+        "title": "Titel",
+        "provider": "Aanbieder (optioneel)",
+        "status": "Status",
+        "code": "Bevestigingscode (optioneel)",
+        "codeHint": "Alleen mensen die meegaan kunnen hem zien.",
+        "startsAt": "Begint (optioneel)",
+        "endsAt": "Eindigt (optioneel)",
+        "location": "Locatie (optioneel)",
+        "url": "Link (optioneel, https)",
+        "cost": "Kosten in {currency} (optioneel)",
+        "paidBy": "Betaald door",
+        "nobody": "Nog niemand",
+        "notes": "Notities (optioneel)"
+      },
+      "validation": {
+        "titleRequired": "Geef de boeking een titel.",
+        "titleTooLong": "De titel mag maximaal 100 tekens zijn.",
+        "providerTooLong": "De aanbieder mag maximaal 100 tekens zijn.",
+        "codeTooLong": "De code mag maximaal 40 tekens zijn.",
+        "locationTooLong": "De locatie mag maximaal 150 tekens zijn.",
+        "notesTooLong": "De notities mogen maximaal 1000 tekens zijn.",
+        "urlInvalid": "Alleen https-links zijn toegestaan.",
+        "dateInvalid": "Vul een geldige datum en tijd in.",
+        "endBeforeStart": "Het einde kan niet voor het begin liggen.",
+        "costInvalid": "Vul een geldig bedrag in."
+      }
+    },
+    "budget": {
+      "title": "Budget",
+      "progressLabel": "Budget gebruikt",
+      "spentOf": "{spent} van {budget} uitgegeven ({percent}%)",
+      "noBudgetSpent": "Tot nu toe {spent} uitgegeven",
+      "remaining": "{amount} over",
+      "over": "{amount} boven budget",
+      "setBudgetHint": "Stel een budget in door de reis te bewerken om te zien hoeveel er over is.",
+      "loadFailed": "Het budget kon niet worden geladen.",
+      "emptyTitle": "Nog niets uitgegeven",
+      "emptyHint": "Voeg boekingen met kosten toe om het budget te zien vullen. Geannuleerde boekingen tellen niet mee.",
+      "byKind": "Per soort",
+      "byPerson": "Wie betaalde",
+      "paid": "{amount} betaald"
+    },
+    "packing": {
+      "loadFailed": "De paklijsten konden niet worden geladen.",
+      "readOnly": "Doe mee met de reis om paklijsten toe te voegen of te wijzigen.",
+      "newLabel": "Nieuwe paklijst",
+      "create": "Lijst toevoegen",
+      "templateLabel": "Begin met een sjabloon",
+      "useTemplate": "Sjabloon gebruiken",
+      "templateHint": "Sjablonen voegen een kant-en-klare lijst in jouw taal toe die je kunt aanpassen.",
+      "emptyTitle": "Nog geen paklijsten",
+      "emptyHint": "Maak een lijst of begin met een sjabloon.",
+      "listsLabel": "Paklijsten",
+      "announceDeleted": "Paklijst verwijderd.",
+      "announceCreated": "{title} aangemaakt.",
+      "templates": {
+        "beach": "Strand",
+        "city": "Stedentrip",
+        "camping": "Kamperen",
+        "winter": "Winter",
+        "festival": "Festival"
+      },
+      "validation": {
+        "titleRequired": "Geef de lijst een titel.",
+        "titleTooLong": "De titel mag maximaal 80 tekens zijn."
       }
     }
   },
