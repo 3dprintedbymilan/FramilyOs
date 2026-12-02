@@ -18,7 +18,10 @@ public sealed record CalendarItem(
     string? MyRsvp,
     int? Turning,
     string? Kind,
-    Guid? UserId);
+    Guid? UserId,
+    Guid? ConnectionId = null,
+    string? CalendarName = null,
+    string? Location = null);
 
 public sealed record CalendarSpace(Guid Id, string Name, bool EventsEnabled, bool DatesEnabled);
 
@@ -75,9 +78,44 @@ public sealed class CalendarQueries(FramilyDbContext db)
             .ToListAsync(cancellationToken);
 
     public async Task<List<CalendarItem>> ItemsAsync(
-        Guid viewerId, IReadOnlyList<CalendarSpace> spaces, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+        Guid viewerId, IReadOnlyList<CalendarSpace> spaces, DateOnly from, DateOnly to, CancellationToken cancellationToken, bool includeExternal = false)
     {
         var items = new List<(DateTimeOffset SortKey, CalendarItem Item)>();
+        if (includeExternal)
+        {
+            var windowStart = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            var windowEnd = new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            var imported = await db.ExternalEvents
+                .AsNoTracking()
+                .Where(item => item.UserId == viewerId && item.StartsAt < windowEnd && (item.EndsAt > windowStart || item.StartsAt >= windowStart))
+                .OrderBy(item => item.StartsAt)
+                .ThenBy(item => item.Id)
+                .Take(CalendarRules.MaxRangeEvents)
+                .ToListAsync(cancellationToken);
+            foreach (var item in imported)
+            {
+                var firstDay = DateOnly.FromDateTime(item.StartsAt.UtcDateTime);
+                var exclusiveEnd = DateOnly.FromDateTime(item.EndsAt.UtcDateTime);
+                items.Add((item.StartsAt, new CalendarItem(
+                    CalendarRules.ItemTypes.External,
+                    item.Id,
+                    Guid.Empty,
+                    "",
+                    item.Title,
+                    item.AllDay ? FormatDay(firstDay) : FormatInstant(item.StartsAt),
+                    item.AllDay ? FormatDay(exclusiveEnd <= firstDay ? firstDay.AddDays(1) : exclusiveEnd) : FormatInstant(item.EndsAt),
+                    item.AllDay,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    item.ConnectionId,
+                    item.CalendarName,
+                    item.Location)));
+            }
+        }
+
         var names = spaces.ToDictionary(space => space.Id, space => space.Name);
 
         var eventSpaceIds = spaces.Where(space => space.EventsEnabled).Select(space => space.Id).ToList();

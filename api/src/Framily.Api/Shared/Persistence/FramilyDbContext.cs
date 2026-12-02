@@ -28,6 +28,8 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
 
     public DbSet<CalendarSyncMap> CalendarSyncMaps => Set<CalendarSyncMap>();
 
+    public DbSet<ExternalEvent> ExternalEvents => Set<ExternalEvent>();
+
     public DbSet<CalendarOAuthState> CalendarOAuthStates => Set<CalendarOAuthState>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();

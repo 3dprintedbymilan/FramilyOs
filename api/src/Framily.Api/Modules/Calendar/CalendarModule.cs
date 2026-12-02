@@ -266,7 +266,7 @@ public sealed class CalendarModule : FramilyModule
     }
 
     private static async Task<IResult> MyCalendarAsync(
-        string? from, string? to, HttpContext http, CalendarQueries queries, TimeProvider clock, CancellationToken ct)
+        string? from, string? to, bool? external, HttpContext http, CalendarQueries queries, TimeProvider clock, CancellationToken ct)
     {
         var userId = CurrentUserId(http);
         var (start, end, error) = ParseRange(from, to, clock);
@@ -276,7 +276,9 @@ public sealed class CalendarModule : FramilyModule
         }
 
         var spaces = await queries.SpacesAsync(userId, null, ct);
-        return Results.Ok(new CalendarResponse(await queries.ItemsAsync(userId, spaces, start, end, ct)));
+        var items = await queries.ItemsAsync(userId, spaces, start, end, ct, external ?? true);
+        http.Response.Headers.CacheControl = "private, no-store";
+        return Results.Ok(new CalendarResponse(items));
     }
 
     public static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
