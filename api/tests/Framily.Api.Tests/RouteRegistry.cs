@@ -137,6 +137,8 @@ public static class RouteRegistry
 
         Anonymous("GET", "/api/calendar/feed/{token}.ics", "Calendar subscription feed for Apple, Google and Outlook, which cannot send cookies; the 32-byte random token is the credential, only its SHA-256 hash is stored, unknown or revoked tokens answer a bare 404.", rateLimited: true),
 
+        Anonymous("GET", "/api/calendar/connections/{provider}/callback", "OAuth callback of Google and Microsoft; the browser returns here from the provider with a single-use, 10 minute state that is bound to the user and checked against the current session cookie; every failure only redirects to /profile?calendar=error and reveals nothing.", rateLimited: true),
+
         SignedIn("POST", "/api/accounts/logout"),
         SignedIn("GET", "/api/accounts/me"),
         SignedIn("PUT", "/api/accounts/me", () => new { displayName = "Name" }),
@@ -153,6 +155,12 @@ public static class RouteRegistry
         SignedIn("GET", "/api/feed/updates"),
         SignedIn("GET", "/api/events/upcoming"),
         SignedIn("GET", "/api/me/calendar"),
+        SignedIn("GET", "/api/me/calendar/busy"),
+        SignedIn("GET", "/api/calendar/connections"),
+        SignedIn("POST", "/api/calendar/connections/{provider}/start"),
+        Own("PUT", "/api/calendar/connections/{id}", () => new { syncEvents = true, syncDates = true, showBusy = false }),
+        Own("DELETE", "/api/calendar/connections/{id}"),
+        Own("POST", "/api/calendar/connections/{id}/sync"),
         SignedIn("GET", "/api/me/calendar-feed"),
         SignedIn("POST", "/api/me/calendar-feed"),
         SignedIn("DELETE", "/api/me/calendar-feed"),

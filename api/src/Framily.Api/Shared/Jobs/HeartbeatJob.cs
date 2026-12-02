@@ -1,4 +1,5 @@
 using Framily.Api.Modules.Calendar;
+using Framily.Api.Modules.Calendar.Sync;
 using Framily.Api.Modules.Events;
 using Framily.Api.Modules.Notifications;
 using Quartz;
@@ -47,6 +48,11 @@ public static class JobRegistration
                 .ForJob(CalendarReminderJob.Key)
                 .WithIdentity("calendar-reminders-startup-trigger")
                 .StartAt(DateTimeOffset.UtcNow.AddMinutes(2)));
+            quartz.AddJob<CalendarSyncJob>(job => job.WithIdentity(CalendarSyncJob.Key).StoreDurably());
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(CalendarSyncJob.Key)
+                .WithIdentity("calendar-sync-trigger")
+                .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromMinutes(5)).RepeatForever()));
             quartz.AddJob<NotificationRetentionJob>(job => job.WithIdentity(NotificationRetentionJob.Key));
             quartz.AddTrigger(trigger => trigger
                 .ForJob(NotificationRetentionJob.Key)

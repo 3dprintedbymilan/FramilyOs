@@ -1,5 +1,8 @@
 using Framily.Api.Modules.Accounts;
 using Framily.Api.Modules.Calendar;
+using Framily.Api.Modules.Calendar.Sync;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Framily.Api.Modules.Events;
 using Framily.Api.Modules.Expenses;
 using Framily.Api.Modules.Feed;
@@ -17,8 +20,16 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Framily.Api.Shared.Persistence;
 
 public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
-    : IdentityDbContext<FramilyUser, IdentityRole<Guid>, Guid>(options)
+    : IdentityDbContext<FramilyUser, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    public DbSet<CalendarConnection> CalendarConnections => Set<CalendarConnection>();
+
+    public DbSet<CalendarSyncMap> CalendarSyncMaps => Set<CalendarSyncMap>();
+
+    public DbSet<CalendarOAuthState> CalendarOAuthStates => Set<CalendarOAuthState>();
+
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     public DbSet<RegistrationInvite> RegistrationInvites => Set<RegistrationInvite>();
@@ -97,6 +108,9 @@ public static class PersistenceRegistration
 {
     public static IServiceCollection AddFramilyPersistence(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddDataProtection()
+            .SetApplicationName("Framily")
+            .PersistKeysToDbContext<FramilyDbContext>();
         services.AddSingleton<AppendOnlyAuditInterceptor>();
         services.AddDbContext<FramilyDbContext>((provider, options) => options
             .UseNpgsql(provider.GetRequiredService<IConfiguration>().GetConnectionString("Default")

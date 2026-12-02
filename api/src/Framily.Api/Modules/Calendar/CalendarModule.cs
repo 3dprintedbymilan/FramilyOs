@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Framily.Api.Modules.Accounts;
+using Framily.Api.Modules.Calendar.Sync;
 using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Audit;
 using Framily.Api.Shared.Persistence;
@@ -28,6 +29,7 @@ public sealed class CalendarModule : FramilyModule
         services.AddScoped<CalendarReminderService>();
         services.AddScoped<CalendarFeedService>();
         services.AddScoped<IPersonalDataSource, CalendarPersonalData>();
+        CalendarSyncEndpoints.ConfigureServices(services, configuration);
         services.AddRateLimiter(options => options.AddPolicy(CalendarRules.FeedRateLimitPolicy, context =>
         {
             var limit = context.RequestServices.GetRequiredService<IConfiguration>().GetValue("Calendar:FeedRequestsPerMinute", 30);
@@ -44,6 +46,7 @@ public sealed class CalendarModule : FramilyModule
     public override void MapEndpoints(RouteGroupBuilder routes)
     {
         routes.MapGet("/feed/{token}.ics", ServeFeedAsync).RequireRateLimiting(CalendarRules.FeedRateLimitPolicy);
+        CalendarSyncEndpoints.MapConnections(routes);
     }
 
     public override void MapRootEndpoints(IEndpointRouteBuilder app)
@@ -63,6 +66,7 @@ public sealed class CalendarModule : FramilyModule
         me.MapGet("/calendar-feed", GetFeedAsync);
         me.MapPost("/calendar-feed", RotateFeedAsync);
         me.MapDelete("/calendar-feed", RevokeFeedAsync);
+        CalendarSyncEndpoints.MapMe(me);
     }
 
     private sealed record ParsedDate(string Title, DateOnly Date, ImportantDateKind Kind, bool RepeatsYearly, int RemindDaysBefore, string? Notes);
