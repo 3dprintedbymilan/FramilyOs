@@ -185,7 +185,7 @@ public sealed class CalendarExistingTests : CalendarSyncTestBase
         var ownerExport = await (await owner.Client.GetAsync("/api/accounts/me/export")).Content.ReadAsStringAsync();
         Assert.Contains("Dentist appointment", ownerExport);
         Assert.DoesNotContain("secret", ownerExport, StringComparison.OrdinalIgnoreCase);
-        Assert.Empty(await WithDb(db => db.Notifications.Where(row => row.PayloadJson.Contains("Dentist")).ToListAsync()));
+        Assert.DoesNotContain(await WithDb(db => db.Notifications.Select(row => row.PayloadJson).ToListAsync()), payload => payload.Contains("Dentist"));
     }
 
     [Fact]
@@ -269,9 +269,10 @@ public sealed class CalendarExistingTests : CalendarSyncTestBase
     public async Task Imported_events_are_busy_times_but_all_day_items_and_pushed_items_are_not()
     {
         var user = await NewUser();
-        var id = await ConnectWithCalendars(user);
+        Google.Calendars.Add(new ExternalCalendar("work-cal", "Work", false, true, null));
+        var id = await Connect(user, showBusy: true);
         Google.Window["work-cal"] = [Item("e1", "Dentist", Soon.AddHours(9)), Item("e2", "Holiday", Soon, allDay: true)];
-        await Update(user, id, new { importEvents = true, importCalendarIds = new[] { "work-cal" }, showBusy = true });
+        await Update(user, id, new { importEvents = true, importCalendarIds = new[] { "work-cal" } });
         await Sync();
 
         var response = await user.Client.GetAsync($"/api/me/calendar/busy?from={Soon:yyyy-MM-dd}&to={Soon.AddDays(1):yyyy-MM-dd}");
@@ -360,6 +361,7 @@ public sealed class CalendarExistingTests : CalendarSyncTestBase
     public async Task Icloud_connects_with_an_app_password_that_is_stored_encrypted_and_never_returned()
     {
         var user = await NewUser();
+        Factory.Calendars.ICloud.VerifyLabel = "me@icloud.com";
         var providers = (await Connections(user)).GetProperty("providers").EnumerateArray().ToDictionary(item => item.GetProperty("provider").GetString()!, item => item);
         Assert.True(providers["icloud"].GetProperty("available").GetBoolean());
         Assert.Equal("password", providers["icloud"].GetProperty("auth").GetString());
