@@ -14,7 +14,7 @@ public enum Access
 
 public sealed record RouteRule(string Method, string Pattern, Access Access, string Note = "")
 {
-    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId"];
+    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId", "listId", "itemId"];
 
     public SpaceRole MinRole { get; init; } = SpaceRole.Member;
 
@@ -255,6 +255,21 @@ public static class RouteRegistry
         InSpace("POST", "/polls/{pollId}/close", module: "polls"),
         InSpace("POST", "/polls/{pollId}/reopen", module: "polls"),
 
+        InSpace("POST", "/lists", module: "lists", body: ListBody),
+        InSpace("GET", "/lists", module: "lists"),
+        InSpace("GET", "/lists/{listId}", module: "lists"),
+        InSpace("PUT", "/lists/{listId}", module: "lists", body: () => new { title = "Dummy list", description = "d" }),
+        InSpace("POST", "/lists/{listId}/archive", module: "lists"),
+        InSpace("POST", "/lists/{listId}/unarchive", module: "lists"),
+        InSpace("DELETE", "/lists/{listId}", module: "lists"),
+        InSpace("POST", "/lists/{listId}/items", module: "lists", body: ListItemBody),
+        InSpace("PUT", "/lists/{listId}/items/{itemId}", module: "lists", body: ListItemBody),
+        InSpace("DELETE", "/lists/{listId}/items/{itemId}", module: "lists"),
+        InSpace("PUT", "/lists/{listId}/items/{itemId}/done", module: "lists", body: () => new { done = true }),
+        InSpace("POST", "/lists/{listId}/items/reorder", module: "lists", body: () => new { itemIds = new[] { Guid.NewGuid() } }),
+        InSpace("PUT", "/lists/{listId}/items/{itemId}/reserve", module: "lists"),
+        InSpace("DELETE", "/lists/{listId}/items/{itemId}/reserve", module: "lists"),
+
         InSpace("GET", "/calendar", module: "calendar"),
         InSpace("POST", "/important-dates", module: "calendar", body: DateBody),
         InSpace("GET", "/important-dates", module: "calendar"),
@@ -273,6 +288,10 @@ public static class RouteRegistry
 
     private static object? PollBody() =>
         new { question = "Dummy?", kind = "Single", optionType = "Text", options = new[] { new { text = "One" }, new { text = "Two" } } };
+
+    private static object? ListBody() => new { title = "Dummy list", kind = "Checklist" };
+
+    private static object? ListItemBody() => new { text = "Dummy item", dueDate = "2030-01-01" };
 
     private static object? DateBody() => new { title = "Dummy date", date = "2020-05-17", kind = "Custom", repeatsYearly = true, remindDaysBefore = 1 };
 

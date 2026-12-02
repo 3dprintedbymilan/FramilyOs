@@ -1,5 +1,6 @@
 using System.Globalization;
 using Framily.Api.Modules.Events;
+using Framily.Api.Modules.Lists;
 using Framily.Api.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,9 +22,10 @@ public sealed record CalendarItem(
     Guid? UserId,
     Guid? ConnectionId = null,
     string? CalendarName = null,
-    string? Location = null);
+    string? Location = null,
+    Guid? ListId = null);
 
-public sealed record CalendarSpace(Guid Id, string Name, bool EventsEnabled, bool DatesEnabled);
+public sealed record CalendarSpace(Guid Id, string Name, bool EventsEnabled, bool DatesEnabled, bool ListsEnabled = false);
 
 public sealed record BirthdayPerson(Guid SpaceId, Guid UserId, string DisplayName, DateOnly Birthday, string Locale);
 
@@ -46,7 +48,7 @@ public sealed class CalendarQueries(FramilyDbContext db)
         var ids = rows.Select(row => row.Id).ToList();
         var overrides = await db.SpaceModuleSettings
             .AsNoTracking()
-            .Where(setting => ids.Contains(setting.SpaceId) && (setting.Key == EventRules.ModuleKey || setting.Key == CalendarRules.ModuleKey))
+            .Where(setting => ids.Contains(setting.SpaceId) && (setting.Key == EventRules.ModuleKey || setting.Key == CalendarRules.ModuleKey || setting.Key == ListRules.ModuleKey))
             .ToListAsync(cancellationToken);
 
         bool Enabled(Guid spaceId, Spaces.SpaceType type, string key) =>
@@ -56,7 +58,8 @@ public sealed class CalendarQueries(FramilyDbContext db)
 
         return rows
             .Select(row => new CalendarSpace(
-                row.Id, row.Name, Enabled(row.Id, row.Type, EventRules.ModuleKey), Enabled(row.Id, row.Type, CalendarRules.ModuleKey)))
+                row.Id, row.Name, Enabled(row.Id, row.Type, EventRules.ModuleKey), Enabled(row.Id, row.Type, CalendarRules.ModuleKey),
+                Enabled(row.Id, row.Type, ListRules.ModuleKey)))
             .OrderBy(space => space.Name, StringComparer.Ordinal)
             .ThenBy(space => space.Id)
             .ToList();
@@ -197,6 +200,41 @@ public sealed class CalendarQueries(FramilyDbContext db)
                         date.Kind.ToString(),
                         null)));
                 }
+            }
+        }
+
+        var listSpaceIds = spaces.Where(space => space.ListsEnabled).Select(space => space.Id).ToList();
+        if (listSpaceIds.Count > 0)
+        {
+            var dueItems = await db.ListItems
+                .AsNoTracking()
+                .Where(item => !item.Done && item.DueDate != null && item.DueDate >= from && item.DueDate <= to)
+                .Join(
+                    db.Lists.Where(list => list.DeletedAt == null && list.ArchivedAt == null && listSpaceIds.Contains(list.SpaceId)),
+                    item => item.ListId,
+                    list => list.Id,
+                    (item, list) => new { item.Id, item.Text, DueDate = item.DueDate!.Value, list.SpaceId, ListId = list.Id })
+                .OrderBy(row => row.DueDate)
+                .ThenBy(row => row.Id)
+                .Take(CalendarRules.MaxRangeEvents)
+                .ToListAsync(cancellationToken);
+            foreach (var row in dueItems)
+            {
+                items.Add((DayKey(row.DueDate), new CalendarItem(
+                    CalendarRules.ItemTypes.ListItem,
+                    row.Id,
+                    row.SpaceId,
+                    names[row.SpaceId],
+                    row.Text,
+                    FormatDay(row.DueDate),
+                    null,
+                    true,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    ListId: row.ListId)));
             }
         }
 

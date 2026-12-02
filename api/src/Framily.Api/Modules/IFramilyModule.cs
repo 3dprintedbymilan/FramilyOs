@@ -41,6 +41,7 @@ public static class FramilyModules
         new Memories.MemoriesModule(),
         new Expenses.ExpensesModule(),
         new Polls.PollsModule(),
+        new Lists.ListsModule(),
         new Quotes.QuotesModule(),
         new Notifications.NotificationsModule(),
         new Calendar.CalendarModule(),
