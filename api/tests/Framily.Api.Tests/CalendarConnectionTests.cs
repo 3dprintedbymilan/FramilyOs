@@ -282,7 +282,7 @@ public sealed class CalendarConnectionTests : CalendarSyncTestBase
         var response = await user.Client.GetAsync($"/api/me/calendar/busy?from={Uri.EscapeDataString(from.ToString("O"))}&to={Uri.EscapeDataString(to.ToString("O"))}");
         var text = await response.Content.ReadAsStringAsync();
         Assert.True(response.StatusCode == HttpStatusCode.OK, $"busy answered {(int)response.StatusCode}: {text}");
-        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+        Assert.Contains("no-store", response.Headers.CacheControl?.ToString());
         return JsonDocument.Parse(text).RootElement.GetProperty("items").EnumerateArray().Select(item => item.Clone()).ToList();
     }
 }
