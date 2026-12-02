@@ -78,6 +78,9 @@
       "birthdayUpcoming": "{name} has a birthday {when} in {spaceName}.",
       "birthdayUpcomingTurning": "{name} turns {turning} {when} in {spaceName}.",
       "dateUpcoming": "“{title}” is {when} in {spaceName}.",
+      "calendarReauthNeeded": "Your calendar connection needs attention. Reconnect it in your profile.",
+      "calendarReauthGoogle": "Google Calendar needs to be reconnected. Reconnect it in your profile.",
+      "calendarReauthMicrosoft": "Outlook needs to be reconnected. Reconnect it in your profile.",
       "unknown": "You have a new notification."
     }
   },
@@ -1113,6 +1116,49 @@
       "helpOutlook": "Outlook: choose Add calendar, Subscribe from web and paste the link.",
       "addGoogle": "Add to Google Calendar",
       "addOutlook": "Add to Outlook"
+    },
+    "sync": {
+      "title": "Connected calendars",
+      "hint": "Put your Framily events in your own Google or Outlook calendar. We use a separate “Framily” calendar and never read your other events.",
+      "loadFailed": "Could not load your connected calendars.",
+      "none": "No calendar connection is available right now.",
+      "providers": {
+        "google": "Google Calendar",
+        "microsoft": "Outlook"
+      },
+      "connect": {
+        "google": "Connect Google Calendar",
+        "microsoft": "Connect Outlook"
+      },
+      "status": {
+        "active": "Connected",
+        "needs_reauth": "Reconnect needed",
+        "error": "Sync problem"
+      },
+      "neverSynced": "Not synced yet.",
+      "lastSynced": "Last synced: {when}",
+      "syncError": "The last sync failed. We will try again automatically.",
+      "reauthBanner": "One of your calendar connections expired. Reconnect to keep syncing.",
+      "reconnect": "Reconnect {provider}",
+      "events": "Events",
+      "eventsHint": "Events where you answered Going or Maybe.",
+      "dates": "Birthdays and dates",
+      "datesHint": "Birthdays and important dates from your spaces, repeating every year.",
+      "busy": "Show busy times when planning",
+      "busyHint": "We show a hint when you already have something else. Titles are never read or shown.",
+      "saved": "Saved.",
+      "syncNow": "Sync now",
+      "syncQueued": "Sync has been scheduled.",
+      "rateLimited": "You just synced. Try again in a minute.",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect {provider}?",
+      "disconnectHint": "The copies of your Framily events in that calendar are removed and we forget the connection. Your events in Framily stay as they are.",
+      "disconnected": "{provider} was disconnected.",
+      "connectedNotice": "Your calendar is connected. The first sync is running.",
+      "connectError": "Connecting your calendar did not work. Please try again.",
+      "unavailable": "This calendar cannot be connected right now.",
+      "actionFailed": "That did not work. Please try again.",
+      "busyHintBanner": "You're busy at this time."
     }
   }
 }

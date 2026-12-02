@@ -78,6 +78,9 @@
       "birthdayUpcoming": "{name} is jarig {when} in {spaceName}.",
       "birthdayUpcomingTurning": "{name} wordt {when} {turning} in {spaceName}.",
       "dateUpcoming": "“{title}” is {when} in {spaceName}.",
+      "calendarReauthNeeded": "Je agendakoppeling heeft aandacht nodig. Koppel opnieuw via je profiel.",
+      "calendarReauthGoogle": "Google Agenda moet opnieuw gekoppeld worden. Doe dat via je profiel.",
+      "calendarReauthMicrosoft": "Outlook moet opnieuw gekoppeld worden. Doe dat via je profiel.",
       "unknown": "Je hebt een nieuwe melding."
     }
   },
@@ -1113,6 +1116,49 @@
       "helpOutlook": "Outlook: kies Agenda toevoegen, Abonneren via internet en plak de link.",
       "addGoogle": "Toevoegen aan Google Agenda",
       "addOutlook": "Toevoegen aan Outlook"
+    },
+    "sync": {
+      "title": "Gekoppelde agenda’s",
+      "hint": "Zet je Framily-afspraken in je eigen Google- of Outlook-agenda. We gebruiken een aparte agenda “Framily” en lezen je andere afspraken niet.",
+      "loadFailed": "Kon je gekoppelde agenda’s niet laden.",
+      "none": "Er is op dit moment geen agendakoppeling beschikbaar.",
+      "providers": {
+        "google": "Google Agenda",
+        "microsoft": "Outlook"
+      },
+      "connect": {
+        "google": "Google Agenda koppelen",
+        "microsoft": "Outlook koppelen"
+      },
+      "status": {
+        "active": "Gekoppeld",
+        "needs_reauth": "Opnieuw koppelen nodig",
+        "error": "Synchronisatiefout"
+      },
+      "neverSynced": "Nog niet gesynchroniseerd.",
+      "lastSynced": "Laatst gesynchroniseerd: {when}",
+      "syncError": "De laatste synchronisatie is mislukt. We proberen het automatisch opnieuw.",
+      "reauthBanner": "Een van je agendakoppelingen is verlopen. Koppel opnieuw om te blijven synchroniseren.",
+      "reconnect": "{provider} opnieuw koppelen",
+      "events": "Afspraken",
+      "eventsHint": "Afspraken waarvoor je Ik kom of Misschien hebt gekozen.",
+      "dates": "Verjaardagen en datums",
+      "datesHint": "Verjaardagen en belangrijke datums uit je ruimtes, elk jaar terugkerend.",
+      "busy": "Bezette tijden tonen bij plannen",
+      "busyHint": "We tonen een hint als je al iets anders hebt. Titels worden nooit gelezen of getoond.",
+      "saved": "Opgeslagen.",
+      "syncNow": "Nu synchroniseren",
+      "syncQueued": "Synchronisatie is ingepland.",
+      "rateLimited": "Je hebt net al gesynchroniseerd. Probeer het over een minuut opnieuw.",
+      "disconnect": "Ontkoppelen",
+      "disconnectTitle": "{provider} ontkoppelen?",
+      "disconnectHint": "De kopieën van je Framily-afspraken in die agenda worden verwijderd en we vergeten de koppeling. Je afspraken in Framily blijven bestaan.",
+      "disconnected": "{provider} is ontkoppeld.",
+      "connectedNotice": "Je agenda is gekoppeld. De eerste synchronisatie loopt.",
+      "connectError": "Het koppelen van je agenda is niet gelukt. Probeer het opnieuw.",
+      "unavailable": "Deze agenda kan op dit moment niet gekoppeld worden.",
+      "actionFailed": "Dat is niet gelukt. Probeer het opnieuw.",
+      "busyHintBanner": "Je bent bezet op dit moment."
     }
   }
 }

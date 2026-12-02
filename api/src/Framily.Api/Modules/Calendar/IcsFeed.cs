@@ -256,7 +256,7 @@ public sealed class CalendarFeedService(
         writer.Line("TRANSP", "TRANSPARENT").End("VEVENT");
     }
 
-    private static TimeZoneInfo ResolveZone(string id)
+    internal static TimeZoneInfo ResolveZone(string id)
     {
         try
         {

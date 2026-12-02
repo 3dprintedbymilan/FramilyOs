@@ -158,6 +158,9 @@ describe('describeNotification', () => {
       'birthday.upcoming': { name: 'Alex', daysBefore: 1, turning: 30, spaceName: 'Family' },
       'birthday.upcoming.partial': { name: 'Alex', daysBefore: 7, spaceName: 'Family' },
       'date.upcoming': { title: 'Anniversary', daysBefore: 0, spaceName: 'Family' },
+      'calendar.reauth_needed': { provider: 'google' },
+      'calendar.reauth_needed.microsoft': { provider: 'microsoft' },
+      'calendar.reauth_needed.partial': {},
       'poll.created.partial': {},
       'expense.added.partial': {},
       'something.else': {},
@@ -197,6 +200,8 @@ describe('notification icons and targets', () => {
     expect(notificationTarget({ ...base, type: 'poll.created', payload: { pollId: 'p 1' } })).toBe('/spaces/s1/polls/p%201')
     expect(notificationTarget({ ...base, type: 'poll.created', payload: {} })).toBe('/spaces/s1/polls')
     expect(notificationIcon('poll.created')).toBe('poll')
+    expect(notificationTarget({ spaceId: null, type: 'calendar.reauth_needed', payload: {} })).toBe('/profile')
+    expect(notificationIcon('calendar.reauth_needed')).toBe('calendarOff')
   })
 
   it('has no target for unknown types or removed spaces', () => {

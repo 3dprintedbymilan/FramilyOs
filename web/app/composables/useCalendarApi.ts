@@ -1,5 +1,7 @@
 import type { CalendarFeed, CalendarItem, CalendarResponse, ImportantDate, ImportantDateBody } from '~/utils/calendar'
 import { normalizeCalendar, normalizeDates } from '~/utils/calendar'
+import type { BusyInterval, CalendarConnection, CalendarConnectionSettings, CalendarConnectionsResponse, CalendarProvider } from '~/utils/calendarSync'
+import { normalizeConnections } from '~/utils/calendarSync'
 
 export function useCalendarApi(spaceId?: string) {
   const api = useApi()
@@ -34,5 +36,31 @@ export function useCalendarFeedApi() {
     get: () => api.get<CalendarFeed>(base),
     create: () => api.post<CalendarFeed>(base),
     revoke: () => api.del<void>(base),
+  }
+}
+
+export function useCalendarSyncApi() {
+  const api = useApi()
+  const base = '/api/calendar/connections'
+  const one = (id: string) => `${base}/${encodeURIComponent(id)}`
+
+  return {
+    list: async (): Promise<CalendarConnectionsResponse> => normalizeConnections(await api.get<CalendarConnectionsResponse>(base)),
+    start: (provider: CalendarProvider) => api.post<{ authorizeUrl: string }>(`${base}/${encodeURIComponent(provider)}/start`),
+    update: (id: string, settings: CalendarConnectionSettings) => api.put<CalendarConnection>(one(id), { ...settings }),
+    remove: (id: string) => api.del<void>(one(id)),
+    syncNow: (id: string) => api.post<void>(`${one(id)}/sync`),
+  }
+}
+
+export function useCalendarBusyApi() {
+  const api = useApi()
+
+  return {
+    range: async (from: string, to: string): Promise<BusyInterval[]> => {
+      const params = new URLSearchParams({ from, to })
+      const response = await api.get<{ items?: BusyInterval[] }>(`/api/me/calendar/busy?${params.toString()}`)
+      return response?.items ?? []
+    },
   }
 }
