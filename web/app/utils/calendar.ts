@@ -2,7 +2,7 @@ import type { FeedAuthor } from './feed'
 import type { RsvpStatus } from './events'
 import { addDays, compareKeys, eventDayKeys, localTimeZone } from './events'
 
-export const calendarItemTypes = ['event', 'birthday', 'important_date', 'external'] as const
+export const calendarItemTypes = ['event', 'birthday', 'important_date', 'list_item', 'external'] as const
 export type CalendarItemType = (typeof calendarItemTypes)[number]
 
 export const dateKinds = ['Anniversary', 'Milestone', 'Custom'] as const
@@ -32,6 +32,7 @@ export interface CalendarItem {
   turning: number | null
   kind: DateKind | null
   userId: string | null
+  listId?: string | null
 }
 
 export interface CalendarResponse {
@@ -72,7 +73,7 @@ export interface CalendarFilters {
 }
 
 export function defaultFilters(): CalendarFilters {
-  return { types: { event: true, birthday: true, important_date: true, external: true }, spaceId: '' }
+  return { types: { event: true, birthday: true, important_date: true, list_item: true, external: true }, spaceId: '' }
 }
 
 export function hasActiveCalendarFilters(filters: CalendarFilters): boolean {
@@ -88,6 +89,7 @@ export const calendarIconPaths: Record<CalendarItemType, string> = {
   birthday: 'M4 20h16M5 20v-6h14v6M5 14c2 0 2-2 3.5-2s1.5 2 3.5 2 2-2 3.5-2 1.5 2 3.5 2M12 11V8M12 6.5V6',
   external: 'M6 11V8a6 6 0 0112 0v3M5 11h14v9H5zM12 14.5v2.5',
   important_date: 'M12 20s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.6-7 10-7 10z',
+  list_item: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
 }
 
 export function calendarRangeKeys(firstKey: string, lastKey: string): { from: string, to: string } {
@@ -128,10 +130,11 @@ export function sortedDayKeys(grouped: Map<string, CalendarItem[]>): string[] {
   return [...grouped.keys()].sort(compareKeys)
 }
 
-export function calendarItemLink(item: Pick<CalendarItem, 'type' | 'id' | 'spaceId'>): string {
+export function calendarItemLink(item: Pick<CalendarItem, 'type' | 'id' | 'spaceId'> & { listId?: string | null }): string {
   if (item.type === 'external') return '/calendar'
   const base = `/spaces/${encodeURIComponent(item.spaceId)}`
   if (item.type === 'event') return `${base}/events/${encodeURIComponent(item.id)}`
+  if (item.type === 'list_item') return item.listId ? `${base}/lists/${encodeURIComponent(item.listId)}` : `${base}/lists`
   if (item.type === 'birthday') return `${base}/members`
   return `${base}/dates`
 }

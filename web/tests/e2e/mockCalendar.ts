@@ -5,7 +5,7 @@ import { alex, jamie } from './mockFeed'
 export const calendarNow = Date.parse('2026-07-15T10:00:00Z')
 
 export interface StoredCalendarItem {
-  type: 'event' | 'birthday' | 'important_date' | 'external'
+  type: 'event' | 'birthday' | 'important_date' | 'list_item' | 'external'
   id: string
   spaceId: string
   spaceName?: string
@@ -18,6 +18,7 @@ export interface StoredCalendarItem {
   turning?: number | null
   kind?: string | null
   userId?: string | null
+  listId?: string | null
   connectionId?: string
   calendarName?: string
   location?: string | null
@@ -128,6 +129,7 @@ function itemView(item: StoredCalendarItem) {
     turning: item.turning ?? null,
     kind: item.kind ?? null,
     userId: item.userId ?? null,
+    listId: item.listId ?? null,
   }
 }
 
