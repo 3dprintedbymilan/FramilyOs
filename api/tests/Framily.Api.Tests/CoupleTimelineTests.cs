@@ -233,7 +233,8 @@ public sealed class CoupleTimelineTests : CoupleTestBase
         var world = await CoupleSpace();
         await AddEntry(world.First, world.SpaceId, extra: new { title = "Audit canary title", body = "Audit canary body", date = Day(Today), kind = "Moment" });
 
-        var details = await WithDb(db => db.AuditEntries.AsNoTracking().Where(entry => entry.SpaceId == world.SpaceId).Select(entry => entry.DetailsJson ?? "").ToListAsync());
+        var raw = await WithDb(db => db.AuditEntries.AsNoTracking().Where(entry => entry.SpaceId == world.SpaceId).Select(entry => entry.DetailsJson).ToListAsync());
+        var details = raw.Select(text => text ?? "").ToList();
 
         Assert.DoesNotContain(details, text => text.Contains("canary", StringComparison.OrdinalIgnoreCase));
     }
