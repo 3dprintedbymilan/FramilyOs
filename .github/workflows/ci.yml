@@ -50,6 +50,10 @@ jobs:
     needs: detect
     if: needs.detect.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -64,7 +68,10 @@ jobs:
         run: |
           dotnet restore
           dotnet build --no-restore -c Release
-          dotnet test --no-build -c Release
+          dotnet test --no-build -c Release --list-tests | grep -E '^ +[A-Za-z0-9_.]+\.[A-Za-z0-9_]+' | sed -E 's/^ +//; s/\(.*//; s/\.[^.]+$//' | sort -u > classes.txt
+          wc -l classes.txt
+          filter=$(awk -v n=4 -v s=${{ matrix.shard }} '(NR-1)%n==s {printf "%sFullyQualifiedName~%s.", sep, $0; sep="|"}' classes.txt)
+          dotnet test --no-build -c Release --filter "$filter"
 
   web:
     needs: detect
