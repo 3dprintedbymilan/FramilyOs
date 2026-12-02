@@ -107,7 +107,50 @@ public sealed class TripsPersonalData(FramilyDbContext db) : IPersonalDataSource
                 orderby favorite.CreatedAt
                 select new { RestaurantId = restaurant.Id, restaurant.SpaceId, RestaurantName = restaurant.Name, FavoritedAt = favorite.CreatedAt })
             .ToListAsync(cancellationToken);
-        return new { Trips = trips, ItineraryItems = itinerary, Bookings = bookings, Restaurants = restaurants, RestaurantFavorites = favorites };
+        var festivals = await db.Festivals
+            .AsNoTracking()
+            .Where(festival => festival.DeletedAt == null && festival.CreatedById == userId)
+            .OrderBy(festival => festival.CreatedAt)
+            .Select(festival => new
+            {
+                festival.Id,
+                festival.SpaceId,
+                festival.TripId,
+                festival.Name,
+                festival.Location,
+                festival.StartDate,
+                festival.EndDate,
+                festival.Url,
+                festival.Notes,
+                festival.CreatedAt,
+            })
+            .ToListAsync(cancellationToken);
+        var acts = await (
+                from act in db.FestivalActs.AsNoTracking()
+                join festival in db.Festivals.AsNoTracking() on act.FestivalId equals festival.Id
+                where festival.DeletedAt == null && act.CreatedById == userId
+                orderby act.StartsAt
+                select new { act.Id, FestivalId = festival.Id, festival.SpaceId, act.Name, act.Stage, act.StartsAt, act.EndsAt, act.Notes, act.CreatedAt })
+            .ToListAsync(cancellationToken);
+        var wants = await (
+                from want in db.FestivalActWants.AsNoTracking()
+                join act in db.FestivalActs.AsNoTracking() on want.ActId equals act.Id
+                join festival in db.Festivals.AsNoTracking() on act.FestivalId equals festival.Id
+                where want.UserId == userId && festival.DeletedAt == null
+                orderby act.StartsAt
+                select new { ActId = act.Id, ActName = act.Name, FestivalId = festival.Id, festival.SpaceId, act.StartsAt, WantedAt = want.CreatedAt })
+            .ToListAsync(cancellationToken);
+        return new
+        {
+            Trips = trips,
+            ItineraryItems = itinerary,
+            Bookings = bookings,
+            Restaurants = restaurants,
+            RestaurantFavorites = favorites,
+            Festivals = festivals,
+            FestivalActs = acts,
+            FestivalActWants = wants,
+        };
     }
 
     public async Task DeleteAsync(Guid userId, CancellationToken cancellationToken)
@@ -125,6 +168,11 @@ public sealed class TripsPersonalData(FramilyDbContext db) : IPersonalDataSource
 
         await db.TripParticipants.Where(participant => participant.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.RestaurantFavorites.Where(favorite => favorite.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.FestivalActWants.Where(want => want.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.FestivalActs.Where(act => act.CreatedById == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(act => act.CreatedById, (Guid?)null), cancellationToken);
+        await db.Festivals.Where(festival => festival.CreatedById == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(festival => festival.CreatedById, (Guid?)null), cancellationToken);
         await db.Restaurants.Where(restaurant => restaurant.CreatedById == userId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(restaurant => restaurant.CreatedById, (Guid?)null), cancellationToken);
         await db.TripItineraryItems.Where(item => item.CreatedById == userId)

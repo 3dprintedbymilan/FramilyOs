@@ -32,7 +32,9 @@ public sealed record SpaceWorld(
     Guid TripId,
     Guid ItineraryItemId,
     Guid BookingId,
-    Guid RestaurantId)
+    Guid RestaurantId,
+    Guid FestivalId,
+    Guid ActId)
 {
     public RouteIds Ids() => new RouteIds()
         .With("id", SpaceId)
@@ -54,6 +56,8 @@ public sealed record SpaceWorld(
         .With("itineraryItemId", ItineraryItemId)
         .With("bookingId", BookingId)
         .With("restaurantId", RestaurantId)
+        .With("festivalId", FestivalId)
+        .With("actId", ActId)
         .With("userId", Victim.Id);
 }
 
@@ -106,13 +110,16 @@ public abstract class SecurityTestBase : SpacesTestBase
 
         var restaurant = await CreatedBody(victim, $"/api/spaces/{spaceId}/restaurants", new { name = "Victim bistro", city = "Gent", cuisine = "Belgian" });
 
+        var festival = await CreatedBody(victim, $"/api/spaces/{spaceId}/festivals", new { name = "Victim fest", startDate = "2030-07-01", endDate = "2030-07-03" });
+        var act = await CreatedBody(victim, $"/api/spaces/{spaceId}/festivals/{festival.GetProperty("id").GetGuid()}/acts", new { name = "Victim act", stage = "Main", startsAt = "2030-07-01T18:00:00Z" });
+
         return new SpaceWorld(
             spaceId, owner, admin, member, victim, postId, comment.GetProperty("id").GetGuid(), evt.GetProperty("id").GetGuid(),
             media.GetProperty("id").GetGuid(), album.GetProperty("id").GetGuid(), inviteId,
             expense.GetProperty("id").GetGuid(), settlement.GetProperty("id").GetGuid(), SecretText, mediaKey,
             poll.GetProperty("id").GetGuid(), poll.GetProperty("options")[0].GetProperty("id").GetGuid(), quote.GetProperty("id").GetGuid(),
             importantDate.GetProperty("id").GetGuid(), list.GetProperty("id").GetGuid(), listItem.GetProperty("id").GetGuid(),
-            tripId, stop.GetProperty("id").GetGuid(), booking.GetProperty("id").GetGuid(), restaurant.GetProperty("id").GetGuid());
+            tripId, stop.GetProperty("id").GetGuid(), booking.GetProperty("id").GetGuid(), restaurant.GetProperty("id").GetGuid(), festival.GetProperty("id").GetGuid(), act.GetProperty("id").GetGuid());
     }
 
     protected static Dictionary<string, object?> ExpensePayload(

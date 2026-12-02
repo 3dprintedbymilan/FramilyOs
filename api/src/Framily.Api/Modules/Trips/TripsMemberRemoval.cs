@@ -16,5 +16,10 @@ public sealed class TripsMemberRemoval(FramilyDbContext db) : ISpaceMemberRemova
             .Where(favorite => favorite.UserId == userId
                 && db.Restaurants.Any(restaurant => restaurant.Id == favorite.RestaurantId && restaurant.SpaceId == spaceId))
             .ExecuteDeleteAsync(cancellationToken);
+        await db.FestivalActWants
+            .Where(want => want.UserId == userId
+                && db.FestivalActs.Any(act => act.Id == want.ActId
+                    && db.Festivals.Any(festival => festival.Id == act.FestivalId && festival.SpaceId == spaceId)))
+            .ExecuteDeleteAsync(cancellationToken);
     }
 }

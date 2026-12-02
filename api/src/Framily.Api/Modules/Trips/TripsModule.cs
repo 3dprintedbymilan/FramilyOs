@@ -13,6 +13,7 @@ public sealed class TripsModule : FramilyModule
         services.AddScoped<TripViews>();
         services.AddScoped<TripNotifier>();
         services.AddScoped<RestaurantViews>();
+        services.AddScoped<FestivalViews>();
         services.AddScoped<Shared.Spaces.ISpaceMemberRemovalHook, TripsMemberRemoval>();
         services.AddScoped<IPersonalDataSource, TripsPersonalData>();
     }
@@ -27,5 +28,6 @@ public sealed class TripsModule : FramilyModule
         BookingEndpoints.Map(space);
         PackingEndpoints.Map(space);
         RestaurantEndpoints.Map(space);
+        FestivalEndpoints.Map(space);
     }
 }

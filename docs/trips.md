@@ -42,3 +42,13 @@ Packing reuses the Lists engine instead of a second one: a packing list is a lis
 
 A space level list, optionally tied to a trip (`tripId`). Anyone creates; the creator and Admin/Owner edit or delete; every member can mark a restaurant visited, favourite it or unfavourite it, because the list is meant to be shared. `PUT /restaurants/{id}/visited` takes an optional date (default today, not in the future) and rating 1 to 5. `PUT /restaurants/{id}` can send `status: "Wishlist"` to take a restaurant back from visited (clearing date and rating); `Visited` can only be set through the visited action. Search needs two characters and matches name, cuisine, city and notes case insensitively, with `%`, `_` and `\` escaped so that they are literal. `GET /restaurants/random` picks from the wishlist only and answers 204 when it is empty. Favourites answer with the updated restaurant. Limit: 200 per space.
 Removing a member or deleting an account deletes their favourites; the restaurants stay with the creator shown as Former member.
+
+## Festivals
+
+A festival is a space-level schedule of acts, optionally linked to a trip. Any member can add acts and mark the ones they want to see; only the creator of a festival or act, or an Admin/Owner, can edit or delete it. Wants are stored with INSERT ON CONFLICT DO NOTHING so a double tap is harmless.
+
+Clashes are computed per caller: an act clashes with another act the caller wants when the time ranges overlap (start < other end and other start < end). Acts without an end time are assumed to last 60 minutes, because festival line-ups rarely publish end times and a zero-length act would never clash. Acts that only touch (one ends when the next starts) do not clash.
+
+An act must start between one day before the festival starts and two days after it ends, since late-night sets run past midnight. An act lasts at most 24 hours and a festival at most 14 days. Limits: 20 festivals per space, 400 acts per festival (409 limit_reached). The group view only lists acts that at least one member wants, so it reads as the shared plan.
+
+Removing a member drops their wants in that space; deleting an account drops their wants and anonymises the festivals and acts they created.

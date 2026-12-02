@@ -148,6 +148,14 @@ public sealed class InputValidationTests : SecurityTestBase
             ["day"] = "2030-01-01", ["startTime"] = "09:30", ["endTime"] = "10:30", ["title"] = "T", ["location"] = "L", ["notes"] = "N",
             ["url"] = "https://example.com/x", ["kind"] = "Food",
         };
+        var festivalBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["location"] = "L", ["startDate"] = "2030-07-01", ["endDate"] = "2030-07-03", ["url"] = "https://example.com/x", ["notes"] = "N", ["tripId"] = null,
+        };
+        var actBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["stage"] = "S", ["startsAt"] = "2030-07-01T18:00:00Z", ["endsAt"] = "2030-07-01T19:00:00Z", ["notes"] = "N",
+        };
         var restaurantBody = new Dictionary<string, object?>
         {
             ["name"] = "T", ["cuisine"] = "C", ["city"] = "G", ["url"] = "https://example.com/x", ["notes"] = "N", ["priceLevel"] = 2, ["tripId"] = null, ["status"] = "Wishlist",
@@ -187,6 +195,10 @@ public sealed class InputValidationTests : SecurityTestBase
             (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/itinerary/reorder", new() { ["day"] = "2030-01-01", ["itemIds"] = new[] { world.ItineraryItemId.ToString() } }),
             (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/packing", new() { ["title"] = "T" }),
             (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/packing/from-template", new() { ["template"] = "city", ["title"] = "T" }),
+            (owner.Client, HttpMethod.Post, space + "/festivals", festivalBody),
+            (owner.Client, HttpMethod.Put, $"{space}/festivals/{world.FestivalId}", festivalBody),
+            (owner.Client, HttpMethod.Post, $"{space}/festivals/{world.FestivalId}/acts", actBody),
+            (owner.Client, HttpMethod.Put, $"{space}/festivals/{world.FestivalId}/acts/{world.ActId}", actBody),
             (owner.Client, HttpMethod.Post, space + "/restaurants", restaurantBody),
             (owner.Client, HttpMethod.Put, $"{space}/restaurants/{world.RestaurantId}", restaurantBody),
             (owner.Client, HttpMethod.Put, $"{space}/restaurants/{world.RestaurantId}/visited", new() { ["visitedOn"] = DateTime.UtcNow.ToString("yyyy-MM-dd"), ["rating"] = 4 }),
@@ -310,7 +322,7 @@ public sealed class InputValidationTests : SecurityTestBase
         var paged = new[]
         {
             space + "/feed/posts", $"{space}/feed/posts/{world.PostId}/comments", "/api/feed/updates", space + "/events",
-            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls", space + "/lists", space + "/trips", space + "/restaurants",
+            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls", space + "/lists", space + "/trips", space + "/restaurants", space + "/festivals",
         };
         var guidN = Guid.NewGuid().ToString("N");
         string Encode(string text) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));

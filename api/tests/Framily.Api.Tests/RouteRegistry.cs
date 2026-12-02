@@ -14,7 +14,7 @@ public enum Access
 
 public sealed record RouteRule(string Method, string Pattern, Access Access, string Note = "")
 {
-    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId", "listId", "itemId", "entryId", "noteId", "ideaId", "tripId", "bookingId", "itineraryItemId", "restaurantId"];
+    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId", "listId", "itemId", "entryId", "noteId", "ideaId", "tripId", "bookingId", "itineraryItemId", "restaurantId", "festivalId", "actId"];
 
     public SpaceRole MinRole { get; init; } = SpaceRole.Member;
 
@@ -306,6 +306,19 @@ public static class RouteRegistry
         InSpace("PUT", "/restaurants/{restaurantId}/favorite", module: "trips"),
         InSpace("DELETE", "/restaurants/{restaurantId}/favorite", module: "trips"),
 
+        InSpace("POST", "/festivals", module: "trips", body: FestivalBody),
+        InSpace("GET", "/festivals", module: "trips"),
+        InSpace("GET", "/festivals/{festivalId}", module: "trips"),
+        InSpace("PUT", "/festivals/{festivalId}", module: "trips", body: FestivalBody),
+        InSpace("DELETE", "/festivals/{festivalId}", module: "trips"),
+        InSpace("POST", "/festivals/{festivalId}/acts", module: "trips", body: FestivalActBody),
+        InSpace("PUT", "/festivals/{festivalId}/acts/{actId}", module: "trips", body: FestivalActBody),
+        InSpace("DELETE", "/festivals/{festivalId}/acts/{actId}", module: "trips"),
+        InSpace("PUT", "/festivals/{festivalId}/acts/{actId}/want", module: "trips"),
+        InSpace("DELETE", "/festivals/{festivalId}/acts/{actId}/want", module: "trips"),
+        InSpace("GET", "/festivals/{festivalId}/schedule", module: "trips"),
+        InSpace("GET", "/festivals/{festivalId}/group", module: "trips"),
+
         InSpace("GET", "/calendar", module: "calendar"),
         InSpace("POST", "/important-dates", module: "calendar", body: DateBody),
         InSpace("GET", "/important-dates", module: "calendar"),
@@ -364,6 +377,10 @@ public static class RouteRegistry
     private static object? ItineraryBody() => new { day = "2030-01-01", title = "Dummy stop", kind = "Activity" };
 
     private static object? RestaurantBody() => new { name = "Dummy restaurant", city = "Gent", priceLevel = 2 };
+
+    private static object? FestivalBody() => new { name = "Dummy festival", startDate = "2030-07-01", endDate = "2030-07-03" };
+
+    private static object? FestivalActBody() => new { name = "Dummy act", stage = "Main", startsAt = "2030-07-01T18:00:00Z" };
 
     private static object? BookingBody() => new { kind = "Hotel", title = "Dummy booking", costCents = 1000 };
 
