@@ -1,3 +1,4 @@
+using Framily.Api.Modules.Calendar;
 using Framily.Api.Modules.Events;
 using Framily.Api.Modules.Notifications;
 using Quartz;
@@ -18,7 +19,7 @@ public sealed class HeartbeatJob(ILogger<HeartbeatJob> logger) : IJob
 
 public static class JobRegistration
 {
-    public static IServiceCollection AddFramilyJobs(this IServiceCollection services)
+    public static IServiceCollection AddFramilyJobs(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddQuartz(quartz =>
         {
@@ -37,6 +38,15 @@ public static class JobRegistration
                 .ForJob(NotificationEmailJob.Key)
                 .WithIdentity("notification-emails-trigger")
                 .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromMinutes(1)).RepeatForever()));
+            quartz.AddJob<CalendarReminderJob>(job => job.WithIdentity(CalendarReminderJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(CalendarReminderJob.Key)
+                .WithIdentity("calendar-reminders-trigger")
+                .WithCronSchedule(configuration["Calendar:RemindersCron"] ?? "0 0 8 * * ?", cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(CalendarReminderJob.Key)
+                .WithIdentity("calendar-reminders-startup-trigger")
+                .StartAt(DateTimeOffset.UtcNow.AddMinutes(2)));
             quartz.AddJob<NotificationRetentionJob>(job => job.WithIdentity(NotificationRetentionJob.Key));
             quartz.AddTrigger(trigger => trigger
                 .ForJob(NotificationRetentionJob.Key)

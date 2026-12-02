@@ -151,7 +151,7 @@ public sealed class EventsModule : FramilyModule
         return null;
     }
 
-    private static IQueryable<Event> VisibleEvents(FramilyDbContext db, Guid viewerId) =>
+    internal static IQueryable<Event> VisibleEvents(FramilyDbContext db, Guid viewerId) =>
         db.Events.Where(item => item.DeletedAt == null
             && !db.EventExclusions.Any(exclusion => exclusion.EventId == item.Id && exclusion.UserId == viewerId));
 

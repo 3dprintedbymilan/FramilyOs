@@ -75,6 +75,9 @@
       "settlementRecorded": "{fromName} betaalde {toName} {amount} in {spaceName}.",
       "settlementRecordedNoAmount": "{fromName} betaalde {toName} in {spaceName}.",
       "pollCreated": "{createdBy} startte een poll in {spaceName}: “{question}”",
+      "birthdayUpcoming": "{name} is jarig {when} in {spaceName}.",
+      "birthdayUpcomingTurning": "{name} wordt {when} {turning} in {spaceName}.",
+      "dateUpcoming": "“{title}” is {when} in {spaceName}.",
       "unknown": "Je hebt een nieuwe melding."
     }
   },
@@ -927,6 +930,10 @@
     "birthday": "Verjaardag",
     "save": "Opslaan",
     "saved": "Opgeslagen",
+    "shareBirthday": {
+      "label": "Mijn verjaardag delen",
+      "hint": "Leden van je spaces zien je verjaardag in de agenda en krijgen een herinnering. Je geboortejaar zien ze nooit."
+    },
     "emailNotifications": {
       "label": "E-mailmeldingen",
       "hint": "Ontvang een e-mail bij uitnodigingen, wijzigingen en herinneringen."
@@ -955,6 +962,157 @@
       "action": "Mijn account verwijderen",
       "confirm": "Vul je wachtwoord in om je account definitief te verwijderen.",
       "wrongPassword": "Wachtwoord is onjuist."
+    }
+  },
+  "calendar": {
+    "turning": "wordt {age}",
+    "previous": "Vorige maand",
+    "next": "Volgende maand",
+    "today": "Vandaag",
+    "loadFailed": "De agenda kon niet worden geladen.",
+    "noItems": "Niets gepland op deze dag.",
+    "noItemsFiltered": "Niets op deze dag past bij je filters.",
+    "emptyTitle": "Niets deze maand",
+    "emptyHint": "Evenementen, verjaardagen en belangrijke data verschijnen hier.",
+    "monthSummary": "Niets deze maand | {n} item deze maand | {n} items deze maand",
+    "dayLabel": "{date}, niets gepland | {date}, {n} item | {date}, {n} items",
+    "types": {
+      "event": "Evenement",
+      "birthday": "Verjaardag",
+      "important_date": "Belangrijke datum"
+    },
+    "kinds": {
+      "Anniversary": "Jubileum",
+      "Milestone": "Mijlpaal",
+      "Custom": "Anders"
+    },
+    "filters": {
+      "label": "Toon in de agenda",
+      "events": "Evenementen",
+      "birthdays": "Verjaardagen",
+      "dates": "Data",
+      "space": "Space",
+      "allSpaces": "Alle spaces",
+      "clear": "Filters wissen"
+    },
+    "view": {
+      "label": "Agendaweergave",
+      "month": "Maand",
+      "agenda": "Agenda"
+    },
+    "strip": {
+      "title": "Verjaardagen en data",
+      "empty": "Geen verjaardagen of belangrijke data in de komende 30 dagen.",
+      "today": "Vandaag",
+      "tomorrow": "Morgen",
+      "seeDates": "Belangrijke data"
+    },
+    "dates": {
+      "title": "Belangrijke data",
+      "intro": "Jubilea en andere data die jullie space wil onthouden. Iedereen krijgt een herinnering.",
+      "introCouple": "Jullie trouwdag, eerste date en andere dagen die voor jullie tweeën belangrijk zijn.",
+      "add": "Datum toevoegen",
+      "edit": "Bewerken",
+      "delete": "Verwijderen",
+      "editLabel": "{title} bewerken",
+      "deleteLabel": "{title} verwijderen",
+      "yearly": "Herhaalt elk jaar",
+      "originalDate": "Oorspronkelijke datum: {date}",
+      "addedBy": "Toegevoegd door {name}",
+      "next": "Volgende: {date}, vandaag | Volgende: {date}, over {n} dag | Volgende: {date}, over {n} dagen",
+      "nextToday": "Vandaag: {date}",
+      "created": "Datum toegevoegd.",
+      "updated": "Datum opgeslagen.",
+      "deleted": "Datum verwijderd.",
+      "loadFailed": "De belangrijke data konden niet worden geladen.",
+      "emptyTitle": "Nog geen belangrijke data",
+      "emptyHint": "Voeg verjaardagen toe die niet op een profiel staan, jubilea en andere data om te onthouden.",
+      "emptyTitleCouple": "Nog geen data",
+      "emptyHintCouple": "Voeg jullie jubileum, jullie eerste date of een andere dag toe die je wilt vieren.",
+      "deleteTitle": "Deze datum verwijderen?",
+      "deleteHint": "De datum en de herinneringen worden voor iedereen in deze space verwijderd.",
+      "coupleKinds": {
+        "Anniversary": "Ons jubileum",
+        "Milestone": "Onze mijlpaal",
+        "Custom": "Nog een bijzondere dag"
+      },
+      "remind": {
+        "0": "Herinner me op de dag zelf",
+        "1": "Herinner me 1 dag eerder",
+        "7": "Herinner me 1 week eerder"
+      },
+      "form": {
+        "createTitle": "Belangrijke datum toevoegen",
+        "editTitle": "Belangrijke datum bewerken",
+        "title": "Titel",
+        "titlePlaceholder": "Bijvoorbeeld: 80e verjaardag van oma",
+        "titlePlaceholderCouple": "Bijvoorbeeld: Onze eerste date",
+        "date": "Datum",
+        "dateHint": "Gebruik de oorspronkelijke datum, inclusief het jaar.",
+        "kind": "Soort",
+        "repeats": "Elk jaar herhalen",
+        "remind": "Herinnering",
+        "notes": "Notities (optioneel)",
+        "save": "Opslaan",
+        "saving": "Opslaan..."
+      },
+      "errors": {
+        "forbidden": "Je mag deze datum niet wijzigen.",
+        "notFound": "Deze datum bestaat niet meer.",
+        "generic": "Er ging iets mis. Probeer het opnieuw.",
+        "title": {
+          "required": "Vul een titel in.",
+          "tooLong": "Gebruik maximaal 80 tekens.",
+          "invalid": "Deze titel is niet geldig."
+        },
+        "date": {
+          "required": "Kies een datum.",
+          "tooLong": "Deze datum is niet geldig.",
+          "invalid": "Kies een geldige datum."
+        },
+        "kind": {
+          "required": "Kies een soort.",
+          "tooLong": "Dit soort is niet geldig.",
+          "invalid": "Kies een geldig soort."
+        },
+        "remindDaysBefore": {
+          "required": "Kies een herinnering.",
+          "tooLong": "Deze herinnering is niet geldig.",
+          "invalid": "Kies een geldige herinnering."
+        },
+        "notes": {
+          "required": "Vul een notitie in.",
+          "tooLong": "Gebruik maximaal 300 tekens.",
+          "invalid": "Deze notities zijn niet geldig."
+        }
+      }
+    },
+    "feed": {
+      "title": "Agendafeed",
+      "hint": "Abonneer je in Apple Agenda, Google Agenda of Outlook op je Framily-evenementen, verjaardagen en belangrijke data.",
+      "loadFailed": "Je agendafeed kon niet worden geladen.",
+      "linkLabel": "Je privélink voor de feed",
+      "copy": "Link kopiëren",
+      "copied": "Link gekopieerd.",
+      "copyManual": "Druk op Ctrl+C of houd lang ingedrukt om de geselecteerde link te kopiëren.",
+      "webcal": "Openen in je agenda-app",
+      "rotate": "Link vernieuwen",
+      "rotateTitle": "Je feedlink vernieuwen?",
+      "rotateHint": "Je krijgt een nieuwe link en de oude werkt niet meer. Agenda’s die de oude link gebruiken hebben de nieuwe nodig.",
+      "rotated": "Je hebt een nieuwe link. De oude werkt niet meer.",
+      "turnOff": "Uitzetten",
+      "turnOn": "Agendafeed aanzetten",
+      "off": "De agendafeed staat uit.",
+      "enabledNotice": "De agendafeed staat aan.",
+      "revoked": "Agendafeed uitgezet. De link werkt niet meer.",
+      "actionFailed": "Dat is niet gelukt. Probeer het opnieuw.",
+      "secretWarning": "Iedereen met deze link kan je agenda zien. Houd hem privé.",
+      "helpTitle": "Zo abonneer je",
+      "helpApple": "Apple Agenda: kies Archief, Nieuw agendaabonnement en plak de link, of open de agenda-applink hierboven.",
+      "helpGoogle": "Google Agenda: kies Andere agenda’s, Via URL en plak de link. Updates kunnen enkele uren duren.",
+      "helpOutlook": "Outlook: kies Agenda toevoegen, Abonneren via internet en plak de link.",
+      "addGoogle": "Toevoegen aan Google Agenda",
+      "addOutlook": "Toevoegen aan Outlook"
     }
   }
 }

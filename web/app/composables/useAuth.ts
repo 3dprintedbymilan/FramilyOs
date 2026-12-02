@@ -8,6 +8,7 @@ export interface Profile {
   theme: 'system' | 'light' | 'dark'
   hasAvatar: boolean
   emailNotifications: boolean
+  shareBirthday?: boolean
   createdAt: string
 }
 

@@ -11,6 +11,8 @@ export const knownNotificationTypes = [
   'expense.added',
   'settlement.recorded',
   'poll.created',
+  'birthday.upcoming',
+  'date.upcoming',
 ] as const
 
 export type KnownNotificationType = (typeof knownNotificationTypes)[number]
@@ -68,6 +70,12 @@ function moneyText(minor: unknown, currency: unknown, locale: string): string {
   return formatMoney(minor, code, locale)
 }
 
+function relativeDay(daysBefore: unknown, locale: string): string {
+  const days = Number(daysBefore)
+  const safe = Number.isFinite(days) && days >= 0 ? Math.floor(days) : 0
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(safe, 'day')
+}
+
 export function describeNotification(type: string, payload: Record<string, unknown> | null | undefined, locale: string): NotificationText {
   const data = payload ?? {}
   const spaceName = text(data.spaceName)
@@ -109,12 +117,21 @@ export function describeNotification(type: string, payload: Record<string, unkno
     }
     case 'poll.created':
       return { key: 'notifications.messages.pollCreated', params: { createdBy: text(data.createdBy), question: text(data.question), spaceName } }
+    case 'birthday.upcoming': {
+      const params = { name: text(data.name) || text(data.title), when: relativeDay(data.daysBefore, locale), spaceName }
+      const turning = Number(data.turning)
+      return Number.isFinite(turning) && turning > 0
+        ? { key: 'notifications.messages.birthdayUpcomingTurning', params: { ...params, turning } }
+        : { key: 'notifications.messages.birthdayUpcoming', params }
+    }
+    case 'date.upcoming':
+      return { key: 'notifications.messages.dateUpcoming', params: { title: text(data.title) || text(data.name), when: relativeDay(data.daysBefore, locale), spaceName } }
     default:
       return { key: 'notifications.messages.unknown', params: { spaceName } }
   }
 }
 
-export type NotificationIconKind = 'calendar' | 'calendarOff' | 'bell' | 'image' | 'comment' | 'userPlus' | 'coin' | 'poll' | 'generic'
+export type NotificationIconKind = 'cake' | 'heart' | 'calendar' | 'calendarOff' | 'bell' | 'image' | 'comment' | 'userPlus' | 'coin' | 'poll' | 'generic'
 
 export function notificationIcon(type: string): NotificationIconKind {
   switch (type) {
@@ -136,6 +153,10 @@ export function notificationIcon(type: string): NotificationIconKind {
       return 'coin'
     case 'poll.created':
       return 'poll'
+    case 'birthday.upcoming':
+      return 'cake'
+    case 'date.upcoming':
+      return 'heart'
     default:
       return 'generic'
   }
@@ -150,6 +171,8 @@ export const notificationIconPaths: Record<NotificationIconKind, string> = {
   userPlus: 'M10 12a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6',
   coin: 'M12 3v18M16 7c-1-1.5-3-2-4-2-2 0-4 1-4 3s2 2.5 4 3 4 1 4 3-2 3-4 3c-1.5 0-3-.5-4-2',
   poll: 'M5 20V10M12 20V4M19 20v-7',
+  cake: 'M4 20h16M5 20v-6h14v6M5 14c2 0 2-2 3.5-2s1.5 2 3.5 2 2-2 3.5-2 1.5 2 3.5 2M12 11V8M12 6.5V6',
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.6-7 10-7 10z',
   generic: 'M12 3a6 6 0 00-6 6v4l-2 3h16l-2-3V9a6 6 0 00-6-6zM10 20h4',
 }
 
@@ -180,6 +203,10 @@ export function notificationTarget(item: Pick<NotificationView, 'type' | 'spaceI
       const pollId = text(item.payload?.pollId)
       return pollId ? `${base}/polls/${encodeURIComponent(pollId)}` : `${base}/polls`
     }
+    case 'birthday.upcoming':
+      return `${base}/members`
+    case 'date.upcoming':
+      return `${base}/dates`
     default:
       return null
   }

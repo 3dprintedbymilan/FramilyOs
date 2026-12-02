@@ -63,6 +63,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 ["Accounts:RequireConfirmedEmail"] = "false",
                 ["Accounts:AuthRequestsPerMinute"] = "1000",
                 ["Events:RemindersEnabled"] = "false",
+                ["Calendar:RemindersEnabled"] = "false",
                 ["Notifications:EmailEnabled"] = "false",
             };
             foreach (var (key, value) in Settings)
