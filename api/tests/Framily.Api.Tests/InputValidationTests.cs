@@ -148,6 +148,10 @@ public sealed class InputValidationTests : SecurityTestBase
             ["day"] = "2030-01-01", ["startTime"] = "09:30", ["endTime"] = "10:30", ["title"] = "T", ["location"] = "L", ["notes"] = "N",
             ["url"] = "https://example.com/x", ["kind"] = "Food",
         };
+        var restaurantBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["cuisine"] = "C", ["city"] = "G", ["url"] = "https://example.com/x", ["notes"] = "N", ["priceLevel"] = 2, ["tripId"] = null, ["status"] = "Wishlist",
+        };
         var bookingBody = new Dictionary<string, object?>
         {
             ["kind"] = "Flight", ["title"] = "T", ["provider"] = "P", ["confirmationCode"] = "ABC123", ["startsAt"] = Iso(DateTimeOffset.UtcNow.AddDays(30)),
@@ -181,6 +185,11 @@ public sealed class InputValidationTests : SecurityTestBase
             (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/itinerary", itineraryBody),
             (owner.Client, HttpMethod.Put, $"{space}/trips/{world.TripId}/itinerary/{world.ItineraryItemId}", itineraryBody),
             (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/itinerary/reorder", new() { ["day"] = "2030-01-01", ["itemIds"] = new[] { world.ItineraryItemId.ToString() } }),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/packing", new() { ["title"] = "T" }),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/packing/from-template", new() { ["template"] = "city", ["title"] = "T" }),
+            (owner.Client, HttpMethod.Post, space + "/restaurants", restaurantBody),
+            (owner.Client, HttpMethod.Put, $"{space}/restaurants/{world.RestaurantId}", restaurantBody),
+            (owner.Client, HttpMethod.Put, $"{space}/restaurants/{world.RestaurantId}/visited", new() { ["visitedOn"] = DateTime.UtcNow.ToString("yyyy-MM-dd"), ["rating"] = 4 }),
             (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/bookings", bookingBody),
             (owner.Client, HttpMethod.Put, $"{space}/trips/{world.TripId}/bookings/{world.BookingId}", bookingBody),
             (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/bookings/{world.BookingId}/share-expense", new() { ["splitAmong"] = new[] { owner.Id, world.Victim.Id } }),
@@ -239,7 +248,7 @@ public sealed class InputValidationTests : SecurityTestBase
     public async Task Malformed_bodies_get_400_problem_details_on_every_route_that_takes_a_body()
     {
         var world = await BuildWorld();
-        var optionalBody = new HashSet<string> { "POST /api/spaces/{id}/invites", "POST /api/spaces/{id}/memories/media/{mediaId}/removal-request" };
+        var optionalBody = new HashSet<string> { "POST /api/spaces/{id}/invites", "POST /api/spaces/{id}/memories/media/{mediaId}/removal-request", "PUT /api/spaces/{id}/restaurants/{restaurantId}/visited" };
         var bodies = new[] { "", "null", "[]", "\"text\"", "123", "{", "{\"a\":", "not json", "\u0000", "{\"text\":", "[" + new string('[', 5000) };
         var failures = new List<string>();
         var ids = world.Ids();
@@ -301,7 +310,7 @@ public sealed class InputValidationTests : SecurityTestBase
         var paged = new[]
         {
             space + "/feed/posts", $"{space}/feed/posts/{world.PostId}/comments", "/api/feed/updates", space + "/events",
-            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls", space + "/lists", space + "/trips",
+            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls", space + "/lists", space + "/trips", space + "/restaurants",
         };
         var guidN = Guid.NewGuid().ToString("N");
         string Encode(string text) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));

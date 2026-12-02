@@ -93,6 +93,10 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
 
     public DbSet<Booking> TripBookings => Set<Booking>();
 
+    public DbSet<Restaurant> Restaurants => Set<Restaurant>();
+
+    public DbSet<RestaurantFavorite> RestaurantFavorites => Set<RestaurantFavorite>();
+
     public DbSet<Quote> Quotes => Set<Quote>();
 
     public DbSet<QuoteFavorite> QuoteFavorites => Set<QuoteFavorite>();

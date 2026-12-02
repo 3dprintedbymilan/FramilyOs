@@ -79,7 +79,35 @@ public sealed class TripsPersonalData(FramilyDbContext db) : IPersonalDataSource
                     booking.CreatedAt,
                 })
             .ToListAsync(cancellationToken);
-        return new { Trips = trips, ItineraryItems = itinerary, Bookings = bookings };
+        var restaurants = await db.Restaurants
+            .AsNoTracking()
+            .Where(restaurant => restaurant.DeletedAt == null && restaurant.CreatedById == userId)
+            .OrderBy(restaurant => restaurant.CreatedAt)
+            .Select(restaurant => new
+            {
+                restaurant.Id,
+                restaurant.SpaceId,
+                restaurant.TripId,
+                restaurant.Name,
+                restaurant.Cuisine,
+                restaurant.City,
+                restaurant.Url,
+                restaurant.Notes,
+                restaurant.PriceLevel,
+                Status = restaurant.Status.ToString(),
+                restaurant.VisitedOn,
+                restaurant.Rating,
+                restaurant.CreatedAt,
+            })
+            .ToListAsync(cancellationToken);
+        var favorites = await (
+                from favorite in db.RestaurantFavorites.AsNoTracking()
+                join restaurant in db.Restaurants.AsNoTracking() on favorite.RestaurantId equals restaurant.Id
+                where favorite.UserId == userId && restaurant.DeletedAt == null
+                orderby favorite.CreatedAt
+                select new { RestaurantId = restaurant.Id, restaurant.SpaceId, RestaurantName = restaurant.Name, FavoritedAt = favorite.CreatedAt })
+            .ToListAsync(cancellationToken);
+        return new { Trips = trips, ItineraryItems = itinerary, Bookings = bookings, Restaurants = restaurants, RestaurantFavorites = favorites };
     }
 
     public async Task DeleteAsync(Guid userId, CancellationToken cancellationToken)
@@ -96,6 +124,9 @@ public sealed class TripsPersonalData(FramilyDbContext db) : IPersonalDataSource
         }
 
         await db.TripParticipants.Where(participant => participant.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.RestaurantFavorites.Where(favorite => favorite.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.Restaurants.Where(restaurant => restaurant.CreatedById == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(restaurant => restaurant.CreatedById, (Guid?)null), cancellationToken);
         await db.TripItineraryItems.Where(item => item.CreatedById == userId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CreatedById, (Guid?)null), cancellationToken);
         await db.TripBookings.Where(booking => booking.PaidById == userId)

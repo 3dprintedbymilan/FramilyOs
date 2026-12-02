@@ -31,7 +31,8 @@ public sealed record SpaceWorld(
     Guid ItemId,
     Guid TripId,
     Guid ItineraryItemId,
-    Guid BookingId)
+    Guid BookingId,
+    Guid RestaurantId)
 {
     public RouteIds Ids() => new RouteIds()
         .With("id", SpaceId)
@@ -52,6 +53,7 @@ public sealed record SpaceWorld(
         .With("tripId", TripId)
         .With("itineraryItemId", ItineraryItemId)
         .With("bookingId", BookingId)
+        .With("restaurantId", RestaurantId)
         .With("userId", Victim.Id);
 }
 
@@ -102,13 +104,15 @@ public abstract class SecurityTestBase : SpacesTestBase
         var stop = await CreatedBody(victim, $"/api/spaces/{spaceId}/trips/{tripId}/itinerary", new { day = "2030-01-01", title = "Victim stop", kind = "Activity" });
         var booking = await CreatedBody(victim, $"/api/spaces/{spaceId}/trips/{tripId}/bookings", new { kind = "Hotel", title = "Victim hotel", confirmationCode = "SECRET-CODE-7", costCents = 5000 });
 
+        var restaurant = await CreatedBody(victim, $"/api/spaces/{spaceId}/restaurants", new { name = "Victim bistro", city = "Gent", cuisine = "Belgian" });
+
         return new SpaceWorld(
             spaceId, owner, admin, member, victim, postId, comment.GetProperty("id").GetGuid(), evt.GetProperty("id").GetGuid(),
             media.GetProperty("id").GetGuid(), album.GetProperty("id").GetGuid(), inviteId,
             expense.GetProperty("id").GetGuid(), settlement.GetProperty("id").GetGuid(), SecretText, mediaKey,
             poll.GetProperty("id").GetGuid(), poll.GetProperty("options")[0].GetProperty("id").GetGuid(), quote.GetProperty("id").GetGuid(),
             importantDate.GetProperty("id").GetGuid(), list.GetProperty("id").GetGuid(), listItem.GetProperty("id").GetGuid(),
-            tripId, stop.GetProperty("id").GetGuid(), booking.GetProperty("id").GetGuid());
+            tripId, stop.GetProperty("id").GetGuid(), booking.GetProperty("id").GetGuid(), restaurant.GetProperty("id").GetGuid());
     }
 
     protected static Dictionary<string, object?> ExpensePayload(

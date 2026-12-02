@@ -33,3 +33,12 @@ Budget: `spentCents` is the sum of costs of bookings that are not cancelled (Ide
 
 The creator of a trip is shown as Former member after the account is gone. Participation is removed. A trip whose only participant was its creator is deleted with the account (with its packing lists). The export lists trips, itinerary items and bookings the user created, including confirmation codes.
 Removing a member from a space removes their participation in that space's trips.
+
+## Packing lists
+
+Packing reuses the Lists engine instead of a second one: a packing list is a list of kind `Packing` with a `tripId`, and `tripId` is part of every list response. Checking items off, adding, reordering and archiving all use the normal Lists endpoints, which any member of the space may call. The trip routes are conveniences: `GET /trips/{id}/packing` returns the trip's lists with their items (as a page without a next cursor), `POST /trips/{id}/packing` creates an empty one, `POST /trips/{id}/packing/from-template` creates one prefilled from a static template (`beach`, `city`, `camping`, `winter`, `festival`). Template names and items are in code (`PackingTemplates`) in English and Dutch and follow the locale stored on the caller's profile. Creating a list needs participant or manager rights on the trip and counts toward the 100 lists per space limit of Lists. Deleting a trip deletes its packing lists; the trip counts show `packingItems` and `packedItems`.
+
+## Restaurant wishlist
+
+A space level list, optionally tied to a trip (`tripId`). Anyone creates; the creator and Admin/Owner edit or delete; every member can mark a restaurant visited, favourite it or unfavourite it, because the list is meant to be shared. `PUT /restaurants/{id}/visited` takes an optional date (default today, not in the future) and rating 1 to 5. `PUT /restaurants/{id}` can send `status: "Wishlist"` to take a restaurant back from visited (clearing date and rating); `Visited` can only be set through the visited action. Search needs two characters and matches name, cuisine, city and notes case insensitively, with `%`, `_` and `\` escaped so that they are literal. `GET /restaurants/random` picks from the wishlist only and answers 204 when it is empty. Favourites answer with the updated restaurant. Limit: 200 per space.
+Removing a member or deleting an account deletes their favourites; the restaurants stay with the creator shown as Former member.
