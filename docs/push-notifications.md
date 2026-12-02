@@ -112,7 +112,7 @@ the keys in user secrets or environment variables with the names above.
 - `GET /api/me/push-subscriptions` returns `[{ id, label, createdAt, lastSuccessAt }]`. Neither keys nor endpoint are
   ever returned.
 - `DELETE /api/me/push-subscriptions/{id}` answers 204, 404 for someone else's id.
-- `POST /api/me/push-subscriptions/{id}/test` sends a test push (limit 3 per minute per user, 429 beyond). 200
+- `POST /api/me/push-subscriptions/{id}/test` sends a test push (limit 3 per minute per device, 429 beyond; the limiter runs before authentication so it is keyed by the device id). 200
   `{ delivered: true }`; 409 `push_subscription_gone` when the push service says the device is gone (it is removed);
   502 `push_failed` otherwise.
 

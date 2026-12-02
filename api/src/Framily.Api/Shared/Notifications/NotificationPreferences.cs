@@ -40,7 +40,7 @@ public sealed record QuietHoursSettings(bool Enabled, string Start, string End, 
     public static readonly QuietHoursSettings Off = new(false, "22:00", "07:00", "UTC");
 
     public static bool TryParseTime(string? value, out TimeOnly time) =>
-        TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
+        TimeOnly.TryParseExact(value, ["HH:mm", "H:mm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
 
     public static bool TryFindZone(string? id, out TimeZoneInfo zone)
     {
