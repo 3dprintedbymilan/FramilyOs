@@ -12,6 +12,7 @@ public sealed class FramilyUser : IdentityUser<Guid>
     public string Locale { get; set; } = "en";
     public string Theme { get; set; } = "system";
     public bool EmailNotifications { get; set; } = true;
+    public bool ShareBirthday { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
 }
 

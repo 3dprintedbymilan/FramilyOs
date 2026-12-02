@@ -10,7 +10,7 @@ public sealed record EmailRequest(string? Email);
 
 public sealed record ResetPasswordRequest(string? Email, string? Token, string? NewPassword);
 
-public sealed record UpdateProfileRequest(string? DisplayName, DateOnly? Birthday, string? Locale, string? Theme, bool? EmailNotifications = null);
+public sealed record UpdateProfileRequest(string? DisplayName, DateOnly? Birthday, string? Locale, string? Theme, bool? EmailNotifications = null, bool? ShareBirthday = null);
 
 public sealed record DeleteAccountRequest(string? Password);
 
@@ -30,6 +30,7 @@ public sealed record ProfileResponse(
     string Theme,
     bool HasAvatar,
     bool EmailNotifications,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool ShareBirthday);
 
 public sealed record InviteSummary(Guid Id, DateTimeOffset ExpiresAt, int MaxUses, int UsedCount, bool Revoked);

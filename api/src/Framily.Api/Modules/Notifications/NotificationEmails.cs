@@ -89,6 +89,8 @@ public static class NotificationEmailTemplates
             "space.member_joined" => nl
                 ? ($"{Text("memberName")} is lid geworden van {space}", $"{Text("memberName")} heeft zich aangesloten bij {space}.", $"{spaceLink}/members")
                 : ($"{Text("memberName")} joined {space}", $"{Text("memberName")} joined {space}.", $"{spaceLink}/members"),
+            "birthday.upcoming" => Upcoming(nl, true, Text("name"), space, payload, $"{baseUrl}/calendar"),
+            "date.upcoming" => Upcoming(nl, false, title, space, payload, $"{spaceLink}/dates"),
             _ => nl
                 ? ("Nieuwe melding op Framily", "Je hebt een nieuwe melding op Framily.", $"{baseUrl}/notifications")
                 : ("New notification on Framily", "You have a new notification on Framily.", $"{baseUrl}/notifications"),
@@ -102,6 +104,26 @@ public static class NotificationEmailTemplates
         var footerText = nl ? "Je ontvangt deze e-mail omdat je lid bent van een Framily-ruimte. Je kunt deze e-mails uitzetten in je profiel:" : "You receive this email because you are a member of a Framily space. You can turn these emails off in your profile:";
         var html = EmailLayout.Render(new EmailContent(nl ? "nl" : "en", subject, line.Split('\n', StringSplitOptions.RemoveEmptyEntries), open, link, null, footerText, footerLabel, $"{baseUrl}/profile"));
         return new NotificationEmail(to, subject, $"{line}\n\n{open}: {link}\n\n--\n{footer}\n", html, $"{baseUrl}/profile");
+    }
+
+    private static (string Subject, string Line, string Link) Upcoming(bool nl, bool birthday, string name, string space, JsonElement payload, string link)
+    {
+        var daysBefore = payload.TryGetProperty("daysBefore", out var value) && value.TryGetInt32(out var parsed) ? parsed : 1;
+        var when = nl
+            ? daysBefore switch { 0 => "vandaag", 1 => "morgen", _ => $"over {daysBefore} dagen" }
+            : daysBefore switch { 0 => "today", 1 => "tomorrow", _ => $"in {daysBefore} days" };
+        var turning = payload.TryGetProperty("turning", out var age) && age.TryGetInt32(out var years) ? years : (int?)null;
+        if (birthday)
+        {
+            var extra = turning is { } n ? (nl ? $"\n{name} wordt {n}." : $"\n{name} turns {n}.") : "";
+            return nl
+                ? ($"Verjaardag van {name} {when}", $"{name} is {when} jarig in {space}.{extra}", link)
+                : ($"{name}'s birthday is {when}", $"{name}'s birthday is {when} in {space}.{extra}", link);
+        }
+
+        return nl
+            ? ($"Herinnering: {name} {when}", $"{name} is {when} in {space}.", link)
+            : ($"Reminder: {name} {when}", $"{name} is {when} in {space}.", link);
     }
 
     private static (string Subject, string Line, string Link) Reminder(bool nl, string title, string space, string when, JsonElement payload, string link)

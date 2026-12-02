@@ -129,6 +129,10 @@ public sealed class InputValidationTests : SecurityTestBase
         {
             ["question"] = "Q?", ["description"] = "D", ["closesAt"] = Iso(DateTimeOffset.UtcNow.AddDays(3)), ["allowAddOptions"] = true,
         };
+        var dateBody = new Dictionary<string, object?>
+        {
+            ["title"] = "T", ["date"] = "2020-05-17", ["kind"] = "Anniversary", ["repeatsYearly"] = true, ["remindDaysBefore"] = 1, ["notes"] = "N",
+        };
         var quoteBody = new Dictionary<string, object?>
         {
             ["text"] = "T", ["attributedToName"] = "N", ["attributedToUserId"] = world.Victim.Id, ["saidOn"] = DateTime.UtcNow.ToString("yyyy-MM-dd"), ["context"] = "C",
@@ -141,6 +145,8 @@ public sealed class InputValidationTests : SecurityTestBase
             (owner.Client, HttpMethod.Put, $"{space}/polls/{world.PollId}", pollUpdateBody),
             (owner.Client, HttpMethod.Post, $"{space}/polls/{world.PollId}/options", new() { ["text"] = "Extra", ["date"] = "2999-01-01" }),
             (owner.Client, HttpMethod.Put, $"{space}/polls/{world.PollId}/vote", new() { ["optionIds"] = new[] { world.OptionId } }),
+            (owner.Client, HttpMethod.Post, space + "/important-dates", dateBody),
+            (owner.Client, HttpMethod.Put, $"{space}/important-dates/{world.DateId}", dateBody),
             (owner.Client, HttpMethod.Post, space + "/quotes", quoteBody),
             (owner.Client, HttpMethod.Put, $"{space}/quotes/{world.QuoteId}", quoteBody),
             (owner.Client, HttpMethod.Post, "/api/spaces", new() { ["name"] = "N", ["type"] = "Friends", ["description"] = "D" }),
@@ -168,7 +174,7 @@ public sealed class InputValidationTests : SecurityTestBase
             (owner.Client, HttpMethod.Post, space + "/expenses", expenseBody),
             (owner.Client, HttpMethod.Put, $"{space}/expenses/{world.ExpenseId}", expenseBody),
             (owner.Client, HttpMethod.Post, space + "/settlements", settlementBody),
-            (accountsOwner.Client, HttpMethod.Put, "/api/accounts/me", new() { ["displayName"] = "N", ["birthday"] = "1990-01-01", ["locale"] = "en", ["theme"] = "dark", ["emailNotifications"] = true }),
+            (accountsOwner.Client, HttpMethod.Put, "/api/accounts/me", new() { ["displayName"] = "N", ["birthday"] = "1990-01-01", ["locale"] = "en", ["theme"] = "dark", ["emailNotifications"] = true, ["shareBirthday"] = true }),
             (accountsOwner.Client, HttpMethod.Post, "/api/accounts/me/avatar/upload-url", new() { ["contentType"] = "image/png", ["sizeBytes"] = 100 }),
             (accountsOwner.Client, HttpMethod.Put, "/api/accounts/me/avatar", new() { ["key"] = "k" }),
             (accountsOwner.Client, HttpMethod.Post, "/api/accounts/invites", new() { ["maxUses"] = 1 }),
@@ -411,6 +417,18 @@ public sealed class InputValidationTests : SecurityTestBase
             ("album title too long", HttpMethod.Post, space + "/memories/albums", $"{{\"title\":\"{new string('a', 81)}\"}}", "title"),
             ("album title number", HttpMethod.Put, $"{space}/memories/albums/{world.AlbumId}", "{\"title\":5}", "title"),
             ("album cover not in album", HttpMethod.Put, $"{space}/memories/albums/{world.AlbumId}", $"{{\"coverMediaId\":\"{Guid.NewGuid()}\"}}", "coverMediaId"),
+            ("important date without title", HttpMethod.Post, space + "/important-dates", "{\"date\":\"2020-05-17\",\"kind\":\"Custom\"}", "title"),
+            ("important date title too long", HttpMethod.Post, space + "/important-dates", $"{{\"title\":\"{new string('a', 81)}\",\"date\":\"2020-05-17\",\"kind\":\"Custom\"}}", "title"),
+            ("important date bad date", HttpMethod.Post, space + "/important-dates", "{\"title\":\"x\",\"date\":\"2020-02-30\",\"kind\":\"Custom\"}", "date"),
+            ("important date in year 1", HttpMethod.Post, space + "/important-dates", "{\"title\":\"x\",\"date\":\"0001-01-01\",\"kind\":\"Custom\"}", "date"),
+            ("important date in year 9999", HttpMethod.Post, space + "/important-dates", "{\"title\":\"x\",\"date\":\"9999-12-31\",\"kind\":\"Custom\"}", "date"),
+            ("important date numeric kind", HttpMethod.Post, space + "/important-dates", "{\"title\":\"x\",\"date\":\"2020-05-17\",\"kind\":\"1\"}", "kind"),
+            ("important date unknown kind", HttpMethod.Post, space + "/important-dates", "{\"title\":\"x\",\"date\":\"2020-05-17\",\"kind\":\"Party\"}", "kind"),
+            ("important date reminder 3", HttpMethod.Post, space + "/important-dates", "{\"title\":\"x\",\"date\":\"2020-05-17\",\"kind\":\"Custom\",\"remindDaysBefore\":3}", "remindDaysBefore"),
+            ("important date notes too long", HttpMethod.Post, space + "/important-dates", $"{{\"title\":\"x\",\"date\":\"2020-05-17\",\"kind\":\"Custom\",\"notes\":\"{new string('a', 301)}\"}}", "notes"),
+            ("calendar bad from", HttpMethod.Get, space + "/calendar?from=2026-02-30", "", "from"),
+            ("calendar range too long", HttpMethod.Get, space + "/calendar?from=2026-01-01&to=2026-12-31", "", "to"),
+            ("calendar negative range", HttpMethod.Get, space + "/calendar?from=2026-02-01&to=2026-01-01", "", "to"),
             ("profile name empty", HttpMethod.Put, "/api/accounts/me", "{\"displayName\":\" \"}", "displayName"),
             ("profile birthday in year 1", HttpMethod.Put, "/api/accounts/me", "{\"birthday\":\"0001-01-01\"}", "birthday"),
             ("profile birthday in year 9999", HttpMethod.Put, "/api/accounts/me", "{\"birthday\":\"9999-12-31\"}", "birthday"),
