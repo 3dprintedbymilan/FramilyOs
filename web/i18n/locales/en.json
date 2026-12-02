@@ -84,6 +84,81 @@
       "unknown": "You have a new notification."
     }
   },
+  "notificationSettings": {
+    "title": "Notification settings",
+    "hint": "Choose what you hear about, and where.",
+    "link": "Settings",
+    "profileLink": "More notification settings",
+    "back": "Back to profile",
+    "loadFailed": "Could not load your notification settings.",
+    "save": "Save settings",
+    "saved": "Settings saved",
+    "saveFailed": "Could not save your settings. Please try again.",
+    "saveInvalid": "Some settings are not valid. Check them and try again.",
+    "systemLocked": "Security and account alerts always appear in the app.",
+    "channels": {
+      "inApp": "In the app",
+      "email": "Email",
+      "push": "Push on your devices"
+    },
+    "categories": {
+      "title": "What to be notified about",
+      "hint": "Turn each channel on or off per kind of notification.",
+      "events": { "label": "Events", "hint": "Invitations, changes, cancellations and reminders." },
+      "social": { "label": "Feed and people", "hint": "Comments and new members." },
+      "money": { "label": "Expenses", "hint": "New expenses and settlements." },
+      "polls": { "label": "Polls", "hint": "New polls in your spaces." },
+      "memories": { "label": "Memories", "hint": "Requests to remove a memory." },
+      "dates": { "label": "Birthdays and dates", "hint": "Upcoming birthdays and important dates." },
+      "system": { "label": "Account and security", "hint": "For example a calendar connection that needs attention." }
+    },
+    "muted": {
+      "title": "Muted spaces",
+      "hint": "Mute a space to stop all notifications from it, except account and security alerts.",
+      "none": "You are not in any spaces yet.",
+      "loadFailed": "Could not load your spaces.",
+      "isMuted": "Muted"
+    },
+    "quiet": {
+      "title": "Quiet hours",
+      "hint": "Pause push and email during these hours.",
+      "enable": "Use quiet hours",
+      "start": "From",
+      "end": "Until",
+      "timeZone": "Time zone",
+      "behaviour": "Notifications still appear in the app. Email is sent when quiet hours end. Push notifications sent during quiet hours are dropped.",
+      "errors": {
+        "invalid": "Enter a valid time.",
+        "same": "Start and end cannot be the same.",
+        "timeZone": "Choose a valid time zone."
+      }
+    },
+    "push": {
+      "title": "Push on this device",
+      "hint": "Get notifications on this device, even when Framily is closed.",
+      "unsupported": "This browser cannot receive push notifications. On iPhone or iPad, add Framily to your Home Screen first (iOS 16.4 or later), then open it from there.",
+      "denied": "Notifications are blocked for Framily. To turn them on, allow notifications for this site in your browser settings, then reload this page.",
+      "enable": "Turn on push on this device",
+      "enabled": "Push is on for this device.",
+      "enabledNotice": "Push is now on for this device.",
+      "enableFailed": "Could not turn on push. Please try again.",
+      "devices": "Your devices",
+      "none": "No devices yet.",
+      "thisDevice": "This device",
+      "unnamedDevice": "Unnamed device",
+      "lastUsed": "Last used {when}",
+      "neverUsed": "Not used yet",
+      "test": "Send test",
+      "testLabel": "Send a test notification to {device}",
+      "testSent": "Test notification sent.",
+      "testRateLimited": "Too many tests. Wait a minute and try again.",
+      "remove": "Remove",
+      "removeLabel": "Remove {device}",
+      "removedNotice": "Device removed.",
+      "loadFailed": "Could not load your devices.",
+      "actionFailed": "That did not work. Please try again."
+    }
+  },
   "people": {
     "you": "You",
     "formerMember": "Former member"

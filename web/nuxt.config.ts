@@ -45,7 +45,8 @@ export default defineNuxtConfig({
         { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
     },
-    generateSW: { navigateFallback: '/' },
+    strategies: 'buildSW',
+    buildSW: { swSrc: 'service-worker/sw.ts' },
     devOptions: { enabled: false },
   },
 })

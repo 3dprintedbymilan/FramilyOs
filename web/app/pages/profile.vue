@@ -172,6 +172,7 @@ async function deleteAccount() {
             <span class="switch__track" aria-hidden="true" />
           </label>
         </div>
+        <NuxtLink to="/profile/notifications" class="tap-link more" data-testid="profile-notification-settings">{{ t('notificationSettings.profileLink') }}</NuxtLink>
         <div class="actions">
           <BaseButton type="submit" :loading="saving">{{ t('profile.save') }}</BaseButton>
           <span v-if="saved" role="status">{{ t('profile.saved') }}</span>
@@ -250,6 +251,7 @@ async function deleteAccount() {
 .invites { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-2); }
 .invites li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .download { display: inline-block; padding: var(--space-2) 0; }
+.more { display: inline-flex; align-items: center; min-height: 44px; }
 .danger { border-color: var(--danger); }
 .switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 44px; cursor: pointer; }
 .switch__text { display: grid; gap: 2px; min-width: 0; }

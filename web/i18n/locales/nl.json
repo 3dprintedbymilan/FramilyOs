@@ -84,6 +84,81 @@
       "unknown": "Je hebt een nieuwe melding."
     }
   },
+  "notificationSettings": {
+    "title": "Meldingsinstellingen",
+    "hint": "Kies waarover je bericht krijgt, en waar.",
+    "link": "Instellingen",
+    "profileLink": "Meer meldingsinstellingen",
+    "back": "Terug naar profiel",
+    "loadFailed": "Je meldingsinstellingen konden niet worden geladen.",
+    "save": "Instellingen opslaan",
+    "saved": "Instellingen opgeslagen",
+    "saveFailed": "Je instellingen konden niet worden opgeslagen. Probeer het opnieuw.",
+    "saveInvalid": "Sommige instellingen zijn ongeldig. Controleer ze en probeer opnieuw.",
+    "systemLocked": "Beveiligings- en accountmeldingen verschijnen altijd in de app.",
+    "channels": {
+      "inApp": "In de app",
+      "email": "E-mail",
+      "push": "Push op je toestellen"
+    },
+    "categories": {
+      "title": "Waarover je meldingen krijgt",
+      "hint": "Zet elk kanaal per soort melding aan of uit.",
+      "events": { "label": "Evenementen", "hint": "Uitnodigingen, wijzigingen, annuleringen en herinneringen." },
+      "social": { "label": "Feed en mensen", "hint": "Reacties en nieuwe leden." },
+      "money": { "label": "Uitgaven", "hint": "Nieuwe uitgaven en verrekeningen." },
+      "polls": { "label": "Polls", "hint": "Nieuwe polls in je ruimtes." },
+      "memories": { "label": "Herinneringen", "hint": "Verzoeken om een herinnering te verwijderen." },
+      "dates": { "label": "Verjaardagen en data", "hint": "Aankomende verjaardagen en belangrijke data." },
+      "system": { "label": "Account en beveiliging", "hint": "Bijvoorbeeld een agendakoppeling die aandacht nodig heeft." }
+    },
+    "muted": {
+      "title": "Gedempte ruimtes",
+      "hint": "Demp een ruimte om alle meldingen ervan te stoppen, behalve account- en beveiligingsmeldingen.",
+      "none": "Je zit nog in geen enkele ruimte.",
+      "loadFailed": "Je ruimtes konden niet worden geladen.",
+      "isMuted": "Gedempt"
+    },
+    "quiet": {
+      "title": "Stille uren",
+      "hint": "Pauzeer push en e-mail tijdens deze uren.",
+      "enable": "Stille uren gebruiken",
+      "start": "Vanaf",
+      "end": "Tot",
+      "timeZone": "Tijdzone",
+      "behaviour": "Meldingen verschijnen nog steeds in de app. E-mail wordt verstuurd zodra de stille uren eindigen. Pushmeldingen tijdens stille uren gaan verloren.",
+      "errors": {
+        "invalid": "Geef een geldig uur in.",
+        "same": "Begin en einde kunnen niet gelijk zijn.",
+        "timeZone": "Kies een geldige tijdzone."
+      }
+    },
+    "push": {
+      "title": "Push op dit toestel",
+      "hint": "Ontvang meldingen op dit toestel, ook als Framily gesloten is.",
+      "unsupported": "Deze browser kan geen pushmeldingen ontvangen. Voeg Framily op iPhone of iPad eerst toe aan je beginscherm (iOS 16.4 of nieuwer) en open het vandaar.",
+      "denied": "Meldingen zijn geblokkeerd voor Framily. Sta meldingen voor deze site toe in je browserinstellingen en laad daarna deze pagina opnieuw.",
+      "enable": "Push aanzetten op dit toestel",
+      "enabled": "Push staat aan voor dit toestel.",
+      "enabledNotice": "Push staat nu aan voor dit toestel.",
+      "enableFailed": "Push kon niet worden aangezet. Probeer het opnieuw.",
+      "devices": "Je toestellen",
+      "none": "Nog geen toestellen.",
+      "thisDevice": "Dit toestel",
+      "unnamedDevice": "Naamloos toestel",
+      "lastUsed": "Laatst gebruikt {when}",
+      "neverUsed": "Nog niet gebruikt",
+      "test": "Test versturen",
+      "testLabel": "Stuur een testmelding naar {device}",
+      "testSent": "Testmelding verstuurd.",
+      "testRateLimited": "Te veel tests. Wacht een minuut en probeer opnieuw.",
+      "remove": "Verwijderen",
+      "removeLabel": "Verwijder {device}",
+      "removedNotice": "Toestel verwijderd.",
+      "loadFailed": "Je toestellen konden niet worden geladen.",
+      "actionFailed": "Dat is niet gelukt. Probeer het opnieuw."
+    }
+  },
   "people": {
     "you": "Jij",
     "formerMember": "Voormalig lid"
