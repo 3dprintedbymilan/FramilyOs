@@ -92,6 +92,21 @@ public sealed class TripsPackingTests : TripsTestBase
     }
 
     [Fact]
+    public async Task Packing_items_stay_editable_through_the_lists_endpoints()
+    {
+        var world = await GroupSpace();
+        var trip = IdOf(await CreateTrip(world.Member, world.SpaceId, "Beach"));
+        var list = IdOf(await CreatedBody(world.Member, TripUrl(world.SpaceId, trip, "/packing/from-template"), new { template = "beach" }));
+        var added = IdOf(await AddItem(world.Other, world.SpaceId, list, "Frisbee"));
+
+        var done = await world.Other.Client.PutAsJsonAsync($"{ListUrl(world.SpaceId, list)}/items/{added}/done", new { done = true });
+        Assert.Equal(HttpStatusCode.OK, done.StatusCode);
+
+        var packing = (await GetOk(world.Member, TripUrl(world.SpaceId, trip, "/packing"))).GetProperty("items")[0];
+        Assert.Contains(packing.GetProperty("items").EnumerateArray(), item => item.GetProperty("text").GetString() == "Frisbee" && item.GetProperty("done").GetBoolean());
+    }
+
+    [Fact]
     public async Task Deleting_the_trip_deletes_its_packing_lists()
     {
         var world = await GroupSpace();

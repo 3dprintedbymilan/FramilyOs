@@ -37,9 +37,9 @@ public sealed record FestivalActView(
     bool WantedByMe,
     IReadOnlyList<Guid> Clashes);
 
-public sealed record FestivalGroupAct(Guid ActId, string Name, string? Stage, DateTimeOffset StartsAt, DateTimeOffset? EndsAt, IReadOnlyList<MemberAuthor> Members);
+public sealed record FestivalGroupAct(FestivalActView Act, IReadOnlyList<MemberAuthor> Members);
 
-public sealed record FestivalGroupView(IReadOnlyList<FestivalGroupAct> Acts);
+public sealed record FestivalGroupView(IReadOnlyList<FestivalGroupAct> Items);
 
 public static class FestivalClashes
 {
@@ -143,7 +143,7 @@ public sealed class FestivalViews(FramilyDbContext db, MemberAuthors authors)
     public async Task<FestivalActView> ActAsync(FestivalAct act, Guid userId, CancellationToken cancellationToken) =>
         (await ActsAsync(act.FestivalId, [act], userId, cancellationToken))[0];
 
-    public async Task<FestivalGroupView> GroupAsync(Festival festival, CancellationToken cancellationToken)
+    public async Task<FestivalGroupView> GroupAsync(Festival festival, Guid userId, CancellationToken cancellationToken)
     {
         var acts = await db.FestivalActs.AsNoTracking().Where(act => act.FestivalId == festival.Id).ToListAsync(cancellationToken);
         var wants = await db.FestivalActWants
@@ -153,19 +153,16 @@ public sealed class FestivalViews(FramilyDbContext db, MemberAuthors authors)
             .ThenBy(want => want.UserId)
             .ToListAsync(cancellationToken);
         var author = await authors.ResolveAsync(festival.SpaceId, wants.Select(want => (Guid?)want.UserId), cancellationToken);
-        var rows = acts
+        var wantedActs = acts
+            .Where(act => wants.Any(want => want.ActId == act.Id))
             .OrderBy(act => act.StartsAt)
             .ThenBy(act => act.Stage, StringComparer.Ordinal)
             .ThenBy(act => act.Name, StringComparer.Ordinal)
             .ThenBy(act => act.Id)
-            .Select(act => new FestivalGroupAct(
-                act.Id,
-                act.Name,
-                act.Stage,
-                act.StartsAt,
-                act.EndsAt,
-                wants.Where(want => want.ActId == act.Id).Select(want => author(want.UserId)).ToList()))
-            .Where(row => row.Members.Count > 0)
+            .ToList();
+        var views = await ActsAsync(festival.Id, wantedActs, userId, cancellationToken);
+        var rows = views
+            .Select(view => new FestivalGroupAct(view, wants.Where(want => want.ActId == view.Id).Select(want => author(want.UserId)).ToList()))
             .ToList();
         return new FestivalGroupView(rows);
     }

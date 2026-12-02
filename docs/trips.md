@@ -60,3 +60,5 @@ Trips with dates are multi-day all-day items of type trip (end is exclusive, lik
 The ICS feed only contains trips the owner of the feed participates in, as all-day events without itinerary details, so a subscription URL that leaks reveals as little as possible.
 
 The daily reminder job sends trip.reminder 7 and 1 days before the start date to participants of non-cancelled trips. It reuses the calendar reminder log keyed by trip, date and recipient, so running the job twice, or after a restart, never sends a reminder twice.
+
+The group view returns items of the form act plus members, where act is the same act view as in the schedule (including clashes computed for the caller), so a client can render both lists with one component.

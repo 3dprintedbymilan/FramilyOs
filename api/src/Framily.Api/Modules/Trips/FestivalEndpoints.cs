@@ -427,9 +427,10 @@ public static class FestivalEndpoints
         return Results.Ok(new CursorPage<FestivalActView>(await views.ActsAsync(festivalId, ordered, userId, ct), null));
     }
 
-    private static async Task<IResult> GroupAsync(Guid id, Guid festivalId, FramilyDbContext db, FestivalViews views, CancellationToken ct)
+    private static async Task<IResult> GroupAsync(Guid id, Guid festivalId, HttpContext http, FramilyDbContext db, FestivalViews views, CancellationToken ct)
     {
+        var membership = http.GetSpaceMembership();
         var festival = await Active(db, id).AsNoTracking().FirstOrDefaultAsync(item => item.Id == festivalId, ct);
-        return festival is null ? SpaceProblems.NotFound() : Results.Ok(await views.GroupAsync(festival, ct));
+        return festival is null ? SpaceProblems.NotFound() : Results.Ok(await views.GroupAsync(festival, membership.UserId, ct));
     }
 }

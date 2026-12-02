@@ -272,11 +272,12 @@ public sealed class FestivalsTests : TripsTestBase
         await Want(world.Other, world.SpaceId, festival, popular);
         await Want(world.Admin, world.SpaceId, festival, popular);
 
-        var group = (await GetOk(world.Member, FestivalUrl(world.SpaceId, $"/{festival}/group"))).GetProperty("acts").EnumerateArray().ToList();
+        var group = (await GetOk(world.Member, FestivalUrl(world.SpaceId, $"/{festival}/group"))).GetProperty("items").EnumerateArray().ToList();
 
-        Assert.Equal([liked, popular], group.Select(item => item.GetProperty("actId").GetGuid()).ToList());
-        Assert.DoesNotContain(group, item => item.GetProperty("actId").GetGuid() == ignored);
-        Assert.Equal("Liked", group[0].GetProperty("name").GetString());
+        Assert.Equal([liked, popular], group.Select(item => IdOf(item.GetProperty("act"))).ToList());
+        Assert.DoesNotContain(group, item => IdOf(item.GetProperty("act")) == ignored);
+        Assert.Equal("Liked", group[0].GetProperty("act").GetProperty("name").GetString());
+        Assert.Equal(2, group[1].GetProperty("act").GetProperty("wantCount").GetInt32());
         Assert.Equal([world.Other.Id], group[0].GetProperty("members").EnumerateArray().Select(member => member.GetProperty("userId").GetGuid()).ToList());
         Assert.Equal(2, group[1].GetProperty("members").GetArrayLength());
     }

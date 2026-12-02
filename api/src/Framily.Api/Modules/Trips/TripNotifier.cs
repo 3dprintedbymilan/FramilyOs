@@ -33,7 +33,7 @@ public sealed class TripNotifier(FramilyDbContext db, INotifier notifier, ILogge
             await notifier.NotifyAsync(
                 recipients,
                 type,
-                new TripNotificationPayload(trip.SpaceId, spaceName, trip.Id, trip.Name, by, change),
+                new TripNotificationPayload(trip.SpaceId, spaceName, trip.Id, trip.Name, type == TripRules.Types.Invited ? null : by, change, InvitedBy: type == TripRules.Types.Invited ? by : null),
                 trip.SpaceId,
                 cancellationToken);
         }

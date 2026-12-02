@@ -130,7 +130,8 @@ public sealed class TripsBookingsTests : TripsTestBase
         await world.Member.Client.PutAsJsonAsync($"{TripUrl(world.SpaceId, trip, "/bookings")}/{bookingId}", new { kind = "Hotel", title = "Hotel", confirmationCode = "SECOND-SECRET" });
         await world.Member.Client.DeleteAsync($"{TripUrl(world.SpaceId, trip, "/bookings")}/{bookingId}");
 
-        var everything = await WithDb(db => db.AuditEntries.AsNoTracking().Where(entry => entry.SpaceId == world.SpaceId).Select(entry => entry.DetailsJson ?? "").ToListAsync());
+        var stored = await WithDb(db => db.AuditEntries.AsNoTracking().Where(entry => entry.SpaceId == world.SpaceId).Select(entry => entry.DetailsJson).ToListAsync());
+        var everything = stored.Select(text => text ?? "").ToList();
         Assert.Contains(everything, text => text.Contains("Hotel", StringComparison.Ordinal));
         Assert.DoesNotContain(everything, text => text.Contains(SecretCode, StringComparison.Ordinal) || text.Contains("SECOND-SECRET", StringComparison.Ordinal));
         Assert.True(await AuditContains("booking.updated", world.SpaceId));
