@@ -139,11 +139,11 @@ test.describe('connected calendars card', () => {
   })
 
   test('shows an error state with retry', async ({ page }) => {
-    const sync = await openProfile(page, { seed: (mock) => { mock.failList = 1 } })
+    const sync = await openProfile(page, { seed: (mock) => { mock.failList = 2 } })
     await expect(card(page).getByRole('alert')).toBeVisible()
     await card(page).getByRole('button', { name: /retry|try again/i }).click()
     await expect(card(page).getByTestId('sync-connect-google')).toBeVisible()
-    expect(sync.calls.filter((call) => call.method === 'GET')).toHaveLength(2)
+    expect(sync.calls.filter((call) => call.method === 'GET')).toHaveLength(3)
   })
 
   test('handles the connected return and clears the query', async ({ page }) => {
@@ -220,9 +220,9 @@ test.describe('busy hint while planning', () => {
 
   test('updates on the new event form when the time changes', async ({ page }) => {
     const sync = await openEvents(page, '/spaces/s1/events/new', true)
-    await page.getByLabel('Start', { exact: true }).fill('2026-07-17T18:00')
+    await page.getByLabel('Starts', { exact: true }).fill('2026-07-17T18:00')
     await expect(page.getByTestId('busy-hint')).toBeVisible()
-    await page.getByLabel('Start', { exact: true }).fill('2026-07-25T10:00')
+    await page.getByLabel('Starts', { exact: true }).fill('2026-07-25T10:00')
     await expect(page.getByTestId('busy-hint')).toHaveCount(0)
     expect(sync.calls.some((call) => call.path === '/api/me/calendar/busy' && call.query.includes('from='))).toBe(true)
   })
@@ -230,7 +230,7 @@ test.describe('busy hint while planning', () => {
   test('does not break the page when the busy request fails', async ({ page }) => {
     await openEvents(page, '/spaces/s1/events/new', true)
     await page.route('**/api/me/calendar/busy**', (route) => route.fulfill({ status: 500, contentType: 'application/problem+json', body: '{}' }))
-    await page.getByLabel('Start', { exact: true }).fill('2026-07-17T17:00')
+    await page.getByLabel('Starts', { exact: true }).fill('2026-07-17T17:00')
     await expect(page.getByTestId('event-form')).toBeVisible()
     await expect(page.getByTestId('busy-hint')).toHaveCount(0)
   })
