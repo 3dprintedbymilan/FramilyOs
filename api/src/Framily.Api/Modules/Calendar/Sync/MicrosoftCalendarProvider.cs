@@ -88,6 +88,92 @@ public sealed class MicrosoftCalendarProvider(HttpClient http, IOptions<Calendar
         return request;
     }
 
+    public async Task<IReadOnlyList<ExternalCalendar>> ListCalendarsAsync(string accessToken, CancellationToken cancellationToken)
+    {
+        var result = new List<ExternalCalendar>();
+        var url = $"{Graph}/me/calendars?$select=id,name,isDefaultCalendar,canEdit,hexColor&$top=100";
+        for (var page = 0; page < MaxPages; page++)
+        {
+            var body = await ProviderHttp.SendAsync(http, Graphed(HttpMethod.Get, url, accessToken), cancellationToken);
+            foreach (var item in ProviderHttp.Items(body, "value"))
+            {
+                if (ProviderHttp.String(item, "id") is not { } id)
+                {
+                    continue;
+                }
+
+                var color = ProviderHttp.String(item, "hexColor");
+                result.Add(new ExternalCalendar(
+                    id,
+                    ProviderHttp.String(item, "name") ?? id,
+                    item.TryGetProperty("isDefaultCalendar", out var primary) && primary.ValueKind == JsonValueKind.True,
+                    item.TryGetProperty("canEdit", out var edit) && edit.ValueKind == JsonValueKind.True,
+                    string.IsNullOrEmpty(color) ? null : color));
+            }
+
+            var next = ProviderHttp.String(body, "@odata.nextLink");
+            if (next is null)
+            {
+                return result;
+            }
+
+            if (!IsGraphUrl(next))
+            {
+                throw new ProviderException(ProviderFailureKind.Rejected, "The provider returned an unexpected link.");
+            }
+
+            url = next;
+        }
+
+        throw new ProviderException(ProviderFailureKind.Transient, "The provider returned too many pages.");
+    }
+
+    public async Task<IReadOnlyList<ExternalItem>> ListWindowAsync(
+        string accessToken, string calendarId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var result = new List<ExternalItem>();
+        var url = $"{Graph}/me/calendars/{Uri.EscapeDataString(calendarId)}/calendarView?startDateTime={Uri.EscapeDataString(ProviderHttp.InstantText(from))}"
+            + $"&endDateTime={Uri.EscapeDataString(ProviderHttp.InstantText(to))}&$select=id,seriesMasterId,subject,location,start,end,isAllDay,isCancelled&$top=100";
+        for (var page = 0; page < MaxPages; page++)
+        {
+            var body = await ProviderHttp.SendAsync(http, Graphed(HttpMethod.Get, url, accessToken), cancellationToken);
+            foreach (var item in ProviderHttp.Items(body, "value"))
+            {
+                if (ReadItem(item) is { } read)
+                {
+                    result.Add(read);
+                }
+            }
+
+            var next = ProviderHttp.String(body, "@odata.nextLink");
+            if (next is null || result.Count >= CalendarSyncRules.MaxImportedPerCalendar)
+            {
+                return result;
+            }
+
+            if (!IsGraphUrl(next))
+            {
+                throw new ProviderException(ProviderFailureKind.Rejected, "The provider returned an unexpected link.");
+            }
+
+            url = next;
+        }
+
+        throw new ProviderException(ProviderFailureKind.Transient, "The provider returned too many pages.");
+    }
+
+    public static ExternalItem? ReadItem(JsonElement item)
+    {
+        if (item.TryGetProperty("isCancelled", out var cancelled) && cancelled.ValueKind == JsonValueKind.True
+            || ReadChange(item) is not { Deleted: false } change || change.Start is not { } start || change.End is not { } end)
+        {
+            return null;
+        }
+
+        return new ExternalItem(
+            change.ExternalId, ProviderHttp.String(item, "seriesMasterId") ?? change.ExternalId, change.Title ?? "", change.Location, change.AllDay, start, end);
+    }
+
     public async Task<string> EnsureCalendarAsync(string accessToken, CancellationToken cancellationToken)
     {
         var body = await ProviderHttp.SendAsync(

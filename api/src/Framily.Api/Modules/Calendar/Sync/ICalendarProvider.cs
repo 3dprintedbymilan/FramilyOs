@@ -48,7 +48,18 @@ public sealed record InboundChange(
     DateOnly? EndDayExclusive,
     DateTimeOffset? UpdatedAt);
 
-public sealed record InboundChanges(IReadOnlyList<InboundChange> Changes, string? NextToken);
+public sealed record InboundChanges(IReadOnlyList<InboundChange> Changes, string? NextToken, bool Complete = false);
+
+public sealed record ExternalCalendar(string Id, string Name, bool Primary, bool Writable, string? Color);
+
+public sealed record ExternalItem(
+    string ExternalId,
+    string SeriesId,
+    string Title,
+    string? Location,
+    bool AllDay,
+    DateTimeOffset Start,
+    DateTimeOffset End);
 
 public sealed record BusyInterval(DateTimeOffset Start, DateTimeOffset End);
 
@@ -57,6 +68,17 @@ public interface ICalendarProvider
     string Name { get; }
 
     bool IsConfigured { get; }
+
+    bool CanWrite => true;
+
+    bool UsesStoredSecret => false;
+
+    Task<string> VerifySecretAsync(string secret, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    Task<IReadOnlyList<ExternalCalendar>> ListCalendarsAsync(string accessToken, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ExternalItem>> ListWindowAsync(
+        string accessToken, string calendarId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     Uri BuildAuthorizeUrl(string state, string codeChallenge, string redirectUri, bool includeBusyScope);
 

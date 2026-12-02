@@ -56,8 +56,13 @@ public sealed class CalendarSyncService(
         try
         {
             var token = await vault.AccessTokenAsync(connection, provider, cancellationToken);
-            await PullAsync(connection, provider, token, cancellationToken);
-            await PushAsync(connection, provider, token, cancellationToken);
+            if (provider.CanWrite)
+            {
+                await PullAsync(connection, provider, token, cancellationToken);
+                await PushAsync(connection, provider, token, cancellationToken);
+            }
+
+            await ImportAsync(connection, provider, token, cancellationToken);
             connection.LastSyncAt = clock.GetUtcNow();
             connection.LastError = null;
             connection.FailureCount = 0;
@@ -143,7 +148,10 @@ public sealed class CalendarSyncService(
             inbound = await provider.ListChangesAsync(token, connection.ExternalCalendarId, null, cancellationToken);
         }
 
-        var maps = await db.CalendarSyncMaps.Where(row => row.ConnectionId == connection.Id).ToListAsync(cancellationToken);
+        full = full || inbound.Complete;
+        var maps = await db.CalendarSyncMaps
+            .Where(row => row.ConnectionId == connection.Id && row.CalendarId == connection.ExternalCalendarId)
+            .ToListAsync(cancellationToken);
         var byExternalId = maps.GroupBy(row => row.ExternalEventId).ToDictionary(group => group.Key, group => group.First());
         var handled = new HashSet<string>();
         foreach (var change in inbound.Changes)
@@ -354,15 +362,17 @@ public sealed class CalendarSyncService(
     {
         var planned = await planner.PlanAsync(connection, cancellationToken);
         var maps = await db.CalendarSyncMaps.Where(row => row.ConnectionId == connection.Id).ToListAsync(cancellationToken);
-        var index = maps.GroupBy(row => (row.ItemType, row.ItemId)).ToDictionary(group => group.Key, group => group.First());
         var wanted = planned.Select(item => (item.ItemType, item.ItemId)).ToHashSet();
 
-        foreach (var stale in maps.Where(row => !wanted.Contains((row.ItemType, row.ItemId))).ToList())
+        foreach (var stale in maps.Where(row => !wanted.Contains((row.ItemType, row.ItemId)) || row.CalendarId != connection.ExternalCalendarId).ToList())
         {
-            await provider.DeleteEventAsync(token, connection.ExternalCalendarId, stale.ExternalEventId, cancellationToken);
+            await provider.DeleteEventAsync(token, stale.CalendarId, stale.ExternalEventId, cancellationToken);
             db.CalendarSyncMaps.Remove(stale);
+            maps.Remove(stale);
             await db.SaveChangesAsync(cancellationToken);
         }
+
+        var index = maps.GroupBy(row => (row.ItemType, row.ItemId)).ToDictionary(group => group.Key, group => group.First());
 
         var now = clock.GetUtcNow();
         foreach (var item in planned)
@@ -383,6 +393,7 @@ public sealed class CalendarSyncService(
                         ConnectionId = connection.Id,
                         ItemType = item.ItemType,
                         ItemId = item.ItemId,
+                        CalendarId = connection.ExternalCalendarId,
                         ExternalEventId = pushed.ExternalId,
                         ETag = pushed.ETag,
                         LastPushedHash = item.Hash,
@@ -406,6 +417,127 @@ public sealed class CalendarSyncService(
                 logger.LogWarning("The provider rejected {ItemType} {ItemId} for connection {ConnectionId}", item.ItemType, item.ItemId, connection.Id);
             }
         }
+    }
+
+    public static string? Sanitize(string? text, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var builder = new System.Text.StringBuilder();
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (builder.Length + rune.Utf16SequenceLength > maxLength)
+            {
+                break;
+            }
+
+            if (System.Text.Rune.IsControl(rune))
+            {
+                builder.Append(' ');
+            }
+            else
+            {
+                builder.Append(rune.ToString());
+            }
+        }
+
+        var clean = builder.ToString().Trim();
+        return clean.Length == 0 ? null : clean;
+    }
+
+    private async Task ImportAsync(CalendarConnection connection, ICalendarProvider provider, string token, CancellationToken cancellationToken)
+    {
+        var wanted = connection.ImportEvents ? connection.ImportCalendarIds : Array.Empty<string>();
+        await db.ExternalEvents
+            .Where(row => row.ConnectionId == connection.Id && !wanted.Contains(row.CalendarId))
+            .ExecuteDeleteAsync(cancellationToken);
+        if (wanted.Length == 0)
+        {
+            connection.ImportedAt = null;
+            return;
+        }
+
+        var now = clock.GetUtcNow();
+        var interval = TimeSpan.FromMinutes(provider.Name == CalendarSyncRules.Ics ? CalendarSyncRules.IcsImportMinutes : CalendarSyncRules.ImportMinutes);
+        if (connection.ImportedAt is { } last && now - last < interval)
+        {
+            return;
+        }
+
+        var calendars = (await provider.ListCalendarsAsync(token, cancellationToken))
+            .GroupBy(calendar => calendar.Id)
+            .ToDictionary(group => group.Key, group => group.First());
+        var pushed = (await db.CalendarSyncMaps
+                .AsNoTracking()
+                .Where(row => row.ConnectionId == connection.Id)
+                .Select(row => row.ExternalEventId)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+        var from = now.AddDays(-CalendarSyncRules.ImportDaysBack);
+        var to = now.AddDays(CalendarSyncRules.ImportDaysAhead);
+        foreach (var calendarId in wanted)
+        {
+            if (!calendars.TryGetValue(calendarId, out var calendar))
+            {
+                await db.ExternalEvents.Where(row => row.ConnectionId == connection.Id && row.CalendarId == calendarId).ExecuteDeleteAsync(cancellationToken);
+                continue;
+            }
+
+            var name = Sanitize(provider.Name == CalendarSyncRules.Ics ? connection.DisplayName ?? calendar.Name : calendar.Name, 200) ?? "Calendar";
+            var items = await provider.ListWindowAsync(token, calendarId, from, to, cancellationToken);
+            var existing = await db.ExternalEvents
+                .Where(row => row.ConnectionId == connection.Id && row.CalendarId == calendarId)
+                .ToDictionaryAsync(row => row.ExternalId, cancellationToken);
+            var seen = new HashSet<string>();
+            foreach (var item in items)
+            {
+                if (pushed.Contains(item.SeriesId) || pushed.Contains(item.ExternalId) || CalendarSyncRules.IsFramilyUid(item.SeriesId)
+                    || item.ExternalId.Length > 1024 || seen.Count >= CalendarSyncRules.MaxImportedPerCalendar || !seen.Add(item.ExternalId))
+                {
+                    continue;
+                }
+
+                var title = Sanitize(item.Title, CalendarSyncRules.MaxImportedTitle) ?? "(No title)";
+                var location = Sanitize(item.Location, CalendarSyncRules.MaxImportedTitle);
+                var end = item.End < item.Start ? item.Start : item.End;
+                if (existing.TryGetValue(item.ExternalId, out var row))
+                {
+                    row.CalendarName = name;
+                    row.Title = title;
+                    row.Location = location;
+                    row.AllDay = item.AllDay;
+                    row.StartsAt = item.Start;
+                    row.EndsAt = end;
+                    row.UpdatedAt = now;
+                }
+                else
+                {
+                    db.ExternalEvents.Add(new ExternalEvent
+                    {
+                        Id = Guid.NewGuid(),
+                        ConnectionId = connection.Id,
+                        UserId = connection.UserId,
+                        CalendarId = calendarId,
+                        CalendarName = name,
+                        ExternalId = item.ExternalId,
+                        Title = title,
+                        Location = location,
+                        AllDay = item.AllDay,
+                        StartsAt = item.Start,
+                        EndsAt = end,
+                        UpdatedAt = now,
+                    });
+                }
+            }
+
+            db.ExternalEvents.RemoveRange(existing.Values.Where(row => !seen.Contains(row.ExternalId)));
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        connection.ImportedAt = now;
     }
 
     private static string Json(object details) => JsonSerializer.Serialize(details, JsonSerializerOptions.Web);

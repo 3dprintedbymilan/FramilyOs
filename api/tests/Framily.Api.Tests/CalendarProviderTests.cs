@@ -86,8 +86,9 @@ public sealed class CalendarProviderTests
         Assert.Contains("access_type=offline", plain);
         Assert.Contains("state=st", plain);
         Assert.Contains("calendar.app.created", plain);
-        Assert.DoesNotContain("freebusy", plain);
-        Assert.Contains("calendar.freebusy", busy);
+        Assert.Contains("calendar.events", plain);
+        Assert.Contains("calendar.readonly", plain);
+        Assert.DoesNotContain("freebusy", busy);
         Assert.DoesNotContain("google-shh", plain);
     }
 

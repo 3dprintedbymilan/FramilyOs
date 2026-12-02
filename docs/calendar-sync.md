@@ -1,4 +1,4 @@
-# Calendar sync (Google Calendar and Outlook)
+# Calendar sync (Google, Outlook, iCloud and calendar links)
 
 Per-user, opt-in two-way sync between Framily and a dedicated calendar named "Framily" in the user's Google or Microsoft 365 / Outlook.com account. It is off unless the provider credentials are configured. An unconfigured provider is listed with `available: false`, hidden by the web app, and `POST /api/calendar/connections/{provider}/start` answers 404 `provider_unavailable`.
 
@@ -84,3 +84,66 @@ GitHub environment `production`:
 `deploy-production.yml` passes them to `infra/main.bicep`. All four are empty by default, and a provider is only configured when both its id and secret are set. Locally, use user secrets or environment variables with the same `CalendarSync__...` names.
 
 Other settings: `CalendarSync:Enabled` (default true), `CalendarSync:SyncNowPerMinute` (default 1, per connection), `CalendarSync:CallbackRequestsPerMinute` (default 30 per IP), `CalendarSync:Microsoft:Tenant` (default `common`).
+
+## Existing calendars, iCloud and calendar links
+
+Added on top of the sync above (issue 193). Why it is built this way is noted per item.
+
+### Choosing where Framily events go
+
+- `GET /api/calendar/connections/{id}/calendars` returns `{ items: [{ id, name, primary, writable, color, dedicated }] }`. Our own dedicated "Framily" calendar is left out on purpose: the web app shows it as a fixed, recommended option.
+- `PUT /api/calendar/connections/{id}` accepts `targetCalendarId`. An explicit `null` or empty string means the dedicated calendar, an absent property changes nothing (the request class tracks presence, because a plain nullable cannot tell the two apart). Any other value must be a writable calendar of the account. The connection view returns `targetCalendarId: null` while the dedicated calendar is the target.
+- Every sync map row stores the calendar its copy lives in (`calendarId`). Changing the target deletes our copies (only mapped ids, never anything else) in the old calendar and creates them in the new one on the next queued sync; the delta token is reset. Repeating the sync is a no-op.
+- Disconnecting deletes the dedicated calendar and our mapped copies in any other calendar. The user's own events are never edited or deleted; the two-way rules above only apply to ids in the map.
+- The dedicated calendar is created at connect time for Google, Microsoft and iCloud and kept when another target is chosen, so switching back is instant.
+
+### Showing the user's own events in Framily (private)
+
+- `importEvents` and `importCalendarIds` (at most 50, all must exist in the account) on `PUT`. Nothing is imported until the user picks calendars. Deselecting a calendar or turning import off deletes its stored rows immediately.
+- Import is a full refresh of the window 30 days back to 365 days ahead, every 15 minutes (30 for links), forced after a settings change or sync now. A windowed refresh was chosen over delta tokens because recurring events are expanded by the provider (Google `singleEvents`, Microsoft `calendarView`) or by our parser, and an expanded instance has no stable change feed.
+- Rows live in `external_events` (connection, calendar id and name, external id, user, title, location, start and end in UTC, all-day flag, updated at). Title and location are cut to 200 characters and stripped of control characters. They cascade with the connection and the account, and are part of the personal export of that user.
+- `GET /api/me/calendar` adds items with `type: "external"` for the caller only: `{ id, connectionId, calendarName, title, start, end, allDay, location }`. All-day items use `YYYY-MM-DD` with an exclusive end. `?external=false` hides them (default true). The space calendar never includes them.
+- Items we pushed are not imported again: skipped when the event id (or the series master id of an expanded instance) is in the map, and any UID ending in `@framily` is skipped, which also covers subscribing to your own Framily feed.
+- Busy hint: imported timed events of connections with `showBusy` are included (all-day items are not busy). The provider free/busy query is only used while the target is the dedicated calendar; with an existing calendar as target it would report our own events, so busy then comes from the imported events only.
+
+### Privacy table
+
+| Data | Shown to | Never shown in |
+| --- | --- | --- |
+| Imported events (titles, times, location) | the owner, in `/api/me/calendar` and the personal export | other members, space calendars, the published ICS feed, notifications, reminders, exports of others |
+| Events Framily pushed to the target | the owner's external calendar | n/a |
+| Credentials (OAuth tokens, app password, link URL) | nobody; encrypted with Data Protection | responses, logs, exports |
+
+### Scopes
+
+- Google: `openid email calendar.events calendar.readonly calendar.app.created`. `calendar.events` writes into an existing calendar and `calendar.readonly` lists calendars and reads their events (it also covers free/busy, so the separate `calendar.freebusy` scope is gone). `calendar.app.created` is kept because creating and deleting the dedicated calendar needs it and `calendar.events` does not allow that. All are sensitive scopes: update the OAuth consent screen (Data Access) and, while the app is in Testing, keep the test users listed; for publishing, resubmit for verification with the new scopes and the justification "show the user's own events and let them choose the calendar Framily writes to".
+- Existing Google connections made with `calendar.app.created` only are set to `needs_reauth` by the migration with the reason "Framily now needs permission to see your existing calendars. Reconnect to continue syncing." The existing reauth banner handles it; reconnecting the same account keeps the target and mapping.
+- Microsoft: unchanged (`Calendars.ReadWrite` already allows reading all calendars).
+
+### Apple iCloud (CalDAV)
+
+Apple has no OAuth for calendars, so the user creates an app-specific password:
+1. Sign in at https://appleid.apple.com, Sign-In and Security, App-Specific Passwords.
+2. Generate one named "Framily" (format `xxxx-xxxx-xxxx-xxxx`; two-factor authentication must be on).
+3. Enter the Apple ID and that password in Framily: `POST /api/calendar/connections/icloud { appleId, appPassword }`. It is validated by CalDAV discovery against `https://caldav.icloud.com`, stored encrypted (never returned or logged) and answers 201 with the connection. Wrong details answer 400 `invalid_credentials`; an outage 502 `provider_unreachable`. Posting again for the same Apple ID replaces the password and repairs `needs_reauth`.
+
+Implementation notes: plain `HttpClient`, `PROPFIND` discovery (principal, calendar home, calendars with VEVENT support and privileges), `MKCALENDAR` for the dedicated calendar, `PUT` and `DELETE` of `{uid}.ics` with our own UIDs, `REPORT calendar-query` for edits (guarded by the calendar `getctag`, so an unchanged calendar costs one request) and for the import window. Only `*.icloud.com` https hosts are contacted, including after redirects, so the password cannot be sent elsewhere. Recurrence handling is in `IcsParser` (DAILY, WEEKLY with BYDAY, MONTHLY and YEARLY with BYMONTHDAY or ordinal BYDAY, INTERVAL, COUNT, UNTIL, EXDATE, RECURRENCE-ID overrides, CANCELLED, TZID with daylight saving). Rules outside that set show the event once instead of dropping it.
+
+### Calendar links (ICS, read-only)
+
+`POST /api/calendar/connections/ics { url, name }` (webcal and webcals are converted to https; at most 10 per user; 409 `duplicate` for the same link; 400 `invalid_url` otherwise). The link is encrypted at rest because many calendar links contain a secret token.
+
+SSRF protections (`PublicNetworkGuard`, `IcsLinkFetcher`), all covered by tests:
+- https only, port 443 only, no user info, no `localhost`.
+- The check is made on the connection, not only on the URL: a `ConnectCallback` resolves the host and refuses the request when any answer is loopback, private, link-local (including the cloud metadata address), carrier-grade NAT, multicast, reserved or documentation space, unique-local IPv6, or an IPv4-mapped, NAT64 or 6to4 form of those. It then connects to the checked address, so DNS rebinding between check and use is not possible.
+- Redirects are followed by hand, at most 3, and every hop goes through the same URL check and connect check. Proxies are disabled because they would hide the target address.
+- 10 second overall timeout, 5 MB maximum body (counted while streaming, not trusted from headers), the body must start with `BEGIN:VCALENDAR`.
+- Errors never contain the URL.
+
+Imported links appear as read-only personal items; the connection view has `writable: false` and `PUT` with a target answers 400 `calendar_not_writable`.
+
+### Operational notes
+
+- Rate limit `calendar-link` (default 10 per minute per user, `CalendarSync:LinkRequestsPerMinute`) on the iCloud and link endpoints, since each call makes an outbound request.
+- The migration backfills `DedicatedCalendarId` and the map `CalendarId` from the existing calendar, and allows several `ics` connections per user (the unique index on user and provider excludes `ics`).
+- `providers[]` in the connections list now includes `icloud` and `ics` (always available) with an `auth` of `oauth`, `password` or `link`.

@@ -11,7 +11,8 @@ public sealed class GoogleCalendarProvider(HttpClient http, IOptions<CalendarSyn
     private const string RevokeEndpoint = "https://oauth2.googleapis.com/revoke";
     private const string Api = "https://www.googleapis.com/calendar/v3";
     private const string AppCreatedScope = "https://www.googleapis.com/auth/calendar.app.created";
-    private const string BusyScope = "https://www.googleapis.com/auth/calendar.freebusy";
+    private const string EventsScope = "https://www.googleapis.com/auth/calendar.events";
+    private const string ReadOnlyScope = "https://www.googleapis.com/auth/calendar.readonly";
     private const int MaxPages = 40;
 
     private CalendarSyncOptions.GoogleCredentials Credentials => options.Value.Google;
@@ -20,15 +21,11 @@ public sealed class GoogleCalendarProvider(HttpClient http, IOptions<CalendarSyn
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Credentials.ClientId) && !string.IsNullOrWhiteSpace(Credentials.ClientSecret);
 
-    public bool GrantsBusy(bool requestedBusyScope) => requestedBusyScope;
+    public bool GrantsBusy(bool requestedBusyScope) => true;
 
     public Uri BuildAuthorizeUrl(string state, string codeChallenge, string redirectUri, bool includeBusyScope)
     {
-        var scopes = new List<string> { "openid", "email", AppCreatedScope };
-        if (includeBusyScope)
-        {
-            scopes.Add(BusyScope);
-        }
+        var scopes = new List<string> { "openid", "email", EventsScope, ReadOnlyScope, AppCreatedScope };
 
         var query = new (string Key, string Value)[]
         {
@@ -98,6 +95,109 @@ public sealed class GoogleCalendarProvider(HttpClient http, IOptions<CalendarSyn
         {
             return null;
         }
+    }
+
+    public async Task<IReadOnlyList<ExternalCalendar>> ListCalendarsAsync(string accessToken, CancellationToken cancellationToken)
+    {
+        var result = new List<ExternalCalendar>();
+        string? pageToken = null;
+        for (var page = 0; page < MaxPages; page++)
+        {
+            var url = $"{Api}/users/me/calendarList?maxResults=250&minAccessRole=reader{(pageToken is null ? "" : "&pageToken=" + Uri.EscapeDataString(pageToken))}";
+            var body = await ProviderHttp.SendAsync(http, ProviderHttp.Bearer(HttpMethod.Get, url, accessToken), cancellationToken);
+            foreach (var item in ProviderHttp.Items(body, "items"))
+            {
+                if (ProviderHttp.String(item, "id") is not { } id)
+                {
+                    continue;
+                }
+
+                var role = ProviderHttp.String(item, "accessRole");
+                result.Add(new ExternalCalendar(
+                    id,
+                    ProviderHttp.String(item, "summaryOverride") ?? ProviderHttp.String(item, "summary") ?? id,
+                    item.TryGetProperty("primary", out var primary) && primary.ValueKind == JsonValueKind.True,
+                    role is "owner" or "writer",
+                    ProviderHttp.String(item, "backgroundColor")));
+            }
+
+            pageToken = ProviderHttp.String(body, "nextPageToken");
+            if (pageToken is null)
+            {
+                return result;
+            }
+        }
+
+        throw new ProviderException(ProviderFailureKind.Transient, "The provider returned too many pages.");
+    }
+
+    public async Task<IReadOnlyList<ExternalItem>> ListWindowAsync(
+        string accessToken, string calendarId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var result = new List<ExternalItem>();
+        string? pageToken = null;
+        for (var page = 0; page < MaxPages; page++)
+        {
+            var query = new StringBuilder("singleEvents=true&maxResults=250&timeMin=")
+                .Append(Uri.EscapeDataString(ProviderHttp.InstantText(from)))
+                .Append("&timeMax=").Append(Uri.EscapeDataString(ProviderHttp.InstantText(to)));
+            if (pageToken is not null)
+            {
+                query.Append("&pageToken=").Append(Uri.EscapeDataString(pageToken));
+            }
+
+            var body = await ProviderHttp.SendAsync(
+                http,
+                ProviderHttp.Bearer(HttpMethod.Get, $"{Api}/calendars/{Uri.EscapeDataString(calendarId)}/events?{query}", accessToken),
+                cancellationToken);
+            foreach (var item in ProviderHttp.Items(body, "items"))
+            {
+                if (ReadItem(item) is { } read)
+                {
+                    result.Add(read);
+                }
+            }
+
+            pageToken = ProviderHttp.String(body, "nextPageToken");
+            if (pageToken is null || result.Count >= CalendarSyncRules.MaxImportedPerCalendar)
+            {
+                return result;
+            }
+        }
+
+        throw new ProviderException(ProviderFailureKind.Transient, "The provider returned too many pages.");
+    }
+
+    public static ExternalItem? ReadItem(JsonElement item)
+    {
+        if (ProviderHttp.String(item, "status") == "cancelled" || ReadChange(item) is not { Deleted: false } change)
+        {
+            return null;
+        }
+
+        foreach (var attendee in ProviderHttp.Items(item, "attendees"))
+        {
+            if (attendee.TryGetProperty("self", out var self) && self.ValueKind == JsonValueKind.True
+                && ProviderHttp.String(attendee, "responseStatus") == "declined")
+            {
+                return null;
+            }
+        }
+
+        var series = ProviderHttp.String(item, "recurringEventId") ?? change.ExternalId;
+        var title = change.Title ?? "";
+        if (change.AllDay)
+        {
+            if (change.StartDay is not { } first || change.EndDayExclusive is not { } last)
+            {
+                return null;
+            }
+
+            return new ExternalItem(change.ExternalId, series, title, change.Location, true,
+                new DateTimeOffset(first.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), new DateTimeOffset(last.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+        }
+
+        return change.Start is { } start && change.End is { } end ? new ExternalItem(change.ExternalId, series, title, change.Location, false, start, end) : null;
     }
 
     public async Task<string> EnsureCalendarAsync(string accessToken, CancellationToken cancellationToken)

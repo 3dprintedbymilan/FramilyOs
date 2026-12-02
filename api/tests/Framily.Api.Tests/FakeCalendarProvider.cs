@@ -24,6 +24,56 @@ public sealed class FakeCalendarProvider(string name, bool busyScope = false) : 
 
     public bool IsConfigured { get; set; } = true;
 
+    public bool Secret { get; set; }
+
+    public bool Writable { get; set; } = true;
+
+    public bool CanWrite => Writable;
+
+    public bool UsesStoredSecret => Secret;
+
+    public List<ExternalCalendar> Calendars { get; } = [];
+
+    public Dictionary<string, List<ExternalItem>> Window { get; } = [];
+
+    public List<string> VerifiedSecrets { get; } = [];
+
+    public string VerifyLabel { get; set; } = "person@example.test";
+
+    public ProviderException? VerifyFault { get; set; }
+
+    public Task<string> VerifySecretAsync(string secret, CancellationToken cancellationToken)
+    {
+        VerifiedSecrets.Add(secret);
+        if (VerifyFault is not null)
+        {
+            throw VerifyFault;
+        }
+
+        return Task.FromResult(VerifyLabel);
+    }
+
+    public Task<IReadOnlyList<ExternalCalendar>> ListCalendarsAsync(string accessToken, CancellationToken cancellationToken)
+    {
+        Check();
+        if (!Writable)
+        {
+            return Task.FromResult<IReadOnlyList<ExternalCalendar>>([new ExternalCalendar("ics", "Calendar link", true, false, null)]);
+        }
+
+        IReadOnlyList<ExternalCalendar> all = [.. CalendarsCreated.Select(id => new ExternalCalendar(id, "Framily", false, true, null)), .. Calendars];
+        return Task.FromResult(all);
+    }
+
+    public Task<IReadOnlyList<ExternalItem>> ListWindowAsync(
+        string accessToken, string calendarId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        Check();
+        Calls.Add("window");
+        IReadOnlyList<ExternalItem> items = Window.TryGetValue(calendarId, out var found) ? found.ToList() : [];
+        return Task.FromResult(items);
+    }
+
     public string AccountEmail { get; set; } = "person@example.test";
 
     public Dictionary<string, FakeExternalEvent> Events { get; } = [];
@@ -219,4 +269,8 @@ public sealed class FakeCalendarProviders(params FakeCalendarProvider[] provider
     public FakeCalendarProvider Google => providers.First(item => item.Name == "google");
 
     public FakeCalendarProvider Microsoft => providers.First(item => item.Name == "microsoft");
+
+    public FakeCalendarProvider ICloud => providers.First(item => item.Name == "icloud");
+
+    public FakeCalendarProvider Ics => providers.First(item => item.Name == "ics");
 }
