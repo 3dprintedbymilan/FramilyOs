@@ -85,6 +85,11 @@ describe('describeNotification', () => {
     expect(notificationTarget({ spaceId: 's1', type: 'date.upcoming', payload: {} })).toBe('/spaces/s1/dates')
     expect(notificationIcon('birthday.upcoming')).toBe('cake')
     expect(notificationIcon('date.upcoming')).toBe('heart')
+    expect(notificationIcon('couple.milestone_upcoming')).toBe('heart')
+    expect(notificationTarget({ spaceId: 's1', type: 'couple.milestone_upcoming', payload: {} })).toBe('/spaces/s1/couple')
+    expect(notificationTarget({ spaceId: 's1', type: 'couple.timeline_added', payload: {} })).toBe('/spaces/s1/couple/timeline')
+    expect(notificationTarget({ spaceId: 's1', type: 'couple.ended', payload: {} })).toBe('/spaces/s1/couple')
+    expect(describeNotification('couple.milestone_upcoming', { label: '100 days', daysBefore: 1, spaceName: 'Us' }, 'en').params).toMatchObject({ label: '100 days', when: 'tomorrow' })
   })
 
   it('falls back to the viewer zone for an invalid time zone', () => {
@@ -158,6 +163,11 @@ describe('describeNotification', () => {
       'birthday.upcoming': { name: 'Alex', daysBefore: 1, turning: 30, spaceName: 'Family' },
       'birthday.upcoming.partial': { name: 'Alex', daysBefore: 7, spaceName: 'Family' },
       'date.upcoming': { title: 'Anniversary', daysBefore: 0, spaceName: 'Family' },
+      'couple.info_updated': { spaceName: 'Us' },
+      'couple.milestone_upcoming': { label: '100 days', daysBefore: 1, date: '2026-07-16', spaceName: 'Us' },
+      'couple.ended': { spaceName: 'Us' },
+      'couple.timeline_added': { title: 'Beach day', spaceName: 'Us' },
+      'couple.timeline_added.partial': { spaceName: 'Us' },
       'calendar.reauth_needed': { provider: 'google' },
       'calendar.reauth_needed.microsoft': { provider: 'microsoft' },
       'calendar.reauth_needed.partial': {},
