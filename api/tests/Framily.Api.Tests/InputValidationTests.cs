@@ -138,6 +138,34 @@ public sealed class InputValidationTests : SecurityTestBase
             ["text"] = "T", ["note"] = "N", ["url"] = "https://example.com/x", ["priceCents"] = 1500, ["currency"] = "EUR",
             ["assigneeUserId"] = null, ["dueDate"] = DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd"),
         };
+        var tripBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["destination"] = "D", ["startDate"] = "2030-05-01", ["endDate"] = "2030-05-05", ["description"] = "N",
+            ["coverMediaItemId"] = null, ["status"] = "Booked", ["budgetCents"] = 50000, ["currency"] = "EUR", ["participantUserIds"] = new[] { owner.Id },
+        };
+        var itineraryBody = new Dictionary<string, object?>
+        {
+            ["day"] = "2030-01-01", ["startTime"] = "09:30", ["endTime"] = "10:30", ["title"] = "T", ["location"] = "L", ["notes"] = "N",
+            ["url"] = "https://example.com/x", ["kind"] = "Food",
+        };
+        var festivalBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["location"] = "L", ["startDate"] = "2030-07-01", ["endDate"] = "2030-07-03", ["url"] = "https://example.com/x", ["notes"] = "N", ["tripId"] = null,
+        };
+        var actBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["stage"] = "S", ["startsAt"] = "2030-07-01T18:00:00Z", ["endsAt"] = "2030-07-01T19:00:00Z", ["notes"] = "N",
+        };
+        var restaurantBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["cuisine"] = "C", ["city"] = "G", ["url"] = "https://example.com/x", ["notes"] = "N", ["priceLevel"] = 2, ["tripId"] = null, ["status"] = "Wishlist",
+        };
+        var bookingBody = new Dictionary<string, object?>
+        {
+            ["kind"] = "Flight", ["title"] = "T", ["provider"] = "P", ["confirmationCode"] = "ABC123", ["startsAt"] = Iso(DateTimeOffset.UtcNow.AddDays(30)),
+            ["endsAt"] = Iso(DateTimeOffset.UtcNow.AddDays(31)), ["location"] = "L", ["url"] = "https://example.com/x", ["costCents"] = 1000,
+            ["currency"] = "EUR", ["paidByUserId"] = owner.Id, ["notes"] = "N", ["status"] = "Booked",
+        };
         var dateBody = new Dictionary<string, object?>
         {
             ["title"] = "T", ["date"] = "2020-05-17", ["kind"] = "Anniversary", ["repeatsYearly"] = true, ["remindDaysBefore"] = 1, ["notes"] = "N",
@@ -160,6 +188,23 @@ public sealed class InputValidationTests : SecurityTestBase
             (owner.Client, HttpMethod.Put, $"{space}/lists/{world.ListId}/items/{world.ItemId}", listItemBody),
             (owner.Client, HttpMethod.Put, $"{space}/lists/{world.ListId}/items/{world.ItemId}/done", new() { ["done"] = true }),
             (owner.Client, HttpMethod.Post, $"{space}/lists/{world.ListId}/items/reorder", new() { ["itemIds"] = new[] { world.ItemId.ToString() } }),
+            (owner.Client, HttpMethod.Post, space + "/trips", tripBody),
+            (owner.Client, HttpMethod.Put, $"{space}/trips/{world.TripId}", tripBody),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/itinerary", itineraryBody),
+            (owner.Client, HttpMethod.Put, $"{space}/trips/{world.TripId}/itinerary/{world.ItineraryItemId}", itineraryBody),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/itinerary/reorder", new() { ["day"] = "2030-01-01", ["itemIds"] = new[] { world.ItineraryItemId.ToString() } }),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/packing", new() { ["title"] = "T" }),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/packing/from-template", new() { ["template"] = "city", ["title"] = "T" }),
+            (owner.Client, HttpMethod.Post, space + "/festivals", festivalBody),
+            (owner.Client, HttpMethod.Put, $"{space}/festivals/{world.FestivalId}", festivalBody),
+            (owner.Client, HttpMethod.Post, $"{space}/festivals/{world.FestivalId}/acts", actBody),
+            (owner.Client, HttpMethod.Put, $"{space}/festivals/{world.FestivalId}/acts/{world.ActId}", actBody),
+            (owner.Client, HttpMethod.Post, space + "/restaurants", restaurantBody),
+            (owner.Client, HttpMethod.Put, $"{space}/restaurants/{world.RestaurantId}", restaurantBody),
+            (owner.Client, HttpMethod.Put, $"{space}/restaurants/{world.RestaurantId}/visited", new() { ["visitedOn"] = DateTime.UtcNow.ToString("yyyy-MM-dd"), ["rating"] = 4 }),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/bookings", bookingBody),
+            (owner.Client, HttpMethod.Put, $"{space}/trips/{world.TripId}/bookings/{world.BookingId}", bookingBody),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/bookings/{world.BookingId}/share-expense", new() { ["splitAmong"] = new[] { owner.Id, world.Victim.Id } }),
             (owner.Client, HttpMethod.Post, space + "/important-dates", dateBody),
             (owner.Client, HttpMethod.Put, $"{space}/important-dates/{world.DateId}", dateBody),
             (owner.Client, HttpMethod.Post, space + "/quotes", quoteBody),
@@ -215,7 +260,7 @@ public sealed class InputValidationTests : SecurityTestBase
     public async Task Malformed_bodies_get_400_problem_details_on_every_route_that_takes_a_body()
     {
         var world = await BuildWorld();
-        var optionalBody = new HashSet<string> { "POST /api/spaces/{id}/invites", "POST /api/spaces/{id}/memories/media/{mediaId}/removal-request" };
+        var optionalBody = new HashSet<string> { "POST /api/spaces/{id}/invites", "POST /api/spaces/{id}/memories/media/{mediaId}/removal-request", "PUT /api/spaces/{id}/restaurants/{restaurantId}/visited" };
         var bodies = new[] { "", "null", "[]", "\"text\"", "123", "{", "{\"a\":", "not json", "\u0000", "{\"text\":", "[" + new string('[', 5000) };
         var failures = new List<string>();
         var ids = world.Ids();
@@ -277,7 +322,7 @@ public sealed class InputValidationTests : SecurityTestBase
         var paged = new[]
         {
             space + "/feed/posts", $"{space}/feed/posts/{world.PostId}/comments", "/api/feed/updates", space + "/events",
-            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls", space + "/lists",
+            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls", space + "/lists", space + "/trips", space + "/restaurants", space + "/festivals",
         };
         var guidN = Guid.NewGuid().ToString("N");
         string Encode(string text) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));

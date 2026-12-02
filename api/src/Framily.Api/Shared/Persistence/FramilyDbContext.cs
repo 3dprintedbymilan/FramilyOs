@@ -11,6 +11,7 @@ using Framily.Api.Modules.Memories;
 using Framily.Api.Modules.Lists;
 using Framily.Api.Modules.Polls;
 using Framily.Api.Modules.Quotes;
+using Framily.Api.Modules.Trips;
 using Framily.Api.Modules.Spaces;
 using Framily.Api.Shared.Audit;
 using Framily.Api.Shared.Notifications;
@@ -83,6 +84,24 @@ public sealed class FramilyDbContext(DbContextOptions<FramilyDbContext> options)
     public DbSet<SharedListItem> ListItems => Set<SharedListItem>();
 
     public DbSet<ItemReservation> ListReservations => Set<ItemReservation>();
+
+    public DbSet<Trip> Trips => Set<Trip>();
+
+    public DbSet<TripParticipant> TripParticipants => Set<TripParticipant>();
+
+    public DbSet<ItineraryItem> TripItineraryItems => Set<ItineraryItem>();
+
+    public DbSet<Booking> TripBookings => Set<Booking>();
+
+    public DbSet<Restaurant> Restaurants => Set<Restaurant>();
+
+    public DbSet<RestaurantFavorite> RestaurantFavorites => Set<RestaurantFavorite>();
+
+    public DbSet<Festival> Festivals => Set<Festival>();
+
+    public DbSet<FestivalAct> FestivalActs => Set<FestivalAct>();
+
+    public DbSet<FestivalActWant> FestivalActWants => Set<FestivalActWant>();
 
     public DbSet<Quote> Quotes => Set<Quote>();
 

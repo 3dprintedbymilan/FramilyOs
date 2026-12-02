@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Framily.Api.Modules.Spaces;
+using Framily.Api.Modules.Trips;
 using Framily.Api.Shared.Notifications;
 using Framily.Api.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -22,8 +23,10 @@ public sealed class CalendarReminderService(FramilyDbContext db, TimeProvider cl
     private const string DateKind = "date";
     private static readonly int[] AllDays = [0, 1, 7];
 
+    private const string TripKind = "trip";
+
     private sealed record Target(
-        string Kind, Guid TargetId, Guid SpaceId, string SpaceName, string Type, CalendarReminderPayload Payload, Guid? ExcludedUserId);
+        string Kind, Guid TargetId, Guid SpaceId, string SpaceName, string Type, object Payload, Guid? ExcludedUserId, IReadOnlyList<Guid>? OnlyUsers = null);
 
     public Task<int> SendDueRemindersAsync(CancellationToken cancellationToken) =>
         SendDueRemindersAsync(CalendarDates.Today(clock), cancellationToken);
@@ -122,28 +125,61 @@ public sealed class CalendarReminderService(FramilyDbContext db, TimeProvider cl
                 null));
         }
 
+        if (TripRules.ReminderDays.Contains(daysBefore))
+        {
+            var trips = await (
+                    from trip in db.Trips.AsNoTracking()
+                    join space in db.Spaces.AsNoTracking() on trip.SpaceId equals space.Id
+                    where trip.DeletedAt == null && trip.Status != TripStatus.Cancelled && trip.StartDate == occurrence
+                    select new { trip.Id, trip.Name, SpaceId = space.Id, SpaceName = space.Name, space.Type })
+                .ToListAsync(cancellationToken);
+            var tripsEnabled = await EnabledSpacesAsync(trips.Select(row => (row.SpaceId, row.Type)), cancellationToken, TripRules.ModuleKey);
+            foreach (var row in trips.Where(row => tripsEnabled.Contains(row.SpaceId)))
+            {
+                var participants = await db.TripParticipants
+                    .AsNoTracking()
+                    .Where(participant => participant.TripId == row.Id)
+                    .Select(participant => participant.UserId)
+                    .ToListAsync(cancellationToken);
+                found.Add(new Target(
+                    TripKind,
+                    row.Id,
+                    row.SpaceId,
+                    row.SpaceName,
+                    TripRules.Types.Reminder,
+                    new TripNotificationPayload(row.SpaceId, row.SpaceName, row.Id, row.Name, null, null, daysBefore, CalendarQueries.FormatDay(occurrence)),
+                    null,
+                    participants));
+            }
+        }
+
         return found;
     }
 
-    private async Task<HashSet<Guid>> EnabledSpacesAsync(IEnumerable<(Guid SpaceId, SpaceType Type)> spaces, CancellationToken cancellationToken)
+    private async Task<HashSet<Guid>> EnabledSpacesAsync(
+        IEnumerable<(Guid SpaceId, SpaceType Type)> spaces, CancellationToken cancellationToken, string moduleKey = CalendarRules.ModuleKey)
     {
         var distinct = spaces.Distinct().ToList();
         var ids = distinct.Select(space => space.SpaceId).ToList();
         var overrides = await db.SpaceModuleSettings
             .AsNoTracking()
-            .Where(setting => setting.Key == CalendarRules.ModuleKey && ids.Contains(setting.SpaceId))
+            .Where(setting => setting.Key == moduleKey && ids.Contains(setting.SpaceId))
             .ToDictionaryAsync(setting => setting.SpaceId, setting => setting.Enabled, cancellationToken);
         return distinct
-            .Where(space => overrides.TryGetValue(space.SpaceId, out var on) ? on : SpaceModuleCatalog.IsEnabledByDefault(space.Type, CalendarRules.ModuleKey))
+            .Where(space => overrides.TryGetValue(space.SpaceId, out var on) ? on : SpaceModuleCatalog.IsEnabledByDefault(space.Type, moduleKey))
             .Select(space => space.SpaceId)
             .ToHashSet();
     }
 
     private async Task<int> SendAsync(Target target, DateOnly occurrence, int daysBefore, CancellationToken cancellationToken)
     {
+        var restricted = target.OnlyUsers is not null;
+        var only = target.OnlyUsers?.ToList() ?? [];
         var recipients = await db.SpaceMembers
             .AsNoTracking()
-            .Where(member => member.SpaceId == target.SpaceId && member.UserId != target.ExcludedUserId)
+            .Where(member => member.SpaceId == target.SpaceId
+                && member.UserId != target.ExcludedUserId
+                && (!restricted || only.Contains(member.UserId)))
             .Select(member => member.UserId)
             .ToListAsync(cancellationToken);
         if (recipients.Count == 0)

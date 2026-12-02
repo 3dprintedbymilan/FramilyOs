@@ -28,7 +28,13 @@ public sealed record SpaceWorld(
     Guid QuoteId,
     Guid DateId,
     Guid ListId,
-    Guid ItemId)
+    Guid ItemId,
+    Guid TripId,
+    Guid ItineraryItemId,
+    Guid BookingId,
+    Guid RestaurantId,
+    Guid FestivalId,
+    Guid ActId)
 {
     public RouteIds Ids() => new RouteIds()
         .With("id", SpaceId)
@@ -46,6 +52,12 @@ public sealed record SpaceWorld(
         .With("dateId", DateId)
         .With("listId", ListId)
         .With("itemId", ItemId)
+        .With("tripId", TripId)
+        .With("itineraryItemId", ItineraryItemId)
+        .With("bookingId", BookingId)
+        .With("restaurantId", RestaurantId)
+        .With("festivalId", FestivalId)
+        .With("actId", ActId)
         .With("userId", Victim.Id);
 }
 
@@ -91,12 +103,23 @@ public abstract class SecurityTestBase : SpacesTestBase
         var list = await CreatedBody(victim, $"/api/spaces/{spaceId}/lists", new { title = "Victim list", kind = "Checklist" });
         var listItem = await CreatedBody(victim, $"/api/spaces/{spaceId}/lists/{list.GetProperty("id").GetGuid()}/items", new { text = "Victim item" });
 
+        var trip = await CreatedBody(victim, $"/api/spaces/{spaceId}/trips", new { name = "Victim trip", destination = "Porto" });
+        var tripId = trip.GetProperty("id").GetGuid();
+        var stop = await CreatedBody(victim, $"/api/spaces/{spaceId}/trips/{tripId}/itinerary", new { day = "2030-01-01", title = "Victim stop", kind = "Activity" });
+        var booking = await CreatedBody(victim, $"/api/spaces/{spaceId}/trips/{tripId}/bookings", new { kind = "Hotel", title = "Victim hotel", confirmationCode = "SECRET-CODE-7", costCents = 5000 });
+
+        var restaurant = await CreatedBody(victim, $"/api/spaces/{spaceId}/restaurants", new { name = "Victim bistro", city = "Gent", cuisine = "Belgian" });
+
+        var festival = await CreatedBody(victim, $"/api/spaces/{spaceId}/festivals", new { name = "Victim fest", startDate = "2030-07-01", endDate = "2030-07-03" });
+        var act = await CreatedBody(victim, $"/api/spaces/{spaceId}/festivals/{festival.GetProperty("id").GetGuid()}/acts", new { name = "Victim act", stage = "Main", startsAt = "2030-07-01T18:00:00Z" });
+
         return new SpaceWorld(
             spaceId, owner, admin, member, victim, postId, comment.GetProperty("id").GetGuid(), evt.GetProperty("id").GetGuid(),
             media.GetProperty("id").GetGuid(), album.GetProperty("id").GetGuid(), inviteId,
             expense.GetProperty("id").GetGuid(), settlement.GetProperty("id").GetGuid(), SecretText, mediaKey,
             poll.GetProperty("id").GetGuid(), poll.GetProperty("options")[0].GetProperty("id").GetGuid(), quote.GetProperty("id").GetGuid(),
-            importantDate.GetProperty("id").GetGuid(), list.GetProperty("id").GetGuid(), listItem.GetProperty("id").GetGuid());
+            importantDate.GetProperty("id").GetGuid(), list.GetProperty("id").GetGuid(), listItem.GetProperty("id").GetGuid(),
+            tripId, stop.GetProperty("id").GetGuid(), booking.GetProperty("id").GetGuid(), restaurant.GetProperty("id").GetGuid(), festival.GetProperty("id").GetGuid(), act.GetProperty("id").GetGuid());
     }
 
     protected static Dictionary<string, object?> ExpensePayload(
