@@ -26,7 +26,9 @@ public sealed record SpaceWorld(
     Guid PollId,
     Guid OptionId,
     Guid QuoteId,
-    Guid DateId)
+    Guid DateId,
+    Guid ListId,
+    Guid ItemId)
 {
     public RouteIds Ids() => new RouteIds()
         .With("id", SpaceId)
@@ -42,6 +44,8 @@ public sealed record SpaceWorld(
         .With("optionId", OptionId)
         .With("quoteId", QuoteId)
         .With("dateId", DateId)
+        .With("listId", ListId)
+        .With("itemId", ItemId)
         .With("userId", Victim.Id);
 }
 
@@ -84,13 +88,15 @@ public abstract class SecurityTestBase : SpacesTestBase
         var quote = await CreatedBody(victim, $"/api/spaces/{spaceId}/quotes", new { text = "That was not a typo", attributedToName = "Grandpa" });
 
         var importantDate = await CreatedBody(victim, $"/api/spaces/{spaceId}/important-dates", new { title = "Victim date", date = "2020-05-17", kind = "Custom" });
+        var list = await CreatedBody(victim, $"/api/spaces/{spaceId}/lists", new { title = "Victim list", kind = "Checklist" });
+        var listItem = await CreatedBody(victim, $"/api/spaces/{spaceId}/lists/{list.GetProperty("id").GetGuid()}/items", new { text = "Victim item" });
 
         return new SpaceWorld(
             spaceId, owner, admin, member, victim, postId, comment.GetProperty("id").GetGuid(), evt.GetProperty("id").GetGuid(),
             media.GetProperty("id").GetGuid(), album.GetProperty("id").GetGuid(), inviteId,
             expense.GetProperty("id").GetGuid(), settlement.GetProperty("id").GetGuid(), SecretText, mediaKey,
             poll.GetProperty("id").GetGuid(), poll.GetProperty("options")[0].GetProperty("id").GetGuid(), quote.GetProperty("id").GetGuid(),
-            importantDate.GetProperty("id").GetGuid());
+            importantDate.GetProperty("id").GetGuid(), list.GetProperty("id").GetGuid(), listItem.GetProperty("id").GetGuid());
     }
 
     protected static Dictionary<string, object?> ExpensePayload(

@@ -202,6 +202,7 @@ public sealed class WebPushTests
     [InlineData("expense.added", "money")]
     [InlineData("settlement.recorded", "money")]
     [InlineData("poll.created", "polls")]
+    [InlineData("list.item_assigned", "lists")]
     [InlineData("memory.removal_requested", "memories")]
     [InlineData("birthday.upcoming", "dates")]
     [InlineData("date.upcoming", "dates")]

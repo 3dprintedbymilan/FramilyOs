@@ -129,6 +129,15 @@ public sealed class InputValidationTests : SecurityTestBase
         {
             ["question"] = "Q?", ["description"] = "D", ["closesAt"] = Iso(DateTimeOffset.UtcNow.AddDays(3)), ["allowAddOptions"] = true,
         };
+        var listBody = new Dictionary<string, object?>
+        {
+            ["title"] = "T", ["description"] = "D", ["kind"] = "Wishlist", ["wishlistOwnerUserId"] = owner.Id,
+        };
+        var listItemBody = new Dictionary<string, object?>
+        {
+            ["text"] = "T", ["note"] = "N", ["url"] = "https://example.com/x", ["priceCents"] = 1500, ["currency"] = "EUR",
+            ["assigneeUserId"] = null, ["dueDate"] = DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd"),
+        };
         var dateBody = new Dictionary<string, object?>
         {
             ["title"] = "T", ["date"] = "2020-05-17", ["kind"] = "Anniversary", ["repeatsYearly"] = true, ["remindDaysBefore"] = 1, ["notes"] = "N",
@@ -145,6 +154,12 @@ public sealed class InputValidationTests : SecurityTestBase
             (owner.Client, HttpMethod.Put, $"{space}/polls/{world.PollId}", pollUpdateBody),
             (owner.Client, HttpMethod.Post, $"{space}/polls/{world.PollId}/options", new() { ["text"] = "Extra", ["date"] = "2999-01-01" }),
             (owner.Client, HttpMethod.Put, $"{space}/polls/{world.PollId}/vote", new() { ["optionIds"] = new[] { world.OptionId } }),
+            (owner.Client, HttpMethod.Post, space + "/lists", listBody),
+            (owner.Client, HttpMethod.Put, $"{space}/lists/{world.ListId}", new() { ["title"] = "T", ["description"] = "D" }),
+            (owner.Client, HttpMethod.Post, $"{space}/lists/{world.ListId}/items", listItemBody),
+            (owner.Client, HttpMethod.Put, $"{space}/lists/{world.ListId}/items/{world.ItemId}", listItemBody),
+            (owner.Client, HttpMethod.Put, $"{space}/lists/{world.ListId}/items/{world.ItemId}/done", new() { ["done"] = true }),
+            (owner.Client, HttpMethod.Post, $"{space}/lists/{world.ListId}/items/reorder", new() { ["itemIds"] = new[] { world.ItemId.ToString() } }),
             (owner.Client, HttpMethod.Post, space + "/important-dates", dateBody),
             (owner.Client, HttpMethod.Put, $"{space}/important-dates/{world.DateId}", dateBody),
             (owner.Client, HttpMethod.Post, space + "/quotes", quoteBody),
@@ -262,7 +277,7 @@ public sealed class InputValidationTests : SecurityTestBase
         var paged = new[]
         {
             space + "/feed/posts", $"{space}/feed/posts/{world.PostId}/comments", "/api/feed/updates", space + "/events",
-            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls",
+            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls", space + "/lists",
         };
         var guidN = Guid.NewGuid().ToString("N");
         string Encode(string text) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));
@@ -572,6 +587,18 @@ public sealed class InputValidationTests : SecurityTestBase
             Check("quote", JsonDocument.Parse(raw).RootElement, "text", payload, raw, quote);
             Check("quote context", JsonDocument.Parse(raw).RootElement, "context", payload, raw, quote);
             Check("quote name", JsonDocument.Parse(raw).RootElement, "attributedToName", payload, raw, quote);
+
+            var list = await owner.Client.PostAsJsonAsync(space + "/lists", new { title = payload, description = payload, kind = "Checklist" });
+            raw = await list.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.Created, list.StatusCode);
+            Check("list", JsonDocument.Parse(raw).RootElement, "title", payload, raw, list);
+            Check("list description", JsonDocument.Parse(raw).RootElement, "description", payload, raw, list);
+
+            var listItem = await owner.Client.PostAsJsonAsync($"{space}/lists/{world.ListId}/items", new { text = payload, note = payload });
+            raw = await listItem.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.Created, listItem.StatusCode);
+            Check("list item", JsonDocument.Parse(raw).RootElement, "text", payload, raw, listItem);
+            Check("list item note", JsonDocument.Parse(raw).RootElement, "note", payload, raw, listItem);
 
             var name = await owner.Client.PostAsJsonAsync("/api/spaces", new { name = payload, type = "Friends", description = payload });
             raw = await name.Content.ReadAsStringAsync();
