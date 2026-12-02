@@ -90,6 +90,10 @@
       "calendarReauthNeeded": "Your calendar connection needs attention. Reconnect it in your profile.",
       "calendarReauthGoogle": "Google Calendar needs to be reconnected. Reconnect it in your profile.",
       "calendarReauthMicrosoft": "Outlook needs to be reconnected. Reconnect it in your profile.",
+      "tripInvited": "{invitedBy} added you to the trip “{name}” in {spaceName}.",
+      "tripUpdated": "The trip “{name}” in {spaceName} was updated.",
+      "tripReminder": "Your trip “{name}” starts {when} in {spaceName}.",
+      "tripReminderSoon": "Your trip “{name}” starts soon in {spaceName}.",
       "unknown": "You have a new notification."
     }
   },
@@ -120,6 +124,7 @@
       "memories": { "label": "Memories", "hint": "Requests to remove a memory." },
       "dates": { "label": "Birthdays and dates", "hint": "Upcoming birthdays and important dates." },
       "couple": { "label": "Couple space", "hint": "Milestones, new moments and changes in your couple space." },
+      "trips": { "label": "Trips", "hint": "Being added to a trip, changes to a trip and reminders before it starts." },
       "system": { "label": "Account and security", "hint": "For example a calendar connection that needs attention." }
     },
     "muted": {
@@ -1319,6 +1324,196 @@
       "deleteFailed": "Could not delete the album. Try again."
     }
   },
+  "trips": {
+    "nav": {
+      "label": "Trips sections",
+      "trips": "Trips",
+      "restaurants": "Restaurants",
+      "festivals": "Festivals"
+    },
+    "new": "New trip",
+    "noDates": "No dates yet",
+    "tabsLabel": "Show trips",
+    "tabs": {
+      "upcoming": "Upcoming",
+      "past": "Past"
+    },
+    "loadFailed": "Could not load the trips.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading...",
+    "loadMoreFailed": "Could not load more trips.",
+    "empty": {
+      "title": "No upcoming trips",
+      "hint": "Plan a weekend away or a big adventure together.",
+      "pastTitle": "No past trips",
+      "pastHint": "Finished and cancelled trips show up here."
+    },
+    "countdown": {
+      "until": "In {n} day | In {n} days",
+      "today": "Starts today",
+      "ongoing": "Day {day} of {total}",
+      "ended": "Ended {n} day ago | Ended {n} days ago"
+    },
+    "participantsLabel": "Participants",
+    "moreParticipants": "{n} more participants",
+    "status": {
+      "Planning": "Planning",
+      "Booked": "Booked",
+      "Ongoing": "Ongoing",
+      "Done": "Done",
+      "Cancelled": "Cancelled"
+    },
+    "backToTrips": "Back to trips",
+    "notFoundTitle": "Trip not found",
+    "notFoundHint": "It may have been deleted, or you are not a member of this space.",
+    "sections": {
+      "label": "Trip sections",
+      "overview": "Overview",
+      "itinerary": "Itinerary",
+      "bookings": "Bookings",
+      "budget": "Budget",
+      "packing": "Packing"
+    },
+    "announceSaved": "Trip saved.",
+    "announceCancelled": "Trip cancelled.",
+    "form": {
+      "createTitle": "New trip",
+      "create": "Create trip",
+      "name": "Name",
+      "destination": "Destination (optional)",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "datesHint": "Dates are optional. A trip can last up to 60 days.",
+      "description": "Description (optional)",
+      "budget": "Budget (optional)",
+      "currency": "Currency",
+      "status": "Status",
+      "statusHint": "Ongoing and Done follow the dates automatically.",
+      "saveFailed": "Could not save the trip. Please try again.",
+      "validation": {
+        "nameRequired": "Give the trip a name.",
+        "nameTooLong": "The name can be at most 80 characters.",
+        "destinationTooLong": "The destination can be at most 100 characters.",
+        "descriptionTooLong": "The description can be at most 1000 characters.",
+        "dateInvalid": "Enter a valid date.",
+        "startRequired": "Add a start date too.",
+        "endBeforeStart": "The end date cannot be before the start date.",
+        "tooLong": "A trip can last at most 60 days.",
+        "budgetInvalid": "Enter a valid amount.",
+        "currencyInvalid": "Choose a currency from the list."
+      }
+    },
+    "overview": {
+      "dates": "Dates",
+      "days": "{n} day | {n} days",
+      "countdown": "Countdown",
+      "destination": "Destination",
+      "budget": "Budget",
+      "stats": "At a glance",
+      "statItinerary": "itinerary item | itinerary items",
+      "statBookings": "booking | bookings",
+      "statPacked": "packed",
+      "statSpent": "spent"
+    },
+    "participants": {
+      "title": "Who is going",
+      "none": "Nobody has joined yet.",
+      "join": "Join this trip",
+      "leave": "Leave this trip",
+      "addLabel": "Add a space member",
+      "choose": "Choose a member",
+      "add": "Add",
+      "remove": "Remove {name} from this trip",
+      "removeShort": "Remove",
+      "announceJoined": "You joined the trip.",
+      "announceLeft": "You left the trip.",
+      "announceAdded": "Participant added.",
+      "announceRemoved": "Participant removed."
+    },
+    "danger": {
+      "title": "Manage trip",
+      "cancelTitle": "Cancel this trip",
+      "cancelConfirm": "Cancel “{name}”? It stays visible, marked as cancelled.",
+      "cancelAction": "Cancel trip",
+      "deleteTitle": "Delete this trip",
+      "deleteConfirm": "Delete “{name}” with its itinerary, bookings and packing lists? This cannot be undone.",
+      "deleteAction": "Delete trip"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "forbidden": "You are not allowed to do that.",
+      "notFound": "That no longer exists.",
+      "limitReached": "This space reached its limit for this.",
+      "alreadyShared": "This has already been shared as an expense.",
+      "spaceArchived": "This space is archived and read-only.",
+      "moduleDisabled": "Trips are turned off for this space.",
+      "tripCancelled": "This trip was cancelled.",
+      "participantFailed": "Could not update the participants.",
+      "cancelFailed": "Could not cancel the trip.",
+      "deleteFailed": "Could not delete the trip.",
+      "itemSaveFailed": "Could not save the item.",
+      "itemDeleteFailed": "Could not delete the item.",
+      "reorderFailed": "Could not move the item."
+    },
+    "itinerary": {
+      "loadFailed": "Could not load the itinerary.",
+      "readOnly": "Join the trip to add or change items.",
+      "full": "This trip reached the limit of {max} items.",
+      "emptyTitle": "No itinerary yet",
+      "emptyHint": "Add items to each day of the trip.",
+      "noDatesHint": "This trip has no dates. Add a day to start planning.",
+      "dayNumber": "Day {n}",
+      "dayEmpty": "Nothing planned for this day.",
+      "addItem": "Add item",
+      "addToDay": "Add an item to {day}",
+      "add": "Add to itinerary",
+      "newDay": "Add a day",
+      "addDay": "Add day",
+      "announceAdded": "{item} added.",
+      "announceSaved": "{item} saved.",
+      "announceDeleted": "{item} deleted.",
+      "announceMoved": "{item} moved to position {position} of {total}.",
+      "moveUp": "Up",
+      "moveDown": "Down",
+      "moveUpLabel": "Move {item} up",
+      "moveDownLabel": "Move {item} down",
+      "editLabel": "Edit {item}",
+      "deleteLabel": "Delete {item}",
+      "confirmDelete": "Yes, delete",
+      "confirmDeleteLabel": "Confirm deleting {item}",
+      "openLink": "Open {host}",
+      "newTab": "(opens in a new tab)",
+      "kinds": {
+        "Activity": "Activity",
+        "Transport": "Transport",
+        "Stay": "Stay",
+        "Food": "Food",
+        "Other": "Other"
+      },
+      "form": {
+        "title": "Title",
+        "kind": "Type",
+        "day": "Day",
+        "startTime": "Start time (optional)",
+        "endTime": "End time (optional)",
+        "location": "Location (optional)",
+        "url": "Link (optional, https)",
+        "notes": "Notes (optional)"
+      },
+      "validation": {
+        "titleRequired": "Give the item a title.",
+        "titleTooLong": "The title can be at most 100 characters.",
+        "dayInvalid": "Choose a valid day.",
+        "dayOutside": "Pick a day within the trip dates.",
+        "timeInvalid": "Enter a valid time.",
+        "endNeedsStart": "Add a start time first.",
+        "endBeforeStart": "The end time cannot be before the start time.",
+        "locationTooLong": "The location can be at most 150 characters.",
+        "notesTooLong": "The notes can be at most 1000 characters.",
+        "urlInvalid": "Only https links are allowed."
+      }
+    }
+  },
   "states": {
     "loading": "Loading...",
     "errorTitle": "Something went wrong",
@@ -1419,7 +1614,10 @@
       "event": "Event",
       "birthday": "Birthday",
       "important_date": "Important date",
-      "list_item": "List item"
+      "list_item": "List item",
+      "trip": "Trip",
+      "trip_item": "Trip plan",
+      "festival": "Festival"
     },
     "kinds": {
       "Anniversary": "Anniversary",
@@ -1432,6 +1630,9 @@
       "birthdays": "Birthdays",
       "dates": "Dates",
       "lists": "List items",
+      "trips": "Trips",
+      "tripItems": "Trip plans",
+      "festivals": "Festivals",
       "space": "Space",
       "allSpaces": "All spaces",
       "clear": "Clear filters",

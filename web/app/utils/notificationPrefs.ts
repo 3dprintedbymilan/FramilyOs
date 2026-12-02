@@ -1,4 +1,4 @@
-export const prefCategories = ['events', 'social', 'money', 'polls', 'memories', 'dates', 'couple', 'system'] as const
+export const prefCategories = ['events', 'social', 'money', 'polls', 'memories', 'dates', 'couple', 'trips', 'system'] as const
 export const prefChannels = ['inApp', 'email', 'push'] as const
 
 export type PrefCategory = (typeof prefCategories)[number]
