@@ -16,7 +16,7 @@
   "dependencies": {
     "@nuxtjs/i18n": "^10.7.0",
     "@vite-pwa/nuxt": "^2.0.5",
-    "nuxt": "^4.7.0",
+    "nuxt": "^4.7.1",
     "vue": "latest"
   },
   "devDependencies": {
