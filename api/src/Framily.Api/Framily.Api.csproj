@@ -17,6 +17,6 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.*" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.*" />
-    <PackageReference Include="Quartz.Extensions.Hosting" Version="4.8.1" />
+    <PackageReference Include="Quartz.Extensions.Hosting" Version="4.9.2" />
   </ItemGroup>
 </Project>
