@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CalendarItem } from '~/utils/calendar'
-import { calendarIconPaths, calendarItemLink, externalWhen } from '~/utils/calendar'
+import { calendarIconPaths, calendarItemLink, dateSpanKeys, externalWhen } from '~/utils/calendar'
+import { formatDateRange } from '~/utils/trips'
 
 const props = defineProps<{ item: CalendarItem, showSpace?: boolean }>()
 
@@ -15,6 +16,11 @@ const detail = computed(() => {
   if (item.type === 'event') {
     return formatEventWhen({ startsAt: item.start, endsAt: item.end, timeZone: item.timeZone ?? localTimeZone(), allDay: item.allDay }, locale.value).text
   }
+  if (item.type === 'trip' || item.type === 'festival') {
+    const last = dateSpanKeys(item.start, item.end).at(-1) ?? item.start.slice(0, 10)
+    return formatDateRange(item.start.slice(0, 10), last, locale.value)
+  }
+  if (item.type === 'trip_item') return formatEventWhen({ startsAt: item.start, endsAt: item.end, timeZone: localTimeZone(), allDay: item.allDay }, locale.value).text
   if (item.type === 'birthday') return item.turning ? t('calendar.turning', { age: item.turning }) : ''
   return item.kind ? t(`calendar.kinds.${item.kind}`) : ''
 })

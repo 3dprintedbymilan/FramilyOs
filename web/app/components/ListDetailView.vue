@@ -6,7 +6,8 @@ import {
 } from '~/utils/lists'
 import type { SpaceMember, SpaceRole } from '~/utils/spaces'
 
-const props = defineProps<{ spaceId: string, listId: string, myRole: SpaceRole }>()
+const props = defineProps<{ spaceId: string, listId: string, myRole: SpaceRole, embedded?: boolean }>()
+const emit = defineEmits<{ deleted: [], changed: [list: ListDetail] }>()
 
 const { t, localeProperties } = useI18n()
 const { who } = useAuthorText()
@@ -98,6 +99,7 @@ onMounted(() => {
 function setItems(next: ListItem[]) {
   if (!list.value) return
   list.value = { ...recount(list.value, next), items: next }
+  if (list.value) emit('changed', list.value)
 }
 
 function replaceItem(updated: ListItem) {
@@ -314,7 +316,8 @@ async function deleteList() {
   actionError.value = ''
   try {
     await listsApi.remove(props.listId)
-    await router.push(`/spaces/${props.spaceId}/lists`)
+    if (props.embedded) emit('deleted')
+    else await router.push(`/spaces/${props.spaceId}/lists`)
   }
   catch (caught) {
     confirmingDelete.value = false
@@ -325,7 +328,7 @@ async function deleteList() {
 
 <template>
   <div class="detail">
-    <NuxtLink :to="`/spaces/${spaceId}/lists`" class="back tap-link">{{ t('lists.backToList') }}</NuxtLink>
+    <NuxtLink v-if="!embedded" :to="`/spaces/${spaceId}/lists`" class="back tap-link">{{ t('lists.backToList') }}</NuxtLink>
 
     <LoadingState v-if="loading" />
     <BaseCard v-else-if="notFound" data-testid="list-not-found">
