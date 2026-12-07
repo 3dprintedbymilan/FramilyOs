@@ -43,6 +43,10 @@ const typeToggles = computed<{ type: CalendarItemType, label: string }[]>(() => 
   { type: 'event', label: 'calendar.filters.events' },
   { type: 'birthday', label: 'calendar.filters.birthdays' },
   { type: 'important_date', label: 'calendar.filters.dates' },
+  { type: 'list_item', label: 'calendar.filters.lists' },
+  { type: 'trip', label: 'calendar.filters.trips' },
+  { type: 'trip_item', label: 'calendar.filters.tripItems' },
+  { type: 'festival', label: 'calendar.filters.festivals' },
   ...(props.spaceId ? [] : [{ type: 'external' as const, label: 'calendar.filters.mine' }]),
 ])
 

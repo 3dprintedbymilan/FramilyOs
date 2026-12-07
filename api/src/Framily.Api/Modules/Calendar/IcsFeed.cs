@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Framily.Api.Modules.Accounts;
 using Framily.Api.Modules.Events;
+using Framily.Api.Modules.Trips;
 using Framily.Api.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -172,7 +173,55 @@ public sealed class CalendarFeedService(
             }
         }
 
+        var tripSpaces = spaces.Where(space => space.TripsEnabled).Select(space => space.Id).ToList();
+        if (tripSpaces.Count > 0)
+        {
+            var firstDay = DateOnly.FromDateTime(now.AddDays(-CalendarRules.FeedDaysBack).UtcDateTime);
+            var lastDay = DateOnly.FromDateTime(now.AddDays(CalendarRules.FeedDaysAhead).UtcDateTime);
+            var trips = await db.Trips
+                .AsNoTracking()
+                .Where(trip => trip.DeletedAt == null
+                    && trip.Status != TripStatus.Cancelled
+                    && tripSpaces.Contains(trip.SpaceId)
+                    && trip.StartDate != null
+                    && trip.StartDate >= firstDay
+                    && trip.StartDate <= lastDay
+                    && db.TripParticipants.Any(participant => participant.TripId == trip.Id && participant.UserId == userId))
+                .OrderBy(trip => trip.StartDate)
+                .ThenBy(trip => trip.Id)
+                .Take(CalendarRules.MaxFeedEvents)
+                .ToListAsync(cancellationToken);
+            foreach (var trip in trips)
+            {
+                WriteTrip(writer, trip, stamp, webBase);
+            }
+        }
+
         return writer.End("VCALENDAR").ToString();
+    }
+
+    private static void WriteTrip(IcsWriter writer, Trip trip, string stamp, string webBase)
+    {
+        var first = trip.StartDate!.Value;
+        var last = trip.EndDate ?? first;
+        writer.Begin("VEVENT")
+            .Line("UID", $"trip-{trip.Id}@framily")
+            .Line("DTSTAMP", stamp)
+            .Line("LAST-MODIFIED", IcsWriter.Instant(trip.UpdatedAt))
+            .Line("DTSTART;VALUE=DATE", IcsWriter.Day(first))
+            .Line("DTEND;VALUE=DATE", IcsWriter.Day(last.AddDays(1)))
+            .Text("SUMMARY", trip.Name);
+        if (!string.IsNullOrWhiteSpace(trip.Destination))
+        {
+            writer.Text("LOCATION", trip.Destination);
+        }
+
+        if (!string.IsNullOrWhiteSpace(trip.Description))
+        {
+            writer.Text("DESCRIPTION", trip.Description);
+        }
+
+        writer.Line("URL", $"{webBase}/spaces/{trip.SpaceId}/trips/{trip.Id}").Line("TRANSP", "TRANSPARENT").End("VEVENT");
     }
 
     private static string YearlyRule(DateOnly original) =>

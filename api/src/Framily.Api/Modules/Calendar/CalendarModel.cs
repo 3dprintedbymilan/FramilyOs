@@ -36,6 +36,10 @@ public static class CalendarRules
         public const string Birthday = "birthday";
         public const string ImportantDate = "important_date";
         public const string External = "external";
+        public const string ListItem = "list_item";
+        public const string Trip = "trip";
+        public const string TripItem = "trip_item";
+        public const string Festival = "festival";
     }
 }
 

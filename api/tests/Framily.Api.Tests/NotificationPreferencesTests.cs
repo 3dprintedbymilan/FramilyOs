@@ -70,7 +70,7 @@ public sealed class NotificationPreferencesTests : PushTestBase
         var prefs = await Prefs(user);
 
         var categories = prefs.GetProperty("categories");
-        Assert.Equal(["events", "social", "money", "polls", "memories", "dates", "system"], categories.EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.Equal(["events", "social", "money", "polls", "lists", "memories", "dates", "couple", "trips", "system"], categories.EnumerateObject().Select(property => property.Name).ToArray());
         foreach (var category in categories.EnumerateObject())
         {
             Assert.True(category.Value.GetProperty("inApp").GetBoolean());
@@ -251,6 +251,7 @@ public sealed class NotificationPreferencesTests : PushTestBase
     [InlineData("expense.added", "money")]
     [InlineData("settlement.recorded", "money")]
     [InlineData("poll.created", "polls")]
+    [InlineData("list.item_assigned", "lists")]
     [InlineData("memory.removal_requested", "memories")]
     [InlineData("birthday.upcoming", "dates")]
     [InlineData("date.upcoming", "dates")]

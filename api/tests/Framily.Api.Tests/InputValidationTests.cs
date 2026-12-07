@@ -129,6 +129,43 @@ public sealed class InputValidationTests : SecurityTestBase
         {
             ["question"] = "Q?", ["description"] = "D", ["closesAt"] = Iso(DateTimeOffset.UtcNow.AddDays(3)), ["allowAddOptions"] = true,
         };
+        var listBody = new Dictionary<string, object?>
+        {
+            ["title"] = "T", ["description"] = "D", ["kind"] = "Wishlist", ["wishlistOwnerUserId"] = owner.Id,
+        };
+        var listItemBody = new Dictionary<string, object?>
+        {
+            ["text"] = "T", ["note"] = "N", ["url"] = "https://example.com/x", ["priceCents"] = 1500, ["currency"] = "EUR",
+            ["assigneeUserId"] = null, ["dueDate"] = DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd"),
+        };
+        var tripBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["destination"] = "D", ["startDate"] = "2030-05-01", ["endDate"] = "2030-05-05", ["description"] = "N",
+            ["coverMediaItemId"] = null, ["status"] = "Booked", ["budgetCents"] = 50000, ["currency"] = "EUR", ["participantUserIds"] = new[] { owner.Id },
+        };
+        var itineraryBody = new Dictionary<string, object?>
+        {
+            ["day"] = "2030-01-01", ["startTime"] = "09:30", ["endTime"] = "10:30", ["title"] = "T", ["location"] = "L", ["notes"] = "N",
+            ["url"] = "https://example.com/x", ["kind"] = "Food",
+        };
+        var festivalBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["location"] = "L", ["startDate"] = "2030-07-01", ["endDate"] = "2030-07-03", ["url"] = "https://example.com/x", ["notes"] = "N", ["tripId"] = null,
+        };
+        var actBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["stage"] = "S", ["startsAt"] = "2030-07-01T18:00:00Z", ["endsAt"] = "2030-07-01T19:00:00Z", ["notes"] = "N",
+        };
+        var restaurantBody = new Dictionary<string, object?>
+        {
+            ["name"] = "T", ["cuisine"] = "C", ["city"] = "G", ["url"] = "https://example.com/x", ["notes"] = "N", ["priceLevel"] = 2, ["tripId"] = null, ["status"] = "Wishlist",
+        };
+        var bookingBody = new Dictionary<string, object?>
+        {
+            ["kind"] = "Flight", ["title"] = "T", ["provider"] = "P", ["confirmationCode"] = "ABC123", ["startsAt"] = Iso(DateTimeOffset.UtcNow.AddDays(30)),
+            ["endsAt"] = Iso(DateTimeOffset.UtcNow.AddDays(31)), ["location"] = "L", ["url"] = "https://example.com/x", ["costCents"] = 1000,
+            ["currency"] = "EUR", ["paidByUserId"] = owner.Id, ["notes"] = "N", ["status"] = "Booked",
+        };
         var dateBody = new Dictionary<string, object?>
         {
             ["title"] = "T", ["date"] = "2020-05-17", ["kind"] = "Anniversary", ["repeatsYearly"] = true, ["remindDaysBefore"] = 1, ["notes"] = "N",
@@ -145,6 +182,29 @@ public sealed class InputValidationTests : SecurityTestBase
             (owner.Client, HttpMethod.Put, $"{space}/polls/{world.PollId}", pollUpdateBody),
             (owner.Client, HttpMethod.Post, $"{space}/polls/{world.PollId}/options", new() { ["text"] = "Extra", ["date"] = "2999-01-01" }),
             (owner.Client, HttpMethod.Put, $"{space}/polls/{world.PollId}/vote", new() { ["optionIds"] = new[] { world.OptionId } }),
+            (owner.Client, HttpMethod.Post, space + "/lists", listBody),
+            (owner.Client, HttpMethod.Put, $"{space}/lists/{world.ListId}", new() { ["title"] = "T", ["description"] = "D" }),
+            (owner.Client, HttpMethod.Post, $"{space}/lists/{world.ListId}/items", listItemBody),
+            (owner.Client, HttpMethod.Put, $"{space}/lists/{world.ListId}/items/{world.ItemId}", listItemBody),
+            (owner.Client, HttpMethod.Put, $"{space}/lists/{world.ListId}/items/{world.ItemId}/done", new() { ["done"] = true }),
+            (owner.Client, HttpMethod.Post, $"{space}/lists/{world.ListId}/items/reorder", new() { ["itemIds"] = new[] { world.ItemId.ToString() } }),
+            (owner.Client, HttpMethod.Post, space + "/trips", tripBody),
+            (owner.Client, HttpMethod.Put, $"{space}/trips/{world.TripId}", tripBody),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/itinerary", itineraryBody),
+            (owner.Client, HttpMethod.Put, $"{space}/trips/{world.TripId}/itinerary/{world.ItineraryItemId}", itineraryBody),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/itinerary/reorder", new() { ["day"] = "2030-01-01", ["itemIds"] = new[] { world.ItineraryItemId.ToString() } }),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/packing", new() { ["title"] = "T" }),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/packing/from-template", new() { ["template"] = "city", ["title"] = "T" }),
+            (owner.Client, HttpMethod.Post, space + "/festivals", festivalBody),
+            (owner.Client, HttpMethod.Put, $"{space}/festivals/{world.FestivalId}", festivalBody),
+            (owner.Client, HttpMethod.Post, $"{space}/festivals/{world.FestivalId}/acts", actBody),
+            (owner.Client, HttpMethod.Put, $"{space}/festivals/{world.FestivalId}/acts/{world.ActId}", actBody),
+            (owner.Client, HttpMethod.Post, space + "/restaurants", restaurantBody),
+            (owner.Client, HttpMethod.Put, $"{space}/restaurants/{world.RestaurantId}", restaurantBody),
+            (owner.Client, HttpMethod.Put, $"{space}/restaurants/{world.RestaurantId}/visited", new() { ["visitedOn"] = DateTime.UtcNow.ToString("yyyy-MM-dd"), ["rating"] = 4 }),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/bookings", bookingBody),
+            (owner.Client, HttpMethod.Put, $"{space}/trips/{world.TripId}/bookings/{world.BookingId}", bookingBody),
+            (owner.Client, HttpMethod.Post, $"{space}/trips/{world.TripId}/bookings/{world.BookingId}/share-expense", new() { ["splitAmong"] = new[] { owner.Id, world.Victim.Id } }),
             (owner.Client, HttpMethod.Post, space + "/important-dates", dateBody),
             (owner.Client, HttpMethod.Put, $"{space}/important-dates/{world.DateId}", dateBody),
             (owner.Client, HttpMethod.Post, space + "/quotes", quoteBody),
@@ -200,11 +260,11 @@ public sealed class InputValidationTests : SecurityTestBase
     public async Task Malformed_bodies_get_400_problem_details_on_every_route_that_takes_a_body()
     {
         var world = await BuildWorld();
-        var optionalBody = new HashSet<string> { "POST /api/spaces/{id}/invites", "POST /api/spaces/{id}/memories/media/{mediaId}/removal-request" };
+        var optionalBody = new HashSet<string> { "POST /api/spaces/{id}/invites", "POST /api/spaces/{id}/memories/media/{mediaId}/removal-request", "PUT /api/spaces/{id}/restaurants/{restaurantId}/visited" };
         var bodies = new[] { "", "null", "[]", "\"text\"", "123", "{", "{\"a\":", "not json", "\u0000", "{\"text\":", "[" + new string('[', 5000) };
         var failures = new List<string>();
         var ids = world.Ids();
-        foreach (var rule in RouteRegistry.All.Where(rule => rule.Body is not null && rule.Access != Access.Anonymous && rule.Method != "DELETE"))
+        foreach (var rule in RouteRegistry.All.Where(rule => rule.Body is not null && rule.Access != Access.Anonymous && rule.Method != "DELETE" && !rule.CoupleOnly))
         {
             foreach (var json in bodies)
             {
@@ -262,7 +322,7 @@ public sealed class InputValidationTests : SecurityTestBase
         var paged = new[]
         {
             space + "/feed/posts", $"{space}/feed/posts/{world.PostId}/comments", "/api/feed/updates", space + "/events",
-            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls",
+            space + "/memories/media", space + "/memories/albums", "/api/notifications", space + "/polls", space + "/lists", space + "/trips", space + "/restaurants", space + "/festivals",
         };
         var guidN = Guid.NewGuid().ToString("N");
         string Encode(string text) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));
@@ -573,6 +633,18 @@ public sealed class InputValidationTests : SecurityTestBase
             Check("quote context", JsonDocument.Parse(raw).RootElement, "context", payload, raw, quote);
             Check("quote name", JsonDocument.Parse(raw).RootElement, "attributedToName", payload, raw, quote);
 
+            var list = await owner.Client.PostAsJsonAsync(space + "/lists", new { title = payload, description = payload, kind = "Checklist" });
+            raw = await list.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.Created, list.StatusCode);
+            Check("list", JsonDocument.Parse(raw).RootElement, "title", payload, raw, list);
+            Check("list description", JsonDocument.Parse(raw).RootElement, "description", payload, raw, list);
+
+            var listItem = await owner.Client.PostAsJsonAsync($"{space}/lists/{world.ListId}/items", new { text = payload, note = payload });
+            raw = await listItem.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.Created, listItem.StatusCode);
+            Check("list item", JsonDocument.Parse(raw).RootElement, "text", payload, raw, listItem);
+            Check("list item note", JsonDocument.Parse(raw).RootElement, "note", payload, raw, listItem);
+
             var name = await owner.Client.PostAsJsonAsync("/api/spaces", new { name = payload, type = "Friends", description = payload });
             raw = await name.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.Created, name.StatusCode);
@@ -593,6 +665,183 @@ public sealed class InputValidationTests : SecurityTestBase
         }
 
         Assert.NotEmpty(await WithDb(db => db.Users.ToListAsync()));
+    }
+
+    private async Task<(TestUser First, TestUser Second, Guid SpaceId)> NewCouple()
+    {
+        var first = await NewUser();
+        var second = await NewUser();
+        var spaceId = await CreateSpace(first, "Couple", "Us");
+        await JoinSpace(first, spaceId, second);
+        return (first, second, spaceId);
+    }
+
+    [Fact]
+    public async Task Every_couple_write_endpoint_survives_mutated_fields_with_a_client_error_that_is_a_problem_details()
+    {
+        var (first, second, spaceId) = await NewCouple();
+        var couple = $"/api/spaces/{spaceId}/couple";
+        var entry = await CreatedBody(first, couple + "/timeline", new { title = "T", date = "2020-05-17", kind = "Trip" });
+        var note = await CreatedBody(first, couple + "/notes", new { title = "T", body = "B", visibility = "Mine" });
+        var idea = await CreatedBody(first, couple + "/date-nights", new { title = "T" });
+        var entryId = entry.GetProperty("id").GetGuid();
+        var noteId = note.GetProperty("id").GetGuid();
+        var ideaId = idea.GetProperty("id").GetGuid();
+        var failures = new List<string>();
+        var timelineBody = new Dictionary<string, object?>
+        {
+            ["title"] = "T", ["body"] = "B", ["date"] = "2020-05-17", ["kind"] = "Trip", ["mediaItemIds"] = new[] { Guid.NewGuid() },
+        };
+        var noteBody = new Dictionary<string, object?> { ["title"] = "T", ["body"] = "B", ["visibility"] = "Shared" };
+        var ideaBody = new Dictionary<string, object?> { ["title"] = "T", ["notes"] = "N", ["location"] = "L", ["estimatedCostCents"] = 1500 };
+        var planBody = new Dictionary<string, object?> { ["startsAt"] = Iso(DateTimeOffset.UtcNow.AddDays(3)), ["timeZone"] = "Europe/Brussels", ["durationMinutes"] = 90 };
+
+        var sweeps = new List<(HttpClient Client, HttpMethod Method, string Url, Dictionary<string, object?> Body)>
+        {
+            (first.Client, HttpMethod.Put, couple, new() { ["startDate"] = "2020-05-17", ["nickname"] = "Us" }),
+            (second.Client, HttpMethod.Post, couple + "/timeline", timelineBody),
+            (second.Client, HttpMethod.Put, $"{couple}/timeline/{entryId}", timelineBody),
+            (first.Client, HttpMethod.Post, couple + "/notes", noteBody),
+            (first.Client, HttpMethod.Put, $"{couple}/notes/{noteId}", noteBody),
+            (second.Client, HttpMethod.Post, couple + "/date-nights", ideaBody),
+            (second.Client, HttpMethod.Put, $"{couple}/date-nights/{ideaId}", ideaBody),
+            (first.Client, HttpMethod.Post, $"{couple}/date-nights/{ideaId}/plan", planBody),
+            (first.Client, HttpMethod.Post, $"{couple}/date-nights/{ideaId}/done", new() { ["rating"] = 4 }),
+        };
+        foreach (var (client, method, url, body) in sweeps)
+        {
+            await SweepFields(failures, client, method, url, body);
+        }
+
+        Assert.True(failures.Count == 0, $"{failures.Count} unexpected responses:{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(40))}");
+    }
+
+    [Fact]
+    public async Task Malformed_bodies_get_400_problem_details_on_every_couple_route_that_takes_a_body()
+    {
+        var (first, _, spaceId) = await NewCouple();
+        var bodies = new[] { "", "null", "[]", "\"text\"", "123", "{", "{\"a\":", "not json", "\u0000", "[" + new string('[', 5000) };
+        var failures = new List<string>();
+        var ids = new RouteIds().With("id", spaceId);
+        foreach (var rule in RouteRegistry.All.Where(rule => rule.CoupleOnly && rule.Body is not null && rule.Method != "DELETE"))
+        {
+            foreach (var json in bodies)
+            {
+                using var response = await SendRaw(first.Client, new HttpMethod(rule.Method), rule.BuildUrl(ids), json);
+                if (await Violation(response) is { } problem)
+                {
+                    failures.Add($"{rule.Key} with body '{Truncate(json)}' {problem}");
+                }
+                else if (response.StatusCode != HttpStatusCode.BadRequest && response.StatusCode != HttpStatusCode.NotFound)
+                {
+                    failures.Add($"{rule.Key} with body '{Truncate(json)}' answered {(int)response.StatusCode}");
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
+    }
+
+    [Fact]
+    public async Task Malformed_cursors_query_values_and_limits_on_the_couple_lists_give_400_never_500()
+    {
+        var (first, _, spaceId) = await NewCouple();
+        var couple = $"/api/spaces/{spaceId}/couple";
+        string Encode(string text) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));
+        var guidN = Guid.NewGuid().ToString("N");
+        var badCursors = new[]
+        {
+            "", "!!!", "abc", "====", Encode("garbage"), Encode("1.zzz"), Encode($"-5.{guidN}"), Encode($"99999999999999999999.{guidN}"),
+            Encode($"{DateTime.MaxValue.Ticks + 1}.{guidN}"), Encode($"1.2.{guidN}"), Encode($"1.{Guid.NewGuid()}"), new string('A', 5000), "%00", "\U0001F600",
+        };
+        var failures = new List<string>();
+        foreach (var url in new[] { couple + "/timeline", couple + "/timeline?include=milestones", couple + "/notes" })
+        {
+            var separator = url.Contains('?') ? "&" : "?";
+            foreach (var cursor in badCursors)
+            {
+                using var response = await first.Client.GetAsync($"{url}{separator}cursor={Uri.EscapeDataString(cursor)}");
+                if (await Violation(response) is { } problem)
+                {
+                    failures.Add($"GET {url} cursor={Describe(cursor)} {problem}");
+                }
+                else if (response.StatusCode != HttpStatusCode.BadRequest)
+                {
+                    failures.Add($"GET {url} cursor={Describe(cursor)} answered {(int)response.StatusCode} instead of 400");
+                }
+            }
+
+            foreach (var limit in new[] { "-1", "0", "1", "50", "51", "999999999999", "2147483648", "abc", "", "1.5", "%00" })
+            {
+                using var response = await first.Client.GetAsync($"{url}{separator}limit={Uri.EscapeDataString(limit)}");
+                if (await Violation(response) is { } problem)
+                {
+                    failures.Add($"GET {url} limit={limit} {problem}");
+                }
+            }
+        }
+
+        foreach (var url in new[] { couple + "/notes?visibility=", couple + "/notes?visibility=Everyone", couple + "/date-nights?status=1", couple + "/timeline?include=%00" })
+        {
+            using var response = await first.Client.GetAsync(url);
+            if (await Violation(response) is { } problem)
+            {
+                failures.Add($"GET {url} {problem}");
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public async Task Hostile_text_in_couple_fields_is_stored_and_returned_as_plain_text()
+    {
+        var (first, second, spaceId) = await NewCouple();
+        var couple = $"/api/spaces/{spaceId}/couple";
+        var failures = new List<string>();
+
+        void Same(string what, string payload, JsonElement element, string property)
+        {
+            var actual = element.GetProperty(property).GetString();
+            if (actual != payload)
+            {
+                failures.Add($"{what} changed '{payload}' into '{actual}'");
+            }
+        }
+
+        foreach (var payload in Payloads.Concat(UnicodeSamples))
+        {
+            var nickname = payload.Length > 40 ? payload[..40] : payload;
+            var info = await first.Client.PutAsJsonAsync(couple, new { startDate = "2020-05-17", nickname });
+            if (info.StatusCode == HttpStatusCode.OK)
+            {
+                Same("nickname", nickname.Trim(), await Body(info), "nickname");
+            }
+            else
+            {
+                failures.Add($"nickname '{payload}' answered {(int)info.StatusCode}");
+            }
+
+            var entry = await first.Client.PostAsJsonAsync(couple + "/timeline", new { title = payload, body = payload, date = "2020-05-17", kind = "Moment" });
+            Assert.Equal(HttpStatusCode.Created, entry.StatusCode);
+            var entryBody = await Body(entry);
+            Same("timeline title", payload.Trim(), entryBody, "title");
+            Same("timeline body", payload.Trim(), entryBody, "body");
+
+            var note = await first.Client.PostAsJsonAsync(couple + "/notes", new { title = payload, body = payload, visibility = "Shared" });
+            Assert.Equal(HttpStatusCode.Created, note.StatusCode);
+            var noteBody = await Body(note);
+            Same("note title", payload.Trim(), noteBody, "title");
+            Same("note body", payload.Trim(), noteBody, "body");
+
+            var idea = await second.Client.PostAsJsonAsync(couple + "/date-nights", new { title = payload, notes = payload, location = payload });
+            Assert.Equal(HttpStatusCode.Created, idea.StatusCode);
+            var ideaBody = await Body(idea);
+            Same("idea title", payload.Trim(), ideaBody, "title");
+            Same("idea location", payload.Trim(), ideaBody, "location");
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
     [Fact]

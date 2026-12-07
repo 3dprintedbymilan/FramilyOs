@@ -202,9 +202,13 @@ public sealed class WebPushTests
     [InlineData("expense.added", "money")]
     [InlineData("settlement.recorded", "money")]
     [InlineData("poll.created", "polls")]
+    [InlineData("list.item_assigned", "lists")]
     [InlineData("memory.removal_requested", "memories")]
     [InlineData("birthday.upcoming", "dates")]
     [InlineData("date.upcoming", "dates")]
+    [InlineData("trip.invited", "trips")]
+    [InlineData("trip.updated", "trips")]
+    [InlineData("trip.reminder", "trips")]
     [InlineData("calendar.reauth_needed", "system")]
     [InlineData("something.new", "social")]
     public void Every_notification_type_maps_to_a_category(string type, string category) =>

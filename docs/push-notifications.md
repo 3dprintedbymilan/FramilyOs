@@ -14,13 +14,14 @@ Every notification type belongs to one category (`NotificationCategories.For`); 
 | `social` | `feed.comment`, `space.member_joined`, unknown types |
 | `money` | `expense.added`, `settlement.recorded` |
 | `polls` | `poll.created` |
+| `lists` | `list.item_assigned` |
 | `memories` | `memory.removal_requested` |
 | `dates` | `birthday.upcoming`, `date.upcoming` |
 | `system` | `calendar.reauth_needed` and anything account or security related |
 
 ## Preferences API (signed in)
 - `GET /api/me/notification-preferences` returns
-  `{ categories: { events: {inApp,email,push}, social, money, polls, memories, dates, system }, mutedSpaceIds: [guid], quietHours: {enabled,start,end,timeZone}, pushAvailable }`.
+  `{ categories: { events: {inApp,email,push}, social, money, polls, lists, memories, dates, system }, mutedSpaceIds: [guid], quietHours: {enabled,start,end,timeZone}, pushAvailable }`.
 - `PUT /api/me/notification-preferences` takes the same shape without `pushAvailable` and answers with the new state.
   It is a partial update: an omitted category, channel, `mutedSpaceIds` or `quietHours` keeps its value, a category
   only needs the channels that change. Validation (400 problem details): unknown category, `system.inApp = false`,

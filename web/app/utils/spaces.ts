@@ -5,7 +5,7 @@ export const spaceRoles = ['Owner', 'Admin', 'Member'] as const
 export type SpaceRole = (typeof spaceRoles)[number]
 
 export const moduleKeys = [
-  'feed', 'events', 'memories', 'calendar', 'expenses', 'polls', 'lists', 'quotes', 'trips', 'games', 'wrapped',
+  'feed', 'events', 'memories', 'calendar', 'expenses', 'polls', 'lists', 'quotes', 'trips', 'games', 'wrapped', 'couple',
 ] as const
 export type ModuleKey = (typeof moduleKeys)[number]
 
@@ -38,6 +38,8 @@ export interface SpaceDetail {
   myRole: SpaceRole
   memberCount: number
   modules: SpaceModule[]
+  /** absent on older servers; an archived space is read-only */
+  status?: 'Active' | 'Archived'
 }
 
 export interface SpaceMember {

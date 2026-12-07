@@ -159,7 +159,7 @@ public sealed class SpacesMembersTests : SpacesTestBase
         var personalFull = await JoinWith(third, personalCode);
 
         Assert.Equal(HttpStatusCode.Conflict, full.StatusCode);
-        Assert.Equal("space_full", await ErrorCode(full));
+        Assert.Equal("couple_full", await ErrorCode(full));
         Assert.Equal(HttpStatusCode.Conflict, personalFull.StatusCode);
         Assert.Equal("space_full", await ErrorCode(personalFull));
         Assert.Equal(2, (await Body(await owner.Client.GetAsync($"/api/spaces/{couple}"))).GetProperty("memberCount").GetInt32());

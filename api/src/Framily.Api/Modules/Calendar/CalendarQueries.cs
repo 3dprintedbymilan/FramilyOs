@@ -1,5 +1,7 @@
 using System.Globalization;
 using Framily.Api.Modules.Events;
+using Framily.Api.Modules.Lists;
+using Framily.Api.Modules.Trips;
 using Framily.Api.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,9 +23,11 @@ public sealed record CalendarItem(
     Guid? UserId,
     Guid? ConnectionId = null,
     string? CalendarName = null,
-    string? Location = null);
+    string? Location = null,
+    Guid? ListId = null,
+    Guid? TripId = null);
 
-public sealed record CalendarSpace(Guid Id, string Name, bool EventsEnabled, bool DatesEnabled);
+public sealed record CalendarSpace(Guid Id, string Name, bool EventsEnabled, bool DatesEnabled, bool ListsEnabled = false, bool TripsEnabled = false);
 
 public sealed record BirthdayPerson(Guid SpaceId, Guid UserId, string DisplayName, DateOnly Birthday, string Locale);
 
@@ -46,7 +50,7 @@ public sealed class CalendarQueries(FramilyDbContext db)
         var ids = rows.Select(row => row.Id).ToList();
         var overrides = await db.SpaceModuleSettings
             .AsNoTracking()
-            .Where(setting => ids.Contains(setting.SpaceId) && (setting.Key == EventRules.ModuleKey || setting.Key == CalendarRules.ModuleKey))
+            .Where(setting => ids.Contains(setting.SpaceId) && (setting.Key == EventRules.ModuleKey || setting.Key == CalendarRules.ModuleKey || setting.Key == ListRules.ModuleKey || setting.Key == TripRules.ModuleKey))
             .ToListAsync(cancellationToken);
 
         bool Enabled(Guid spaceId, Spaces.SpaceType type, string key) =>
@@ -56,7 +60,8 @@ public sealed class CalendarQueries(FramilyDbContext db)
 
         return rows
             .Select(row => new CalendarSpace(
-                row.Id, row.Name, Enabled(row.Id, row.Type, EventRules.ModuleKey), Enabled(row.Id, row.Type, CalendarRules.ModuleKey)))
+                row.Id, row.Name, Enabled(row.Id, row.Type, EventRules.ModuleKey), Enabled(row.Id, row.Type, CalendarRules.ModuleKey),
+                Enabled(row.Id, row.Type, ListRules.ModuleKey), Enabled(row.Id, row.Type, TripRules.ModuleKey)))
             .OrderBy(space => space.Name, StringComparer.Ordinal)
             .ThenBy(space => space.Id)
             .ToList();
@@ -200,6 +205,145 @@ public sealed class CalendarQueries(FramilyDbContext db)
             }
         }
 
+        var listSpaceIds = spaces.Where(space => space.ListsEnabled).Select(space => space.Id).ToList();
+        if (listSpaceIds.Count > 0)
+        {
+            var dueItems = await db.ListItems
+                .AsNoTracking()
+                .Where(item => !item.Done && item.DueDate != null && item.DueDate >= from && item.DueDate <= to)
+                .Join(
+                    db.Lists.Where(list => list.DeletedAt == null && list.ArchivedAt == null && listSpaceIds.Contains(list.SpaceId)),
+                    item => item.ListId,
+                    list => list.Id,
+                    (item, list) => new { item.Id, item.Text, DueDate = item.DueDate!.Value, list.SpaceId, ListId = list.Id })
+                .OrderBy(row => row.DueDate)
+                .ThenBy(row => row.Id)
+                .Take(CalendarRules.MaxRangeEvents)
+                .ToListAsync(cancellationToken);
+            foreach (var row in dueItems)
+            {
+                items.Add((DayKey(row.DueDate), new CalendarItem(
+                    CalendarRules.ItemTypes.ListItem,
+                    row.Id,
+                    row.SpaceId,
+                    names[row.SpaceId],
+                    row.Text,
+                    FormatDay(row.DueDate),
+                    null,
+                    true,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    ListId: row.ListId)));
+            }
+        }
+
+        var tripSpaceIds = spaces.Where(space => space.TripsEnabled).Select(space => space.Id).ToList();
+        if (tripSpaceIds.Count > 0)
+        {
+            var trips = await db.Trips
+                .AsNoTracking()
+                .Where(trip => trip.DeletedAt == null
+                    && trip.Status != TripStatus.Cancelled
+                    && tripSpaceIds.Contains(trip.SpaceId)
+                    && trip.StartDate != null
+                    && trip.StartDate <= to
+                    && (trip.EndDate ?? trip.StartDate) >= from)
+                .OrderBy(trip => trip.StartDate)
+                .ThenBy(trip => trip.Id)
+                .Take(CalendarRules.MaxRangeEvents)
+                .ToListAsync(cancellationToken);
+            foreach (var trip in trips)
+            {
+                var first = trip.StartDate!.Value;
+                var last = trip.EndDate ?? first;
+                items.Add((DayKey(first), new CalendarItem(
+                    CalendarRules.ItemTypes.Trip,
+                    trip.Id,
+                    trip.SpaceId,
+                    names[trip.SpaceId],
+                    trip.Name,
+                    FormatDay(first),
+                    FormatDay(last.AddDays(1)),
+                    true,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    Location: trip.Destination,
+                    TripId: trip.Id)));
+            }
+
+            var rangeFirst = from;
+            var rangeLast = to;
+            var stops = await (
+                    from item in db.TripItineraryItems.AsNoTracking()
+                    join trip in db.Trips.AsNoTracking() on item.TripId equals trip.Id
+                    where trip.DeletedAt == null
+                        && trip.Status != TripStatus.Cancelled
+                        && tripSpaceIds.Contains(trip.SpaceId)
+                        && item.StartTime != null
+                        && item.Day >= rangeFirst
+                        && item.Day <= rangeLast
+                        && db.TripParticipants.Any(participant => participant.TripId == trip.Id && participant.UserId == viewerId)
+                    orderby item.Day, item.StartTime, item.Id
+                    select new { item.Id, item.Title, item.Day, item.StartTime, item.EndTime, item.Location, TripId = trip.Id, trip.SpaceId })
+                .Take(CalendarRules.MaxRangeEvents)
+                .ToListAsync(cancellationToken);
+            foreach (var stop in stops)
+            {
+                items.Add((new DateTimeOffset(stop.Day.ToDateTime(stop.StartTime!.Value), TimeSpan.Zero), new CalendarItem(
+                    CalendarRules.ItemTypes.TripItem,
+                    stop.Id,
+                    stop.SpaceId,
+                    names[stop.SpaceId],
+                    stop.Title,
+                    FloatingTime(stop.Day, stop.StartTime.Value),
+                    stop.EndTime is { } stopEnd ? FloatingTime(stop.Day, stopEnd) : null,
+                    false,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    Location: stop.Location,
+                    TripId: stop.TripId)));
+            }
+
+            var festivals = await db.Festivals
+                .AsNoTracking()
+                .Where(festival => festival.DeletedAt == null
+                    && tripSpaceIds.Contains(festival.SpaceId)
+                    && festival.StartDate <= to
+                    && festival.EndDate >= from)
+                .OrderBy(festival => festival.StartDate)
+                .ThenBy(festival => festival.Id)
+                .Take(CalendarRules.MaxRangeEvents)
+                .ToListAsync(cancellationToken);
+            foreach (var festival in festivals)
+            {
+                items.Add((DayKey(festival.StartDate), new CalendarItem(
+                    CalendarRules.ItemTypes.Festival,
+                    festival.Id,
+                    festival.SpaceId,
+                    names[festival.SpaceId],
+                    festival.Name,
+                    FormatDay(festival.StartDate),
+                    FormatDay(festival.EndDate.AddDays(1)),
+                    true,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    Location: festival.Location,
+                    TripId: festival.TripId)));
+            }
+        }
+
         return items
             .OrderBy(entry => entry.SortKey)
             .ThenBy(entry => entry.Item.AllDay ? 0 : 1)
@@ -210,6 +354,9 @@ public sealed class CalendarQueries(FramilyDbContext db)
             .Select(entry => entry.Item)
             .ToList();
     }
+
+    private static string FloatingTime(DateOnly day, TimeOnly time) =>
+        $"{FormatDay(day)}T{time.ToString("HH':'mm", CultureInfo.InvariantCulture)}:00";
 
     private static DateTimeOffset DayKey(DateOnly day) => new(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 }

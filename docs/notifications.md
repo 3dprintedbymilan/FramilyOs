@@ -16,6 +16,7 @@ from `type` and `payload`.
 | `expense.added` | `{expenseId, description, amountMinor, currency, spaceName, addedBy}` | participants other than the creator (see `expenses.md`) | no |
 | `settlement.recorded` | `{settlementId, amountMinor, currency, spaceName, fromName, toName}` | the other party of the payment | no |
 | `poll.created` | `{pollId, question, spaceName, createdBy}` | every other member when a poll is created (see `polls-and-quotes.md`) | no |
+| `list.item_assigned` | `{spaceId, spaceName, listId, listTitle, itemText, by}` | the assignee of a list item, when set or changed by someone else (see `lists.md`) | no |
 | `feed.comment` | `{postId, commentId, spaceName, commenterName, excerpt}` | the post author, never for their own comment | no (too chatty) |
 | `space.member_joined` | `{spaceName, memberName}` | Owner/Admin members, never the joiner, not on a repeated join | yes |
 

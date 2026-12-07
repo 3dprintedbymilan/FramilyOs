@@ -18,9 +18,10 @@ export interface MockSpace {
   members: MockMember[]
   modules: { key: string, enabled: boolean }[]
   invites: { id: string, expiresAt: string, maxUses: number, usedCount: number, revoked: boolean, createdByDisplayName: string }[]
+  status?: 'Active' | 'Archived'
 }
 
-export const allModules = ['feed', 'events', 'memories', 'calendar', 'expenses', 'polls', 'lists', 'quotes', 'trips', 'games', 'wrapped']
+export const allModules = ['feed', 'events', 'memories', 'calendar', 'expenses', 'polls', 'lists', 'quotes', 'trips', 'games', 'wrapped', 'couple']
 
 export function member(userId: string, displayName: string, role: MockMember['role']): MockMember {
   return { userId, displayName, hasAvatar: false, role, joinedAt: '2026-02-01T00:00:00Z' }
@@ -81,6 +82,7 @@ function detail(space: MockSpace) {
     myRole: myRole(space),
     memberCount: space.members.length,
     modules: space.modules,
+    ...(space.status ? { status: space.status } : {}),
   }
 }
 

@@ -13,11 +13,14 @@ public static class NotificationCategories
     public const string Social = "social";
     public const string Money = "money";
     public const string Polls = "polls";
+    public const string Lists = "lists";
     public const string Memories = "memories";
     public const string Dates = "dates";
+    public const string Couple = "couple";
+    public const string Trips = "trips";
     public const string System = "system";
 
-    public static readonly IReadOnlyList<string> All = [Events, Social, Money, Polls, Memories, Dates, System];
+    public static readonly IReadOnlyList<string> All = [Events, Social, Money, Polls, Lists, Memories, Dates, Couple, Trips, System];
 
     public static readonly IReadOnlyList<string> EmailCategories = [Events, Social, Memories, Dates];
 
@@ -26,8 +29,11 @@ public static class NotificationCategories
         "event.invited" or "event.updated" or "event.cancelled" or "event.reminder" => Events,
         "expense.added" or "settlement.recorded" => Money,
         "poll.created" => Polls,
+        "list.item_assigned" => Lists,
         "memory.removal_requested" => Memories,
         "birthday.upcoming" or "date.upcoming" => Dates,
+        "couple.info_updated" or "couple.milestone_upcoming" or "couple.ended" or "couple.timeline_added" => Couple,
+        "trip.invited" or "trip.updated" or "trip.reminder" => Trips,
         "calendar.reauth_needed" => System,
         _ => Social,
     };

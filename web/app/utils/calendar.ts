@@ -1,8 +1,8 @@
 import type { FeedAuthor } from './feed'
 import type { RsvpStatus } from './events'
-import { addDays, compareKeys, eventDayKeys, localTimeZone } from './events'
+import { addDays, compareKeys, dayKeyOf, eventDayKeys, localTimeZone } from './events'
 
-export const calendarItemTypes = ['event', 'birthday', 'important_date', 'external'] as const
+export const calendarItemTypes = ['event', 'birthday', 'important_date', 'list_item', 'trip', 'trip_item', 'festival', 'external'] as const
 export type CalendarItemType = (typeof calendarItemTypes)[number]
 
 export const dateKinds = ['Anniversary', 'Milestone', 'Custom'] as const
@@ -32,6 +32,8 @@ export interface CalendarItem {
   turning: number | null
   kind: DateKind | null
   userId: string | null
+  listId?: string | null
+  tripId?: string | null
 }
 
 export interface CalendarResponse {
@@ -72,7 +74,7 @@ export interface CalendarFilters {
 }
 
 export function defaultFilters(): CalendarFilters {
-  return { types: { event: true, birthday: true, important_date: true, external: true }, spaceId: '' }
+  return { types: { event: true, birthday: true, important_date: true, list_item: true, trip: true, trip_item: true, festival: true, external: true }, spaceId: '' }
 }
 
 export function hasActiveCalendarFilters(filters: CalendarFilters): boolean {
@@ -88,6 +90,10 @@ export const calendarIconPaths: Record<CalendarItemType, string> = {
   birthday: 'M4 20h16M5 20v-6h14v6M5 14c2 0 2-2 3.5-2s1.5 2 3.5 2 2-2 3.5-2 1.5 2 3.5 2M12 11V8M12 6.5V6',
   external: 'M6 11V8a6 6 0 0112 0v3M5 11h14v9H5zM12 14.5v2.5',
   important_date: 'M12 20s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.6-7 10-7 10z',
+  list_item: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
+  trip: 'M3 12l18-8-6 17-3-7z',
+  trip_item: 'M12 21s-6-5.5-6-11a6 6 0 0112 0c0 5.5-6 11-6 11zM12 12a2 2 0 100-4 2 2 0 000 4z',
+  festival: 'M4 20V6l8-3 8 3v14M4 20h16M9 20v-5h6v5M8 10h.01M12 10h.01M16 10h.01',
 }
 
 export function calendarRangeKeys(firstKey: string, lastKey: string): { from: string, to: string } {
@@ -99,14 +105,30 @@ export function externalWhen(item: Pick<CalendarItem, 'start' | 'end' | 'allDay'
   return { startsAt: item.start, endsAt: item.end, timeZone: item.allDay ? 'UTC' : localTimeZone(), allDay: item.allDay }
 }
 
+/** Date keys of an all-day span whose end is exclusive (trips, festivals); a missing or earlier end means one day. */
+export function dateSpanKeys(start: string, end: string | null): string[] {
+  const first = start.slice(0, 10)
+  const stop = end ? end.slice(0, 10) : null
+  const keys = [first]
+  if (!stop) return keys
+  let current = addDays(first, 1)
+  while (compareKeys(current, stop) < 0 && keys.length < 62) {
+    keys.push(current)
+    current = addDays(current, 1)
+  }
+  return keys
+}
+
 export function itemDayKeys(item: Pick<CalendarItem, 'type' | 'start' | 'end' | 'timeZone' | 'allDay'>): string[] {
   if (item.type === 'external') return eventDayKeys(externalWhen(item))
+  if (item.type === 'trip' || item.type === 'festival') return dateSpanKeys(item.start, item.end)
+  if (item.type === 'trip_item') return [item.allDay ? item.start.slice(0, 10) : dayKeyOf(Date.parse(item.start), localTimeZone())]
   if (item.type !== 'event') return [item.start.slice(0, 10)]
   return eventDayKeys({ startsAt: item.start, endsAt: item.end, timeZone: item.timeZone ?? localTimeZone(), allDay: item.allDay })
 }
 
 function sortWeight(item: CalendarItem): number {
-  return item.type === 'event' || item.type === 'external' ? 1 : 0
+  return item.type === 'event' || item.type === 'external' || item.type === 'trip_item' ? 1 : 0
 }
 
 export function groupItemsByDay(items: readonly CalendarItem[]): Map<string, CalendarItem[]> {
@@ -128,10 +150,14 @@ export function sortedDayKeys(grouped: Map<string, CalendarItem[]>): string[] {
   return [...grouped.keys()].sort(compareKeys)
 }
 
-export function calendarItemLink(item: Pick<CalendarItem, 'type' | 'id' | 'spaceId'>): string {
+export function calendarItemLink(item: Pick<CalendarItem, 'type' | 'id' | 'spaceId'> & { listId?: string | null, tripId?: string | null }): string {
   if (item.type === 'external') return '/calendar'
   const base = `/spaces/${encodeURIComponent(item.spaceId)}`
   if (item.type === 'event') return `${base}/events/${encodeURIComponent(item.id)}`
+  if (item.type === 'list_item') return item.listId ? `${base}/lists/${encodeURIComponent(item.listId)}` : `${base}/lists`
+  if (item.type === 'trip') return `${base}/trips/${encodeURIComponent(item.id)}`
+  if (item.type === 'trip_item') return item.tripId ? `${base}/trips/${encodeURIComponent(item.tripId)}?tab=itinerary` : `${base}/trips`
+  if (item.type === 'festival') return `${base}/festivals/${encodeURIComponent(item.id)}`
   if (item.type === 'birthday') return `${base}/members`
   return `${base}/dates`
 }

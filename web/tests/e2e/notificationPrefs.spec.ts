@@ -48,7 +48,7 @@ test.describe('preferences matrix', () => {
   test('shows every category with in-app and email, defaults on', async ({ page }) => {
     await open(page)
     await expect(page.getByRole('heading', { name: 'Notification settings', level: 1 })).toBeVisible()
-    for (const category of ['events', 'social', 'money', 'polls', 'memories', 'dates', 'system']) {
+    for (const category of ['events', 'social', 'money', 'polls', 'memories', 'dates', 'couple', 'trips', 'system']) {
       await expect(page.getByTestId(`pref-group-${category}`)).toBeVisible()
       await expect(sw(page, category, 'inApp')).toBeChecked()
       await expect(sw(page, category, 'email')).toBeChecked()

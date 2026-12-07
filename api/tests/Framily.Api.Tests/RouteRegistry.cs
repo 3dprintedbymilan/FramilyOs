@@ -14,7 +14,7 @@ public enum Access
 
 public sealed record RouteRule(string Method, string Pattern, Access Access, string Note = "")
 {
-    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId"];
+    public static readonly string[] ResourceParameters = ["postId", "commentId", "eventId", "mediaId", "albumId", "inviteId", "userId", "expenseId", "settlementId", "pollId", "optionId", "quoteId", "dateId", "listId", "itemId", "entryId", "noteId", "ideaId", "tripId", "bookingId", "itineraryItemId", "restaurantId", "festivalId", "actId"];
 
     public SpaceRole MinRole { get; init; } = SpaceRole.Member;
 
@@ -25,6 +25,8 @@ public sealed record RouteRule(string Method, string Pattern, Access Access, str
     public bool RateLimited { get; init; }
 
     public bool Optional { get; init; }
+
+    public bool CoupleOnly { get; init; }
 
     public string Key => $"{Method} {Pattern}";
 
@@ -255,6 +257,68 @@ public static class RouteRegistry
         InSpace("POST", "/polls/{pollId}/close", module: "polls"),
         InSpace("POST", "/polls/{pollId}/reopen", module: "polls"),
 
+        InSpace("POST", "/lists", module: "lists", body: ListBody),
+        InSpace("GET", "/lists", module: "lists"),
+        InSpace("GET", "/lists/{listId}", module: "lists"),
+        InSpace("PUT", "/lists/{listId}", module: "lists", body: () => new { title = "Dummy list", description = "d" }),
+        InSpace("POST", "/lists/{listId}/archive", module: "lists"),
+        InSpace("POST", "/lists/{listId}/unarchive", module: "lists"),
+        InSpace("DELETE", "/lists/{listId}", module: "lists"),
+        InSpace("POST", "/lists/{listId}/items", module: "lists", body: ListItemBody),
+        InSpace("PUT", "/lists/{listId}/items/{itemId}", module: "lists", body: ListItemBody),
+        InSpace("DELETE", "/lists/{listId}/items/{itemId}", module: "lists"),
+        InSpace("PUT", "/lists/{listId}/items/{itemId}/done", module: "lists", body: () => new { done = true }),
+        InSpace("POST", "/lists/{listId}/items/reorder", module: "lists", body: () => new { itemIds = new[] { Guid.NewGuid() } }),
+        InSpace("PUT", "/lists/{listId}/items/{itemId}/reserve", module: "lists"),
+        InSpace("DELETE", "/lists/{listId}/items/{itemId}/reserve", module: "lists"),
+
+        InSpace("POST", "/trips", module: "trips", body: TripBody),
+        InSpace("GET", "/trips", module: "trips"),
+        InSpace("GET", "/trips/{tripId}", module: "trips"),
+        InSpace("PUT", "/trips/{tripId}", module: "trips", body: TripBody),
+        InSpace("DELETE", "/trips/{tripId}", module: "trips"),
+        InSpace("POST", "/trips/{tripId}/cancel", module: "trips"),
+        InSpace("PUT", "/trips/{tripId}/participants/{userId}", module: "trips"),
+        InSpace("DELETE", "/trips/{tripId}/participants/{userId}", module: "trips"),
+        InSpace("GET", "/trips/{tripId}/itinerary", module: "trips"),
+        InSpace("POST", "/trips/{tripId}/itinerary", module: "trips", body: ItineraryBody),
+        InSpace("POST", "/trips/{tripId}/itinerary/reorder", module: "trips", body: () => new { day = "2030-01-01", itemIds = new[] { Guid.NewGuid() } }),
+        InSpace("PUT", "/trips/{tripId}/itinerary/{itineraryItemId}", module: "trips", body: ItineraryBody),
+        InSpace("DELETE", "/trips/{tripId}/itinerary/{itineraryItemId}", module: "trips"),
+        InSpace("POST", "/trips/{tripId}/bookings", module: "trips", body: BookingBody),
+        InSpace("GET", "/trips/{tripId}/bookings", module: "trips"),
+        InSpace("GET", "/trips/{tripId}/bookings/{bookingId}", module: "trips"),
+        InSpace("PUT", "/trips/{tripId}/bookings/{bookingId}", module: "trips", body: BookingBody),
+        InSpace("DELETE", "/trips/{tripId}/bookings/{bookingId}", module: "trips"),
+        InSpace("POST", "/trips/{tripId}/bookings/{bookingId}/share-expense", module: "trips"),
+        InSpace("GET", "/trips/{tripId}/budget", module: "trips"),
+        InSpace("GET", "/trips/{tripId}/packing", module: "trips"),
+        InSpace("POST", "/trips/{tripId}/packing", module: "trips", body: () => new { title = "Dummy packing list" }),
+        InSpace("POST", "/trips/{tripId}/packing/from-template", module: "trips", body: () => new { template = "beach" }),
+
+        InSpace("POST", "/restaurants", module: "trips", body: RestaurantBody),
+        InSpace("GET", "/restaurants", module: "trips"),
+        InSpace("GET", "/restaurants/random", module: "trips"),
+        InSpace("GET", "/restaurants/{restaurantId}", module: "trips"),
+        InSpace("PUT", "/restaurants/{restaurantId}", module: "trips", body: RestaurantBody),
+        InSpace("DELETE", "/restaurants/{restaurantId}", module: "trips"),
+        InSpace("PUT", "/restaurants/{restaurantId}/visited", module: "trips", body: () => new { rating = 4 }),
+        InSpace("PUT", "/restaurants/{restaurantId}/favorite", module: "trips"),
+        InSpace("DELETE", "/restaurants/{restaurantId}/favorite", module: "trips"),
+
+        InSpace("POST", "/festivals", module: "trips", body: FestivalBody),
+        InSpace("GET", "/festivals", module: "trips"),
+        InSpace("GET", "/festivals/{festivalId}", module: "trips"),
+        InSpace("PUT", "/festivals/{festivalId}", module: "trips", body: FestivalBody),
+        InSpace("DELETE", "/festivals/{festivalId}", module: "trips"),
+        InSpace("POST", "/festivals/{festivalId}/acts", module: "trips", body: FestivalActBody),
+        InSpace("PUT", "/festivals/{festivalId}/acts/{actId}", module: "trips", body: FestivalActBody),
+        InSpace("DELETE", "/festivals/{festivalId}/acts/{actId}", module: "trips"),
+        InSpace("PUT", "/festivals/{festivalId}/acts/{actId}/want", module: "trips"),
+        InSpace("DELETE", "/festivals/{festivalId}/acts/{actId}/want", module: "trips"),
+        InSpace("GET", "/festivals/{festivalId}/schedule", module: "trips"),
+        InSpace("GET", "/festivals/{festivalId}/group", module: "trips"),
+
         InSpace("GET", "/calendar", module: "calendar"),
         InSpace("POST", "/important-dates", module: "calendar", body: DateBody),
         InSpace("GET", "/important-dates", module: "calendar"),
@@ -269,10 +333,58 @@ public static class RouteRegistry
         InSpace("DELETE", "/quotes/{quoteId}", module: "quotes"),
         InSpace("PUT", "/quotes/{quoteId}/favorite", module: "quotes"),
         InSpace("DELETE", "/quotes/{quoteId}/favorite", module: "quotes"),
+
+        CoupleRule("GET", ""),
+        CoupleRule("PUT", "", () => new { startDate = "2020-05-17", nickname = "Us" }),
+        CoupleRule("POST", "/end"),
+        CoupleRule("GET", "/overview"),
+        CoupleRule("POST", "/timeline", TimelineBody),
+        CoupleRule("GET", "/timeline"),
+        CoupleRule("GET", "/timeline/{entryId}"),
+        CoupleRule("PUT", "/timeline/{entryId}", TimelineBody),
+        CoupleRule("DELETE", "/timeline/{entryId}"),
+        CoupleRule("POST", "/notes", NoteBody),
+        CoupleRule("GET", "/notes"),
+        CoupleRule("GET", "/notes/{noteId}"),
+        CoupleRule("PUT", "/notes/{noteId}", NoteBody),
+        CoupleRule("DELETE", "/notes/{noteId}"),
+        CoupleRule("POST", "/date-nights", DateNightBody),
+        CoupleRule("GET", "/date-nights"),
+        CoupleRule("GET", "/date-nights/random"),
+        CoupleRule("GET", "/date-nights/{ideaId}"),
+        CoupleRule("PUT", "/date-nights/{ideaId}", DateNightBody),
+        CoupleRule("DELETE", "/date-nights/{ideaId}"),
+        CoupleRule("POST", "/date-nights/{ideaId}/plan", () => new { startsAt = DateTimeOffset.UtcNow.AddDays(3), timeZone = "Europe/Brussels", durationMinutes = 90 }),
+        CoupleRule("POST", "/date-nights/{ideaId}/done", () => new { rating = 4 }),
     ];
+
+    private static RouteRule CoupleRule(string method, string suffix, Func<object?>? body = null) =>
+        new(method, SpacePrefix + "/couple" + suffix, Access.Space) { Module = "couple", Body = body, CoupleOnly = true };
+
+    private static object? TimelineBody() => new { title = "First trip", date = "2020-05-17", kind = "Trip" };
+
+    private static object? NoteBody() => new { title = "Dummy", body = "Dummy note", visibility = "Mine" };
+
+    private static object? DateNightBody() => new { title = "Dummy night", notes = "n", location = "l", estimatedCostCents = 2000 };
 
     private static object? PollBody() =>
         new { question = "Dummy?", kind = "Single", optionType = "Text", options = new[] { new { text = "One" }, new { text = "Two" } } };
+
+    private static object? ListBody() => new { title = "Dummy list", kind = "Checklist" };
+
+    private static object? TripBody() => new { name = "Dummy trip", destination = "Lisbon" };
+
+    private static object? ItineraryBody() => new { day = "2030-01-01", title = "Dummy stop", kind = "Activity" };
+
+    private static object? RestaurantBody() => new { name = "Dummy restaurant", city = "Gent", priceLevel = 2 };
+
+    private static object? FestivalBody() => new { name = "Dummy festival", startDate = "2030-07-01", endDate = "2030-07-03" };
+
+    private static object? FestivalActBody() => new { name = "Dummy act", stage = "Main", startsAt = "2030-07-01T18:00:00Z" };
+
+    private static object? BookingBody() => new { kind = "Hotel", title = "Dummy booking", costCents = 1000 };
+
+    private static object? ListItemBody() => new { text = "Dummy item", dueDate = "2030-01-01" };
 
     private static object? DateBody() => new { title = "Dummy date", date = "2020-05-17", kind = "Custom", repeatsYearly = true, remindDaysBefore = 1 };
 

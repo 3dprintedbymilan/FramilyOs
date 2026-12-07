@@ -14,14 +14,14 @@ public sealed class SpacesApiTests : SpacesTestBase
     private static readonly Dictionary<string, string[]> DefaultModules = new()
     {
         ["Personal"] = ["memories", "calendar", "lists", "quotes", "trips"],
-        ["Couple"] = ["feed", "events", "memories", "calendar", "expenses", "lists", "quotes", "trips", "wrapped"],
+        ["Couple"] = ["feed", "events", "memories", "calendar", "expenses", "lists", "quotes", "trips", "wrapped", "couple"],
         ["Friends"] = ["feed", "events", "memories", "calendar", "expenses", "polls", "lists", "quotes", "trips", "games", "wrapped"],
         ["Family"] = ["feed", "events", "memories", "calendar", "expenses", "lists", "quotes", "trips"],
         ["Festival"] = ["feed", "events", "memories", "calendar", "expenses", "polls", "trips", "games"],
     };
 
     private static readonly string[] AllKeys =
-        ["feed", "events", "memories", "calendar", "expenses", "polls", "lists", "quotes", "trips", "games", "wrapped"];
+        ["feed", "events", "memories", "calendar", "expenses", "polls", "lists", "quotes", "trips", "games", "wrapped", "couple"];
 
     private static string[] EnabledKeys(JsonElement modules) =>
         modules.EnumerateArray().Where(m => m.GetProperty("enabled").GetBoolean()).Select(m => m.GetProperty("key").GetString()!).ToArray();
