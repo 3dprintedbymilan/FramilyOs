@@ -57,15 +57,15 @@ test('create a space shows server validation', async ({ page }) => {
 
 test('overview only shows enabled modules', async ({ page }) => {
   await mockSignedIn(page)
-  await mockSpacesApi(page, [makeSpace('s1', 'Beach house', 'Member', ['feed', 'trips'])])
+  await mockSpacesApi(page, [makeSpace('s1', 'Beach house', 'Member', ['feed', 'games'])])
   await page.goto('/spaces/s1', { waitUntil: 'networkidle' })
   const tiles = page.getByTestId('module-tile')
   await expect(tiles).toHaveCount(2)
   await expect(tiles.nth(0)).toHaveText('Feed')
-  await expect(tiles.nth(1)).toHaveText('Trips')
+  await expect(tiles.nth(1)).toHaveText('Games')
   await expect(page.getByTestId('member-count')).toHaveText('3 members')
   await tiles.nth(1).click()
-  await expect(page).toHaveURL(/\/spaces\/s1\/trips$/, { timeout: 20_000 })
+  await expect(page).toHaveURL(/\/spaces\/s1\/games$/, { timeout: 20_000 })
   await expect(page.getByText('Coming soon')).toBeVisible()
 })
 
