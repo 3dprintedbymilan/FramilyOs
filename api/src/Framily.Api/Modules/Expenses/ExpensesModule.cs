@@ -16,6 +16,7 @@ public sealed class ExpensesModule : FramilyModule
     public override void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<ExpenseViews>();
+        services.AddScoped<ExpenseWriter>();
         services.AddScoped<IPersonalDataSource, ExpensesPersonalData>();
     }
 
@@ -214,7 +215,7 @@ public sealed class ExpensesModule : FramilyModule
 
     private static async Task<IResult> CreateExpenseAsync(
         Guid id, ExpenseRequest request, HttpContext http, FramilyDbContext db, ExpenseViews views,
-        IAuditLog audit, INotifier notifier, TimeProvider clock, ILogger<ExpensesModule> logger, CancellationToken ct)
+        ExpenseWriter writer, TimeProvider clock, CancellationToken ct)
     {
         var membership = http.GetSpaceMembership();
         var (parsed, failure) = ParseExpense(request, clock);
@@ -228,38 +229,9 @@ public sealed class ExpensesModule : FramilyModule
             return memberFailure.ToResult();
         }
 
-        var expense = new Expense
-        {
-            Id = Guid.NewGuid(),
-            SpaceId = id,
-            CreatedById = membership.UserId,
-            PaidById = parsed.PaidBy,
-            Description = parsed.Description,
-            AmountMinor = parsed.AmountMinor,
-            Currency = parsed.Currency,
-            Date = parsed.Date,
-            SplitType = parsed.SplitType,
-            CreatedAt = clock.GetUtcNow(),
-        };
-        expense.Shares.AddRange(NewShares(expense.Id, parsed));
-        db.Expenses.Add(expense);
-        await db.SaveChangesAsync(ct);
-
-        await AuditAsync(audit, "expense.created", membership.UserId, id, "Expense", expense.Id,
-            new { expense.Description, expense.AmountMinor, expense.Currency }, ct);
-
-        await NotifySafelyAsync(async () =>
-        {
-            var spaceName = await db.Spaces.Where(space => space.Id == id).Select(space => space.Name).FirstAsync(ct);
-            var addedBy = await db.Users.Where(user => user.Id == membership.UserId).Select(user => user.DisplayName).FirstAsync(ct);
-            var recipients = expense.Shares.Select(share => share.UserId).OfType<Guid>().Where(user => user != membership.UserId).ToList();
-            await notifier.NotifyAsync(
-                recipients,
-                ExpenseRules.Types.ExpenseAdded,
-                new ExpenseNotificationPayload(expense.Id, expense.Description, expense.AmountMinor, expense.Currency, spaceName, addedBy),
-                id,
-                ct);
-        }, logger, "expense");
+        var expense = await writer.CreateAsync(
+            new NewExpense(id, membership.UserId, parsed.PaidBy, parsed.Description, parsed.AmountMinor, parsed.Currency, parsed.Date, parsed.SplitType, parsed.Shares),
+            ct);
 
         return Results.Created($"/api/spaces/{id}/expenses/{expense.Id}", await views.ExpenseAsync(expense, membership, ct));
     }

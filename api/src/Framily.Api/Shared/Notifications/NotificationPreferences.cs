@@ -17,9 +17,10 @@ public static class NotificationCategories
     public const string Memories = "memories";
     public const string Dates = "dates";
     public const string Couple = "couple";
+    public const string Trips = "trips";
     public const string System = "system";
 
-    public static readonly IReadOnlyList<string> All = [Events, Social, Money, Polls, Lists, Memories, Dates, Couple, System];
+    public static readonly IReadOnlyList<string> All = [Events, Social, Money, Polls, Lists, Memories, Dates, Couple, Trips, System];
 
     public static readonly IReadOnlyList<string> EmailCategories = [Events, Social, Memories, Dates];
 
@@ -32,6 +33,7 @@ public static class NotificationCategories
         "memory.removal_requested" => Memories,
         "birthday.upcoming" or "date.upcoming" => Dates,
         "couple.info_updated" or "couple.milestone_upcoming" or "couple.ended" or "couple.timeline_added" => Couple,
+        "trip.invited" or "trip.updated" or "trip.reminder" => Trips,
         "calendar.reauth_needed" => System,
         _ => Social,
     };
