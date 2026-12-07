@@ -20,7 +20,7 @@
     "vue": "latest"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@vue/test-utils": "^2.6.0",
     "happy-dom": "^21.0.4",
     "typescript": "~5.9.0",
