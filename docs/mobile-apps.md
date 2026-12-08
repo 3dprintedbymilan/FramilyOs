@@ -39,7 +39,7 @@ Phase 2 plan (also lowers the 4.2 risk):
 ## Local development
 
 ```
-cd mobile
+cd mobile (Node 24 or newer)
 npm ci
 npm run sync
 npm run android:open
