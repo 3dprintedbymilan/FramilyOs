@@ -1,0 +1,32 @@
+{
+  "name": "framily-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare:www": "node scripts/write-server-config.mjs",
+    "sync": "npm run prepare:www && cap sync",
+    "assets": "node scripts/generate-assets.mjs",
+    "app-id": "node scripts/set-app-id.mjs",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2"
+  }
+}

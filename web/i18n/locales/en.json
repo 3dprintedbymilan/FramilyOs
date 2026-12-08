@@ -2185,5 +2185,114 @@
       "from": "From {calendar}",
       "onlyYou": "Only you can see this."
     }
+  },
+  "legal": {
+    "privacyTitle": "Privacy policy",
+    "termsTitle": "Terms of use",
+    "updated": "Last updated: 8 December 2026",
+    "privacyLink": "Privacy policy",
+    "termsLink": "Terms of use",
+    "deleteLink": "Go to Profile to delete your account",
+    "contactTitle": "Contact",
+    "contactPlaceholder": "Contact the person who invited you or runs this Framily installation. A contact address will be published here.",
+    "profileTitle": "Legal",
+    "profileDeleteShortcut": "Delete my account",
+    "privacy": {
+      "summary": {
+        "title": "In short",
+        "p1": "Framily is a private app for friends, couples and groups. What you share is visible only to the members of the spaces you belong to.",
+        "p2": "We do not run advertising, we do not track you across other sites or apps, and we do not sell or share your data for marketing."
+      },
+      "data": {
+        "title": "What we store",
+        "p1": "Framily stores only what you or your space members put into it, plus what is needed to run your account:",
+        "i1": "Account data: email address, display name, optional birthday, language and theme, and a salted hash of your password (never the password itself).",
+        "i2": "Spaces content: spaces and memberships, posts, events and replies, polls, lists, quotes, expenses, trips and bookings, couple space content and notifications.",
+        "i3": "Media: photos and files you upload, kept in private storage and only served to members of the space they belong to.",
+        "i4": "Push subscriptions: if you turn on push notifications, the subscription address and keys your browser or device gives us, so we can send you notifications.",
+        "i5": "Calendar data: the secret tokens of your calendar feed link, and, if you connect an external calendar, the connection details and the events imported from it.",
+        "i6": "Invitations: invitation codes you create or use and who joined through them.",
+        "i7": "Security records: sign-in attempts, account lockouts and an audit log of important actions such as removing a member or deleting data.",
+        "i8": "Technical data: our servers process your IP address and request details to deliver the app and protect it against abuse."
+      },
+      "use": {
+        "title": "How we use it",
+        "p1": "Only to provide Framily: to sign you in, show your spaces, deliver notifications and emails you asked for, keep the service secure and fix problems. We do not use your data for advertising or profiling."
+      },
+      "sharing": {
+        "title": "Who can see it",
+        "p1": "Your content is visible to the members of the space it belongs to, according to their role. We rely on a few service providers that process data on our behalf:",
+        "i1": "Microsoft Azure (North Europe region) hosts the app, the database and the media storage.",
+        "i2": "An email provider delivers account emails and notification emails.",
+        "i3": "Push services run by your browser or phone vendor deliver push notifications, which contain only the notification text."
+      },
+      "retention": {
+        "title": "How long we keep it",
+        "i1": "Your account data and content are kept until you delete them or delete your account.",
+        "i2": "When you delete your account, your personal data is removed from the live service straight away.",
+        "i3": "Database backups and deleted media are kept for up to 14 days for recovery and then disappear.",
+        "i4": "Short-lived records such as hidden notification rows are removed automatically after a few days; audit records are kept only as long as needed for security."
+      },
+      "deletion": {
+        "title": "Deleting your account",
+        "p1": "You can delete your account yourself inside the app: open Profile, scroll to Delete account, enter your password and confirm. This works in the web app and in the Android and iOS apps.",
+        "p2": "Before deleting, you can download a copy of your data from Profile."
+      },
+      "rights": {
+        "title": "Your rights",
+        "p1": "You can see and correct your details in Profile, download your data, and delete your account at any time. Under the GDPR you also have the right to object, to restrict processing and to complain to the Belgian Data Protection Authority. Use the contact address below for any request."
+      },
+      "cookies": {
+        "title": "Cookies and local storage",
+        "p1": "Framily uses one strictly necessary sign-in cookie and a language preference cookie, plus local storage for the app to work offline. There are no analytics, advertising or tracking cookies."
+      },
+      "children": {
+        "title": "Children",
+        "p1": "Framily is not intended for children under 13 and we do not knowingly collect their data."
+      },
+      "changes": {
+        "title": "Changes",
+        "p1": "If this policy changes in a meaningful way we will update the date above and tell members in the app."
+      }
+    },
+    "terms": {
+      "service": {
+        "title": "The service",
+        "p1": "Framily is a private, invitation-only app where friends, couples and groups share plans, memories and everyday organisation. It is offered as is, free of charge, by its operator."
+      },
+      "account": {
+        "title": "Your account",
+        "p1": "You need an invitation to join. Keep your password safe, use accurate details and do not share your account. You are responsible for what happens under it."
+      },
+      "content": {
+        "title": "Your content",
+        "p1": "You keep ownership of what you post. You allow Framily to store it and show it to the members of the spaces you choose, which is needed to run the service.",
+        "p2": "Only post content you have the right to share, and respect the privacy of the people in your photos."
+      },
+      "conduct": {
+        "title": "Acceptable use",
+        "p1": "Do not use Framily to:",
+        "i1": "break the law or infringe the rights of others,",
+        "i2": "harass, threaten or discriminate against anyone,",
+        "i3": "upload malware or try to break, overload or bypass the security of the service,",
+        "i4": "create accounts or invitations to abuse the service."
+      },
+      "availability": {
+        "title": "Availability",
+        "p1": "We do our best to keep Framily running and your data safe, but we cannot guarantee uninterrupted service. Features can change or be removed."
+      },
+      "termination": {
+        "title": "Ending your use",
+        "p1": "You can delete your account at any time from Profile. Space admins can remove members, and the operator can suspend accounts that break these terms."
+      },
+      "liability": {
+        "title": "Liability",
+        "p1": "To the extent allowed by law, the operator is not liable for indirect damage or lost data. Nothing here limits rights you have by law as a consumer. Belgian law applies."
+      },
+      "changes": {
+        "title": "Changes",
+        "p1": "We may update these terms. If the change is meaningful we will tell members in the app. Continuing to use Framily after that means you accept the new terms."
+      }
+    }
   }
 }

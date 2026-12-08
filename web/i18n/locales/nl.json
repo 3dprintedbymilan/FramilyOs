@@ -2185,5 +2185,114 @@
       "from": "Uit {calendar}",
       "onlyYou": "Alleen jij ziet dit."
     }
+  },
+  "legal": {
+    "privacyTitle": "Privacybeleid",
+    "termsTitle": "Gebruiksvoorwaarden",
+    "updated": "Laatst bijgewerkt: 8 december 2026",
+    "privacyLink": "Privacybeleid",
+    "termsLink": "Gebruiksvoorwaarden",
+    "deleteLink": "Ga naar Profiel om je account te verwijderen",
+    "contactTitle": "Contact",
+    "contactPlaceholder": "Neem contact op met de persoon die je uitnodigde of deze Framily-installatie beheert. Hier komt een contactadres.",
+    "profileTitle": "Juridisch",
+    "profileDeleteShortcut": "Mijn account verwijderen",
+    "privacy": {
+      "summary": {
+        "title": "Kort samengevat",
+        "p1": "Framily is een privé-app voor vrienden, koppels en groepen. Wat je deelt is alleen zichtbaar voor de leden van de ruimtes waar je bij hoort.",
+        "p2": "We tonen geen advertenties, volgen je niet op andere sites of apps en verkopen of delen je gegevens niet voor marketing."
+      },
+      "data": {
+        "title": "Wat we bewaren",
+        "p1": "Framily bewaart alleen wat jij of je ruimteleden erin zetten, plus wat nodig is om je account te laten werken:",
+        "i1": "Accountgegevens: e-mailadres, weergavenaam, optionele verjaardag, taal en thema, en een gehashte versie van je wachtwoord (nooit het wachtwoord zelf).",
+        "i2": "Inhoud van ruimtes: ruimtes en lidmaatschappen, berichten, evenementen en reacties, polls, lijsten, quotes, uitgaven, reizen en boekingen, inhoud van de koppelruimte en meldingen.",
+        "i3": "Media: foto's en bestanden die je uploadt, bewaard in privéopslag en alleen getoond aan leden van de ruimte waartoe ze behoren.",
+        "i4": "Pushabonnementen: als je pushmeldingen aanzet, het abonnementsadres en de sleutels die je browser of toestel ons geeft, zodat we je meldingen kunnen sturen.",
+        "i5": "Agendagegevens: de geheime tokens van je agendafeed-link en, als je een externe agenda koppelt, de verbindingsgegevens en de daaruit geïmporteerde afspraken.",
+        "i6": "Uitnodigingen: uitnodigingscodes die je maakt of gebruikt en wie ermee lid werd.",
+        "i7": "Beveiligingsgegevens: aanmeldpogingen, accountvergrendelingen en een auditlog van belangrijke acties zoals een lid verwijderen of gegevens wissen.",
+        "i8": "Technische gegevens: onze servers verwerken je IP-adres en verzoekgegevens om de app te leveren en tegen misbruik te beschermen."
+      },
+      "use": {
+        "title": "Hoe we het gebruiken",
+        "p1": "Enkel om Framily te laten werken: je aanmelden, je ruimtes tonen, meldingen en e-mails sturen waar je om vroeg, de dienst veilig houden en problemen oplossen. We gebruiken je gegevens niet voor reclame of profilering."
+      },
+      "sharing": {
+        "title": "Wie het kan zien",
+        "p1": "Je inhoud is zichtbaar voor de leden van de ruimte waartoe ze behoort, volgens hun rol. We maken gebruik van enkele dienstverleners die gegevens in onze opdracht verwerken:",
+        "i1": "Microsoft Azure (regio Noord-Europa) host de app, de database en de mediaopslag.",
+        "i2": "Een e-mailprovider bezorgt account- en meldingsmails.",
+        "i3": "Pushdiensten van je browser- of telefoonleverancier bezorgen pushmeldingen, die enkel de meldingstekst bevatten."
+      },
+      "retention": {
+        "title": "Hoe lang we het bewaren",
+        "i1": "Je accountgegevens en inhoud blijven bewaard tot je ze verwijdert of je account verwijdert.",
+        "i2": "Als je je account verwijdert, worden je persoonlijke gegevens meteen uit de actieve dienst gehaald.",
+        "i3": "Databaseback-ups en verwijderde media blijven tot 14 dagen bewaard voor herstel en verdwijnen daarna.",
+        "i4": "Kortlevende gegevens zoals verborgen meldingsrijen worden na enkele dagen automatisch verwijderd; auditgegevens bewaren we enkel zolang dat voor de beveiliging nodig is."
+      },
+      "deletion": {
+        "title": "Je account verwijderen",
+        "p1": "Je kunt je account zelf in de app verwijderen: open Profiel, ga naar Account verwijderen, vul je wachtwoord in en bevestig. Dit werkt in de webapp en in de Android- en iOS-apps.",
+        "p2": "Voor je verwijdert, kun je in Profiel een kopie van je gegevens downloaden."
+      },
+      "rights": {
+        "title": "Je rechten",
+        "p1": "Je kunt je gegevens bekijken en aanpassen in Profiel, je gegevens downloaden en je account op elk moment verwijderen. Onder de AVG heb je ook het recht om bezwaar te maken, de verwerking te beperken en een klacht in te dienen bij de Belgische Gegevensbeschermingsautoriteit. Gebruik het contactadres hieronder voor elk verzoek."
+      },
+      "cookies": {
+        "title": "Cookies en lokale opslag",
+        "p1": "Framily gebruikt één strikt noodzakelijke aanmeldcookie en een cookie voor je taalvoorkeur, plus lokale opslag zodat de app offline kan werken. Er zijn geen analyse-, advertentie- of trackingcookies."
+      },
+      "children": {
+        "title": "Kinderen",
+        "p1": "Framily is niet bedoeld voor kinderen onder 13 jaar en we verzamelen bewust geen gegevens van hen."
+      },
+      "changes": {
+        "title": "Wijzigingen",
+        "p1": "Als dit beleid ingrijpend wijzigt, passen we de datum hierboven aan en laten we leden dat in de app weten."
+      }
+    },
+    "terms": {
+      "service": {
+        "title": "De dienst",
+        "p1": "Framily is een privé-app op uitnodiging waar vrienden, koppels en groepen plannen, herinneringen en dagelijkse organisatie delen. De dienst wordt gratis en zoals hij is aangeboden door de beheerder."
+      },
+      "account": {
+        "title": "Je account",
+        "p1": "Je hebt een uitnodiging nodig om lid te worden. Bewaar je wachtwoord veilig, gebruik juiste gegevens en deel je account niet. Je bent verantwoordelijk voor wat er via je account gebeurt."
+      },
+      "content": {
+        "title": "Je inhoud",
+        "p1": "Je blijft eigenaar van wat je plaatst. Je laat Framily toe het te bewaren en te tonen aan de leden van de ruimtes die je kiest, wat nodig is om de dienst te laten werken.",
+        "p2": "Plaats enkel inhoud die je mag delen en respecteer de privacy van de mensen op je foto's."
+      },
+      "conduct": {
+        "title": "Aanvaardbaar gebruik",
+        "p1": "Gebruik Framily niet om:",
+        "i1": "de wet te overtreden of de rechten van anderen te schenden,",
+        "i2": "iemand te pesten, te bedreigen of te discrimineren,",
+        "i3": "malware te uploaden of de beveiliging van de dienst te doorbreken, te overbelasten of te omzeilen,",
+        "i4": "accounts of uitnodigingen aan te maken om de dienst te misbruiken."
+      },
+      "availability": {
+        "title": "Beschikbaarheid",
+        "p1": "We doen ons best om Framily draaiende en je gegevens veilig te houden, maar kunnen geen ononderbroken dienst garanderen. Functies kunnen wijzigen of verdwijnen."
+      },
+      "termination": {
+        "title": "Je gebruik beëindigen",
+        "p1": "Je kunt je account op elk moment verwijderen via Profiel. Ruimtebeheerders kunnen leden verwijderen en de beheerder kan accounts schorsen die deze voorwaarden schenden."
+      },
+      "liability": {
+        "title": "Aansprakelijkheid",
+        "p1": "Voor zover de wet het toelaat, is de beheerder niet aansprakelijk voor indirecte schade of verloren gegevens. Niets hier beperkt de rechten die je als consument wettelijk hebt. Het Belgisch recht is van toepassing."
+      },
+      "changes": {
+        "title": "Wijzigingen",
+        "p1": "We kunnen deze voorwaarden aanpassen. Bij een belangrijke wijziging laten we leden dat in de app weten. Verder gebruik van Framily betekent dat je de nieuwe voorwaarden aanvaardt."
+      }
+    }
   }
 }

@@ -112,6 +112,7 @@ async function deleteAccount() {
 <template>
   <div class="stack">
     <h1>{{ t('nav.profile') }}</h1>
+    <a href="#delete-account" class="tap-link more" data-testid="profile-delete-shortcut">{{ t('legal.profileDeleteShortcut') }}</a>
 
     <BaseCard>
       <h2>{{ t('profile.details') }}</h2>
@@ -220,7 +221,12 @@ async function deleteAccount() {
       <BaseButton variant="secondary" @click="logout">{{ t('auth.logout') }}</BaseButton>
     </BaseCard>
 
-    <BaseCard class="danger">
+    <BaseCard>
+      <h2>{{ t('legal.profileTitle') }}</h2>
+      <LegalLinks />
+    </BaseCard>
+
+    <BaseCard id="delete-account" class="danger">
       <h2>{{ t('profile.delete.title') }}</h2>
       <p class="muted">{{ t('profile.delete.hint') }}</p>
       <BaseButton variant="secondary" @click="deleteOpen = true">{{ t('profile.delete.action') }}</BaseButton>

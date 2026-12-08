@@ -67,6 +67,7 @@ async function resend() {
       <NuxtLink to="/forgot-password">{{ t('auth.forgotLink') }}</NuxtLink>
       <NuxtLink to="/register">{{ t('auth.registerLink') }}</NuxtLink>
     </p>
+    <LegalLinks />
   </BaseCard>
 </template>
 

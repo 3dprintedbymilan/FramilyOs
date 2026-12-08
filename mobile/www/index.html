@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14101c">
+  <title>Framily</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #14101c; color: #f4f0fa; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    main { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+    .logo { width: 88px; height: 88px; border-radius: 22px; background: linear-gradient(135deg, #6d3bd2, #a02fe6); display: grid; place-items: center; }
+    .logo svg { width: 44px; height: 44px; fill: #fff; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    p { margin: 0; max-width: 32ch; color: #b9b0c9; line-height: 1.5; }
+    button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: #a02fe6; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  </style>
+  <script src="server-config.js"></script>
+</head>
+<body>
+  <main>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    </div>
+    <h1 id="title">You are offline</h1>
+    <p id="text">Framily needs an internet connection. Check your connection and try again.</p>
+    <button id="retry" type="button">Try again</button>
+  </main>
+  <script>
+    var copy = {
+      en: { title: 'You are offline', text: 'Framily needs an internet connection. Check your connection and try again.', retry: 'Try again' },
+      nl: { title: 'Je bent offline', text: 'Framily heeft een internetverbinding nodig. Controleer je verbinding en probeer opnieuw.', retry: 'Opnieuw proberen' }
+    };
+    var lang = (navigator.language || 'en').slice(0, 2) === 'nl' ? 'nl' : 'en';
+    document.documentElement.lang = lang;
+    document.getElementById('title').textContent = copy[lang].title;
+    document.getElementById('text').textContent = copy[lang].text;
+    document.getElementById('retry').textContent = copy[lang].retry;
+
+    function retry() {
+      if (window.FRAMILY_SERVER_URL) {
+        window.location.href = window.FRAMILY_SERVER_URL;
+      } else {
+        window.location.reload();
+      }
+    }
+    document.getElementById('retry').addEventListener('click', retry);
+    window.addEventListener('online', retry);
+  </script>
+</body>
+</html>
