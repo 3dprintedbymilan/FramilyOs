@@ -81,6 +81,7 @@ async function submit() {
         <BaseButton type="submit" :loading="loading">{{ t('auth.registerAction') }}</BaseButton>
       </form>
       <p class="links"><NuxtLink to="/login">{{ t('auth.loginLink') }}</NuxtLink></p>
+      <LegalLinks />
     </template>
   </BaseCard>
 </template>

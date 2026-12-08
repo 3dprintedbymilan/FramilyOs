@@ -6,6 +6,9 @@ export default defineNuxtConfig({
   typescript: { strict: true },
   runtimeConfig: {
     apiTarget: 'http://localhost:8080',
+    public: {
+      contactEmail: '',
+    },
   },
   i18n: {
     strategy: 'no_prefix',
