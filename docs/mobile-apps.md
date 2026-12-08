@@ -38,8 +38,10 @@ Phase 2 plan (also lowers the 4.2 risk):
 
 ## Local development
 
+Node 24 or newer is required by the Capacitor 9 CLI.
+
 ```
-cd mobile (Node 24 or newer)
+cd mobile
 npm ci
 npm run sync
 npm run android:open
